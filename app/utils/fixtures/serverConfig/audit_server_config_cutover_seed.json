@@ -35,8 +35,7 @@
             "sync_presence": false,
             "sync_social": false,
             "time_attack": false,
-            "vote_time_limit": 60,
-            "winter_scoreboard": false
+            "vote_time_limit": 60
           },
           "layout": "cutover",
           "version": 4
