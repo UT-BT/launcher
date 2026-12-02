@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "year": 2026,
+  "window": {
+    "start": "2026-01-01T00:00:00+00:00",
+    "end": "2026-12-14T00:00:00+00:00"
+  },
+  "computed_at": "2026-12-15T03:00:00+00:00",
+  "tier": "mapper",
+  "unit": "hours",
+  "player": {
+    "id": "900000000000010033",
+    "alias": "InkwellBadger"
+  },
+  "years": [
+    2024,
+    2026
+  ],
+  "time_zone": {
+    "name": "UTC",
+    "source": "server"
+  },
+  "viewer": {
+    "is_owner": false
+  },
+  "chapters": {
+    "mapper": {
+      "players": 71,
+      "others_hours": 112.6,
+      "released": 3,
+      "maps": [
+        {
+          "map": "CTF-BT-TestVault",
+          "released_at": "2026-02-14",
+          "difficulty": 7.8,
+          "others_hours": 64,
+          "players": 39,
+          "caps": 151,
+          "wr_holder": {
+            "id": "900000000000010011",
+            "alias": "SableKite"
+          }
+        },
+        {
+          "map": "CTF-BT-TestGrotto",
+          "released_at": "2026-06-30",
+          "difficulty": 6.1,
+          "others_hours": 40.3,
+          "players": 28,
+          "caps": 97,
+          "wr_holder": {
+            "id": "900000000000010012",
+            "alias": "FrostFennec"
+          }
+        },
+        {
+          "map": "CTF-BT-TestZephyr",
+          "released_at": "2026-11-02",
+          "difficulty": null,
+          "others_hours": 8.3,
+          "players": 9,
+          "caps": 0
+        }
+      ]
+    },
+    "archetype": {
+      "key": "architect",
+      "traits": []
+    }
+  },
+  "summary": {
+    "top_maps": [],
+    "crew": [],
+    "archetype": "architect"
+  },
+  "cards": {
+    "story": "https://api.utbt.net/recap/2026/900000000000010033/card.png?format=story&v=f3a4b5c6",
+    "square": "https://api.utbt.net/recap/2026/900000000000010033/card.png?format=square&v=f3a4b5c6",
+    "wide": "https://api.utbt.net/recap/2026/900000000000010033/card.png?format=wide&v=f3a4b5c6"
+  }
+}

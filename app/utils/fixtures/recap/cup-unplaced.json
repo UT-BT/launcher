@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "year": 2026,
+  "window": {
+    "start": "2026-01-01T00:00:00+00:00",
+    "end": "2026-12-14T00:00:00+00:00"
+  },
+  "computed_at": "2026-12-15T03:00:00+00:00",
+  "tier": "full",
+  "unit": "hours",
+  "player": {
+    "id": "900000000000010039",
+    "alias": "BrambleWarden"
+  },
+  "years": [
+    2025,
+    2026
+  ],
+  "time_zone": {
+    "name": "Europe/Warsaw",
+    "source": "server"
+  },
+  "viewer": {
+    "is_owner": false
+  },
+  "chapters": {
+    "time": {
+      "hours": 58.3,
+      "standing": {
+        "top_pct": 21
+      },
+      "months": [
+        3.2,
+        2.8,
+        4.1,
+        5.6,
+        4.9,
+        6.2,
+        7.4,
+        6.8,
+        5.1,
+        4.7,
+        4.3,
+        3.2
+      ],
+      "longest": {
+        "hours": 3.1,
+        "map": "CTF-BT-TestBramble",
+        "at": "2026-06-13T19:40:00+00:00"
+      },
+      "servers": [
+        {
+          "name": "Test Public EU",
+          "hours": 51.6
+        },
+        {
+          "name": "Test Cup Server",
+          "hours": 6.7
+        }
+      ],
+      "spectating_hours": 3.9,
+      "grind_minutes_per_cap": 19
+    },
+    "runs": {
+      "caps": 184,
+      "standing": {
+        "top_pct": 26
+      },
+      "team": 41,
+      "months": [
+        9,
+        8,
+        13,
+        17,
+        15,
+        19,
+        24,
+        22,
+        17,
+        15,
+        14,
+        11
+      ],
+      "best_day": {
+        "date": "2026-06-13",
+        "caps": 12,
+        "map": "CTF-BT-TestBramble"
+      },
+      "run_hours": 2.4,
+      "pbs_set": 61,
+      "old_pbs_beaten": 7,
+      "most_capped": {
+        "map": "CTF-BT-TestBramble",
+        "caps": 23
+      },
+      "dodges": 412
+    },
+    "cup": {
+      "event": {
+        "slug": "test-cup-2026",
+        "name": "Test Cup 2026"
+      },
+      "role": "player",
+      "team": {
+        "id": "00000000-0000-4000-8000-000000000105",
+        "name": "Copper Kettles",
+        "members": [
+          {
+            "id": "900000000000010039",
+            "alias": "BrambleWarden"
+          },
+          {
+            "id": "900000000000010010",
+            "alias": "RustyPylon"
+          }
+        ]
+      },
+      "path": [
+        {
+          "label": "Group D",
+          "finish": "2nd"
+        },
+        {
+          "label": "Quarter-final",
+          "opponent": "Granite Owls",
+          "score": [
+            1,
+            3
+          ]
+        }
+      ],
+      "record": {
+        "matches": {
+          "w": 2,
+          "d": 0,
+          "l": 2
+        },
+        "maps": {
+          "w": 7,
+          "d": 1,
+          "l": 8
+        },
+        "caps": {
+          "for": 131,
+          "against": 149
+        }
+      },
+      "group_maps": [
+        6,
+        9
+      ],
+      "most_banned": {
+        "map": "CTF-BT-TestFurnace",
+        "n": 2
+      }
+    }
+  },
+  "summary": {
+    "hours": 58.3,
+    "caps": 184,
+    "maps_capped": 37,
+    "top_maps": [
+      "CTF-BT-TestBramble"
+    ],
+    "crew": [],
+    "cup": "Quarter-final"
+  },
+  "cards": {
+    "story": "https://api.utbt.net/recap/2026/900000000000010039/card.png?format=story&v=b7c6d5e4",
+    "square": "https://api.utbt.net/recap/2026/900000000000010039/card.png?format=square&v=b7c6d5e4",
+    "wide": "https://api.utbt.net/recap/2026/900000000000010039/card.png?format=wide&v=b7c6d5e4"
+  }
+}

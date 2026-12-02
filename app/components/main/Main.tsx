@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, type
 import { AppLayout } from '@/app/components/layout/AppLayout'
 import { ErrorBoundary } from '@/app/components/ErrorBoundary'
 import { DesktopPromoProvider } from '@/app/components/desktopPromo/DesktopPromoProvider'
+import { RecapStatusProvider } from '@/app/components/recap/RecapStatusProvider'
 import { trackPage } from '@/app/utils/telemetry'
 import {
   NavigationContext,
@@ -84,6 +85,7 @@ const TeamCapDetailPage = lazy(() => import('@/app/components/pages/TeamCapDetai
 const NewsDetailPage = lazy(() => import('@/app/components/pages/NewsDetailPage').then(m => ({ default: m.NewsDetailPage })))
 const RunComparePage = lazy(() => import('@/app/components/pages/runCompare/RunComparePage').then(m => ({ default: m.RunComparePage })))
 const AdminPage = lazy(() => import('@/app/components/pages/admin/AdminPage').then(m => ({ default: m.AdminPage })))
+const RecapPage = lazy(() => import('@/app/components/pages/recap/RecapPage').then(m => ({ default: m.RecapPage })))
 const ConfirmModal = lazy(() => import('@/app/components/shared/ConfirmModal').then(m => ({ default: m.ConfirmModal })))
 const FavoritesSyncModal = lazy(() => import('@/app/components/shared/FavoritesSyncModal').then(m => ({ default: m.FavoritesSyncModal })))
 const CelebrationHost = lazy(() => import('@/app/components/celebration/CelebrationHost').then(m => ({ default: m.CelebrationHost })))
@@ -936,6 +938,17 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
           compare={entry.params.compare ?? ''}
           userProfile={userProfile as any}
         />
+      case 'recap':
+      case 'recap-year':
+      case 'recap-player':
+        return <RecapPage
+          key={entry.id}
+          view={currentView}
+          year={entry.params.year}
+          playerId={entry.params.playerId}
+          source={entry.params.source}
+          userProfile={userProfile}
+        />
       default:
         return <Home
           userProfile={userProfile as any}
@@ -963,6 +976,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
 
   return (
     <DesktopPromoProvider userProfile={userProfile}>
+      <RecapStatusProvider accessToken={accessToken} userId={userId}>
       <div className="h-dvh flex flex-col overflow-hidden">
         {import.meta.env.DEV && <DevImpersonationBanner />}
         <UpdateBanner />
@@ -1033,6 +1047,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
           </Suspense>
         )}
       </div>
+      </RecapStatusProvider>
     </DesktopPromoProvider>
   )
 }

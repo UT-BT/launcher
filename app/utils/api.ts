@@ -7295,3 +7295,335 @@ export async function setMatchAdmin(accessToken: string, slug: string, matchId: 
     )
     return data.match_admin ?? null
 }
+
+export type Person = { id: string; alias: string }
+
+export type Standing = { rank: number; of: number } | { top_pct: number } | null
+
+export type ArchetypeKey = 'grinder' | 'record_hunter' | 'explorer' | 'specialist' | 'night_owl'
+    | 'social_butterfly' | 'team_player' | 'architect' | 'glow_up' | 'weekend_warrior'
+
+export type ViewSource = 'popup' | 'sidebar' | 'banner' | 'profile' | 'switcher' | 'link' | 'self'
+
+export type SlideKey = 'intro' | 'opening' | 'time' | 'clock' | 'maps' | 'runs' | 'records' | 'nemesis'
+    | 'crew' | 'rival' | 'cup' | 'clan' | 'mapper' | 'archetype' | 'note' | 'summary'
+
+export type WDL = { w: number; d: number; l: number }
+
+export type RecapUnit = 'hours' | 'caps'
+
+export type RecapCardFormat = 'story' | 'square' | 'wide'
+
+export interface RecapStatus {
+    live: boolean
+    years: number[]
+    featured: { year: number; until: string } | null
+    owner: boolean
+    me: { years: number[]; hidden: boolean; time_zone: string | null } | null
+}
+
+export interface PlayerRecapChapters {
+    opening?: {
+        first_cap: { map: string; at: string; time: number }
+        calendar: { [date: string]: number }
+        unit: RecapUnit
+        days_played: number
+        busiest_day?: { date: string; hours: number }
+        typical_day_hours?: number
+    }
+    time?: {
+        hours: number
+        standing: Standing
+        previous_year_hours?: number
+        months: number[]
+        longest: { hours: number; map: string; at: string }
+        servers: { name: string; hours: number }[]
+        spectating_hours: number
+        grind_minutes_per_cap?: number
+    }
+    clock?: { hours: number[]; weekday: number[]; peak_hour: number; night_share: number; weekend_share: number }
+    maps?: {
+        top: { map: string; hours: number; caps: number; difficulty: number | null }[]
+        played: number
+        capped: number
+        first_time: number
+        hardest_new?: { map: string; difficulty: number; cappers_ever: number; at: string }
+        hardest_earned?: { map: string; hours: number; caps: number }
+        new_releases?: { capped: number; total: number }
+        difficulty?: { average: number; most_played: number; most_played_hours: number }
+    }
+    runs?: {
+        caps: number
+        standing: Standing
+        team: number
+        months: number[]
+        best_day: { date: string; caps: number; map: string }
+        streak?: { days: number; from: string; to: string }
+        run_hours: number
+        pbs_set: number
+        old_pbs_beaten: number
+        glow_up?: { map: string; from: number; to: number }
+        most_capped: { map: string; caps: number }
+        dodges?: number
+    }
+    records?: {
+        solo: number
+        team: number
+        solo_maps: number
+        team_maps: number
+        standing_held: number
+        months: number[]
+        longest_reign?: { map: string; days: number; ongoing: boolean }
+        taken_from: (Person & { n: number })[]
+        lost_to: (Person & { n: number })[]
+        partner?: Person & { n: number }
+        closest_miss?: { map: string; gap: number; holder: Person }
+        medals: { champion: number; gold: number; silver: number; bronze: number }
+    }
+    nemesis?: {
+        map: string
+        deaths: number
+        caps: number
+        total_deaths: number
+        worst: { map: string; at: string; deaths: number }
+        runners_up: { map: string; deaths: number }[]
+        hours_rank?: number
+        cup_bans?: number
+        unbeaten?: { map: string; hours: number }
+    }
+    crew?: {
+        together: (Person & { hours: number })[]
+        met: number
+        together_beats_pct: number
+        partners: (Person & { runs: number })[]
+    }
+    rival?: { person: Person; took: number; lost: number; maps: string[] }
+    cup?: {
+        event: { slug: string; name: string }
+        role: 'player' | 'crew'
+        team?: { id: string; name: string; members: Person[] }
+        medal?: 'gold' | 'silver' | 'bronze'
+        one_map_from_gold?: boolean
+        path?: { label: string; opponent?: string; score?: [number, number]; finish?: string }[]
+        record?: { matches: WDL; maps: WDL; caps: { for: number; against: number } }
+        group_maps?: [number, number]
+        signature?: { map: string; picked: number; won: number }
+        most_banned?: { map: string; n: number }
+        records_held?: number
+        crew_roles?: { role: 'caster' | 'streamer' | 'referee'; matches: number }[]
+        predictions?: { bets: number; best_call?: { label: string; payout: number }; standing: Standing }
+    }
+    clan?: {
+        id: string
+        name: string
+        tag: string
+        rank: number
+        of: number
+        caps: number
+        hours: number
+        wrs: number
+        members: (Person & { caps: number; hours: number; wrs: number })[]
+        founder: Person
+        top: Person & { caps: number }
+    }
+    mapper?: {
+        players: number
+        others_hours: number
+        released: number
+        maps: {
+            map: string
+            released_at: string
+            difficulty: number | null
+            others_hours: number
+            players: number
+            caps: number
+            wr_holder?: Person
+        }[]
+    }
+    archetype?: { key: ArchetypeKey; traits: { key: ArchetypeKey; top_pct: number }[] }
+    note?: { text: string; by: Person }
+}
+
+export interface PlayerRecap {
+    schema: 1
+    year: number
+    window: { start: string; end: string }
+    computed_at: string
+    tier: 'full' | 'mapper' | 'short'
+    unit: RecapUnit
+    player: Person & { clan_tag?: string }
+    years: number[]
+    time_zone: { name: string; source: 'saved' | 'server' }
+    viewer: { is_owner: boolean; views?: number; hidden?: boolean }
+    chapters: PlayerRecapChapters
+    summary: {
+        hours?: number
+        caps?: number
+        world_records?: number
+        maps_capped?: number
+        top_maps: string[]
+        crew: Person[]
+        cup?: string
+        nemesis?: string
+        peak_hour?: number
+        archetype?: ArchetypeKey
+    }
+    cards: { [format in RecapCardFormat]: string }
+}
+
+export type RankedPerson = Person & { value: number }
+
+export interface CommunityRecap {
+    schema: 1
+    year: number
+    window: { start: string; end: string }
+    computed_at: string
+    years: number[]
+    unit: RecapUnit
+    totals: {
+        hours: number | null
+        caps: number
+        players: number
+        world_records: number
+        maps_added: number
+        new_players: number
+        dodges: number | null
+        deaths: number
+        spectating_hours: number | null
+        maps_capped: number
+    }
+    months: { caps: number[]; hours: number[] | null }
+    map_of_the_year?: { map: string; players: number; hours?: number; caps?: number }
+    new_maps: { count: number; top: { map: string; players: number; author?: Person }[] }
+    top_mapper?: Person & { others_hours: number; maps: number }
+    busiest_day?: { date: string; players: number; hours?: number; caps?: number }
+    most_beaten_wr?: { map: string; breaks: number }
+    hardest_map?: { map: string; hours: number; caps: number; players: number }
+    cup?: {
+        event: { slug: string; name: string }
+        podium: { place: 1 | 2 | 3; team: { id: string; name: string; members: Person[] } }[]
+    }
+    hall_of_fame: { hours: RankedPerson[]; caps: RankedPerson[]; world_records: RankedPerson[]; maps: RankedPerson[] }
+}
+
+export interface RecapViewItem {
+    id: string
+    viewer: Person | null
+    recap: Person
+    source: ViewSource
+    furthest_slide: SlideKey | null
+    finished: boolean
+    card_downloads: number
+    link_copies: number
+    started_at: string
+    last_seen_at: string
+}
+
+export interface RecapAnalytics {
+    year: number
+    totals: { views: number; unique_viewers: number; completion_rate: number; card_downloads: number; link_copies: number }
+    players: { with_recap: number; opened_own: number }
+    drop_off: { slide: SlideKey; share: number }[]
+    sources: { source: ViewSource; views: number }[]
+    most_viewed: (Person & { views: number })[]
+    recent: { items: RecapViewItem[]; next: string | null }
+}
+
+export interface RecapPreferences {
+    hidden: boolean
+    time_zone: string | null
+}
+
+export interface RecapViewStart {
+    source: ViewSource
+    slide_count: number
+    session?: string
+}
+
+export interface RecapViewPatch {
+    furthest_slide?: SlideKey
+    finished?: true
+    card_download?: true
+    link_copy?: true
+}
+
+export interface RecapViewProgress {
+    id: string
+    furthest_slide: SlideKey | null
+    finished: boolean
+    card_downloads: number
+    link_copies: number
+}
+
+export interface RecapRecompute {
+    year: number
+    user_id: string
+    tier: string | null
+    computed_at: string | null
+    community: boolean
+}
+
+function recapPath(year: number, userId?: string): string {
+    const base = `/recap/${encodeURIComponent(String(year))}`
+    return userId === undefined ? base : `${base}/${encodeURIComponent(userId)}`
+}
+
+async function nullOnNotFound<T>(read: Promise<T>): Promise<T | null> {
+    try {
+        return await read
+    } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null
+        throw e
+    }
+}
+
+export async function fetchRecapStatus(accessToken: string, signal?: AbortSignal): Promise<RecapStatus | null> {
+    const data = await nullOnNotFound(apiGet<{ status: RecapStatus }>('/recap/status', { token: accessToken, signal }))
+    return data?.status ?? null
+}
+
+export async function fetchCommunityRecap(accessToken: string, year: number, signal?: AbortSignal): Promise<CommunityRecap> {
+    const data = await apiGet<{ recap: CommunityRecap }>(recapPath(year), { token: accessToken, signal })
+    return data.recap
+}
+
+export async function fetchPlayerRecap(accessToken: string, year: number, userId: string, signal?: AbortSignal): Promise<PlayerRecap | null> {
+    const data = await nullOnNotFound(apiGet<{ recap: PlayerRecap }>(recapPath(year, userId), { token: accessToken, signal }))
+    return data?.recap ?? null
+}
+
+export async function fetchRecapYears(accessToken: string, userId: string, signal?: AbortSignal): Promise<number[]> {
+    const data = await apiGet<{ years: number[] }>(`/recap/users/${encodeURIComponent(userId)}`, { token: accessToken, signal })
+    return asArray<number>(data.years)
+}
+
+export async function saveRecapPreferences(accessToken: string, preferences: Partial<RecapPreferences>): Promise<RecapPreferences> {
+    const data = await apiGet<{ preferences: RecapPreferences }>('/recap/me/preferences', { token: accessToken, method: 'PUT', body: preferences })
+    return data.preferences
+}
+
+export async function startRecapView(accessToken: string, year: number, userId: string, start: RecapViewStart): Promise<{ id: string } | null> {
+    const data = await apiGet<{ view: { id: string } | null }>(`${recapPath(year, userId)}/views`, { token: accessToken, method: 'POST', body: start })
+    return data.view ?? null
+}
+
+export async function updateRecapView(accessToken: string, viewId: string, patch: RecapViewPatch, keepalive = false): Promise<RecapViewProgress> {
+    const data = await apiGet<{ view: RecapViewProgress }>(`/recap/views/${encodeURIComponent(viewId)}`, { token: accessToken, method: 'PATCH', body: patch, keepalive })
+    return data.view
+}
+
+export async function fetchRecapAnalytics(accessToken: string, year: number, before?: string, signal?: AbortSignal): Promise<RecapAnalytics> {
+    const query = new URLSearchParams({ year: String(year) })
+    if (before) query.set('before', before)
+    const data = await apiGet<{ analytics: RecapAnalytics }>(`/recap/admin/views?${query}`, { token: accessToken, signal })
+    return data.analytics
+}
+
+export async function recomputeRecap(accessToken: string, request: { year: number; user_id: string; community?: boolean }): Promise<RecapRecompute> {
+    const data = await apiGet<{ recompute: RecapRecompute }>('/recap/admin/recompute', { token: accessToken, method: 'POST', body: request })
+    return data.recompute
+}
+
+export function recapCardUrl(year: number, userId: string, format: RecapCardFormat): string {
+    return `${API_BASE_URL}${recapPath(year, userId)}/card.png?format=${format}`
+}

@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "year": 2026,
+  "window": {
+    "start": "2026-01-01T00:00:00+00:00",
+    "end": "2026-12-14T00:00:00+00:00"
+  },
+  "computed_at": "2026-12-15T03:00:00+00:00",
+  "years": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "unit": "hours",
+  "totals": {
+    "hours": 18432.7,
+    "caps": 128904,
+    "players": 412,
+    "world_records": 2117,
+    "maps_added": 186,
+    "new_players": 233,
+    "dodges": 411208,
+    "deaths": 1630442,
+    "spectating_hours": 9921.4,
+    "maps_capped": 1374
+  },
+  "months": {
+    "caps": [
+      8911,
+      7420,
+      10233,
+      11004,
+      12187,
+      10840,
+      13312,
+      12991,
+      14870,
+      11205,
+      9930,
+      6001
+    ],
+    "hours": [
+      1302.4,
+      1188,
+      1477.9,
+      1555.2,
+      1690.3,
+      1508.1,
+      1842.6,
+      1801.4,
+      2010.7,
+      1544.8,
+      1391.2,
+      1120.1
+    ]
+  },
+  "map_of_the_year": {
+    "map": "CTF-BT-TestCascade",
+    "players": 211,
+    "hours": 1288.4
+  },
+  "new_maps": {
+    "count": 186,
+    "top": [
+      {
+        "map": "CTF-BT-TestNimbus",
+        "players": 118,
+        "author": {
+          "id": "900000000000010001",
+          "alias": "NovaTrail"
+        }
+      },
+      {
+        "map": "CTF-BT-TestVault",
+        "players": 97,
+        "author": {
+          "id": "900000000000010033",
+          "alias": "InkwellBadger"
+        }
+      },
+      {
+        "map": "CTF-BT-TestPinnacle",
+        "players": 84
+      },
+      {
+        "map": "CTF-BT-TestGrotto",
+        "players": 71,
+        "author": {
+          "id": "900000000000010033",
+          "alias": "InkwellBadger"
+        }
+      },
+      {
+        "map": "CTF-BT-TestQuarrel",
+        "players": 52,
+        "author": {
+          "id": "900000000000010001",
+          "alias": "NovaTrail"
+        }
+      }
+    ]
+  },
+  "top_mapper": {
+    "id": "900000000000010033",
+    "alias": "InkwellBadger",
+    "others_hours": 422.9,
+    "maps": 9
+  },
+  "busiest_day": {
+    "date": "2026-09-12",
+    "players": 96,
+    "hours": 241.7
+  },
+  "most_beaten_wr": {
+    "map": "CTF-BT-TestDrift",
+    "breaks": 23
+  },
+  "hardest_map": {
+    "map": "CTF-BT-TestMarrow",
+    "hours": 211.4,
+    "caps": 9,
+    "players": 4
+  },
+  "cup": {
+    "event": {
+      "slug": "test-cup-2026",
+      "name": "Test Cup 2026"
+    },
+    "podium": [
+      {
+        "place": 1,
+        "team": {
+          "id": "00000000-0000-4000-8000-000000000102",
+          "name": "Quiet Storm",
+          "members": [
+            {
+              "id": "900000000000010037",
+              "alias": "VeiledOtter"
+            },
+            {
+              "id": "900000000000010007",
+              "alias": "VelvetComet"
+            }
+          ]
+        }
+      },
+      {
+        "place": 2,
+        "team": {
+          "id": "00000000-0000-4000-8000-000000000101",
+          "name": "Velvet Thunder",
+          "members": [
+            {
+              "id": "900000000000010001",
+              "alias": "NovaTrail"
+            },
+            {
+              "id": "900000000000010002",
+              "alias": "PebbleDash"
+            }
+          ]
+        }
+      },
+      {
+        "place": 3,
+        "team": {
+          "id": "00000000-0000-4000-8000-000000000104",
+          "name": "Granite Owls",
+          "members": [
+            {
+              "id": "900000000000010008",
+              "alias": "OakenSprint"
+            },
+            {
+              "id": "900000000000010009",
+              "alias": "LunarTumble"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "hall_of_fame": {
+    "hours": [
+      {
+        "id": "900000000000010003",
+        "alias": "MossyGlider",
+        "value": 274.1
+      },
+      {
+        "id": "900000000000010001",
+        "alias": "NovaTrail",
+        "value": 241.6
+      },
+      {
+        "id": "900000000000010004",
+        "alias": "QuartzHopper",
+        "value": 188
+      }
+    ],
+    "caps": [
+      {
+        "id": "900000000000010003",
+        "alias": "MossyGlider",
+        "value": 1988
+      },
+      {
+        "id": "900000000000010001",
+        "alias": "NovaTrail",
+        "value": 1734
+      },
+      {
+        "id": "900000000000010004",
+        "alias": "QuartzHopper",
+        "value": 1321
+      }
+    ],
+    "world_records": [
+      {
+        "id": "900000000000010001",
+        "alias": "NovaTrail",
+        "value": 90
+      },
+      {
+        "id": "900000000000010007",
+        "alias": "VelvetComet",
+        "value": 74
+      },
+      {
+        "id": "900000000000010011",
+        "alias": "SableKite",
+        "value": 41
+      }
+    ],
+    "maps": [
+      {
+        "id": "900000000000010012",
+        "alias": "FrostFennec",
+        "value": 402
+      },
+      {
+        "id": "900000000000010003",
+        "alias": "MossyGlider",
+        "value": 377
+      },
+      {
+        "id": "900000000000010001",
+        "alias": "NovaTrail",
+        "value": 163
+      }
+    ]
+  }
+}
