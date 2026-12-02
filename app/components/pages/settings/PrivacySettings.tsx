@@ -2,9 +2,46 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { platformAuth } from '@/app/platform'
 import { API_BASE_URL, bearerHeaders } from '@/app/utils/api'
+import { useRecapStatus } from '@/app/components/recap/RecapStatusProvider'
+import { writeRecapHidden } from '@/app/components/recap/profileRecap'
+import { Switch } from '@/app/components/ui/switch'
 import { getTelemetryConsent, getVisitorId, onTelemetryConsentChange, setTelemetryConsent } from '@/app/utils/telemetry'
 import { PRIVACY_POLICY } from '@/app/constants/legal'
 const MarkdownBody = lazy(() => import('@/app/components/shared/MarkdownBody').then(m => ({ default: m.MarkdownBody })))
+
+function RecapHideRow() {
+  const { status, setMeHidden } = useRecapStatus()
+  const [pending, setPending] = useState<boolean | null>(null)
+  const [failed, setFailed] = useState(false)
+  const me = status?.me
+  if (!me) return null
+
+  const hidden = pending ?? me.hidden
+  const toggle = async (next: boolean) => {
+    setPending(next)
+    setFailed(false)
+    try {
+      const profile = await platformAuth.getProfile()
+      if (!profile) throw new Error('signed out')
+      setMeHidden(await writeRecapHidden(profile.accessToken, next))
+    } catch {
+      setFailed(true)
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <label data-recap-privacy className="rounded-xl border border-border/50 bg-card/30 p-4 flex items-center justify-between gap-4 cursor-pointer">
+      <span className="min-w-0">
+        <span className="block font-medium">Hide my Recap</span>
+        <span className="block text-sm text-muted-foreground">When hidden, others see the community Recap instead. You still see yours.</span>
+        {failed && <span role="alert" className="block text-sm text-red-300 mt-1">Couldn't save your Recap setting. Try again.</span>}
+      </span>
+      <Switch checked={hidden} disabled={pending !== null} onCheckedChange={next => void toggle(next)} />
+    </label>
+  )
+}
 
 export function PrivacySettings() {
   const [consent, setConsent] = useState(getTelemetryConsent())
@@ -54,6 +91,7 @@ export function PrivacySettings() {
           onClick={() => void setTelemetryConsent(consent !== 'granted')}
         >{consent === 'granted' ? 'Enabled' : 'Disabled'}</button>
       </div>
+      <RecapHideRow />
       <div className="flex flex-wrap gap-2">
         <button className="flex-1 rounded-lg border border-border px-4 py-2 text-sm whitespace-nowrap @md/panel:flex-none" onClick={() => void exportAccountData()}>Export my usage data</button>
         <button className="flex-1 rounded-lg border border-red-500/40 px-4 py-2 text-sm text-red-300 whitespace-nowrap @md/panel:flex-none" onClick={() => void erase()}>Delete my usage data</button>
