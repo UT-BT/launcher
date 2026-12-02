@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="badge-grinder-edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5d0fe"/>
+      <stop offset=".5" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="badge-grinder-ink" gradientUnits="userSpaceOnUse" x1="26" y1="22" x2="74" y2="82">
+      <stop offset="0" stop-color="#f5d0fe"/>
+      <stop offset=".5" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <radialGradient id="badge-grinder-face" cx=".5" cy=".3" r=".8">
+      <stop offset="0" stop-color="#c084fc" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#0a0618" stop-opacity=".9"/>
+    </radialGradient>
+  </defs>
+  <path d="M50 4 L90 27 V73 L50 96 L10 73 V27 Z" fill="url(#badge-grinder-face)" stroke="url(#badge-grinder-edge)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M50 12 L83 31 V69 L50 88 L17 69 V31 Z" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>
+  <g fill="url(#badge-grinder-ink)" stroke="url(#badge-grinder-ink)" stroke-width="0">
+    <path fill-rule="evenodd" d="M46 30.9 L46.6 25.2 A27 27 0 0 1 53.4 25.2 L54 30.9 A21.5 21.5 0 0 1 59.2 32.5 L63 28.3 A27 27 0 0 1 68.5 32.3 L65.7 37.3 A21.5 21.5 0 0 1 68.8 41.6 L74.4 40.5 A27 27 0 0 1 76.5 46.9 L71.3 49.3 A21.5 21.5 0 0 1 71.3 54.7 L76.5 57.1 A27 27 0 0 1 74.4 63.5 L68.8 62.4 A21.5 21.5 0 0 1 65.7 66.7 L68.5 71.7 A27 27 0 0 1 63 75.7 L59.2 71.5 A21.5 21.5 0 0 1 54 73.1 L53.4 78.8 A27 27 0 0 1 46.6 78.8 L46 73.1 A21.5 21.5 0 0 1 40.8 71.5 L37 75.7 A27 27 0 0 1 31.5 71.7 L34.3 66.7 A21.5 21.5 0 0 1 31.2 62.4 L25.6 63.5 A27 27 0 0 1 23.5 57.1 L28.7 54.7 A21.5 21.5 0 0 1 28.7 49.3 L23.5 46.9 A27 27 0 0 1 25.6 40.5 L31.2 41.6 A21.5 21.5 0 0 1 34.3 37.3 L31.5 32.3 A27 27 0 0 1 37 28.3 L40.8 32.5 A21.5 21.5 0 0 1 46 30.9 Z M50 36 A16 16 0 1 0 50 68 A16 16 0 1 0 50 36 Z"/>
+    <path d="M50 38.5 V40.5 M63.5 52 H61.5 M50 65.5 V63.5 M36.5 52 H38.5" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M50 52 V42.5" fill="none" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M50 52 L57.5 57.5" fill="none" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="50" cy="52" r="3.2"/>
+  </g>
+</svg>
