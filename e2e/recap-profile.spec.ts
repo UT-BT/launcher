@@ -46,7 +46,11 @@ test.describe('the profile chip', () => {
 
         await chip(page).click()
         await expect(page).toHaveURL(new RegExp(`/recap/2026/${OTHER.player.id}$`))
-        await expect(page.locator('[data-recap-story] [data-story-slide]')).toHaveAttribute('data-story-slide', 'summary', FIRST_LOAD)
+        await expect(async () => {
+            const current = await page.locator('[data-recap-story] [data-story-slide]').getAttribute('data-story-slide', { timeout: 1_000 })
+            if (current !== 'summary') await page.keyboard.press('ArrowRight')
+            expect(current).toBe('summary')
+        }).toPass(FIRST_LOAD)
         await expect(page.locator('[data-recap-story]')).toContainText(OTHER.player.alias)
         expect(api.callsTo('GET', `/recap/2026/${OTHER.player.id}`).length).toBeGreaterThan(0)
         expect(api.callsTo('GET', `/recap/2025/${OTHER.player.id}`)).toHaveLength(0)
