@@ -123,7 +123,7 @@ describe('openingSlide', () => {
     })
 
     describe('jokes', () => {
-        it('starts from v3\'s holiday line for a month off between played months', () => {
+        it('starts from the holiday line for a month off between played months', () => {
             expect(slideOf(recapFixture('full-pct')).joke).toBe('April: zero hours. We hope it was a good holiday.')
             expect(slideOf(recapFixture('caps-only-2023')).joke).toBe('May: zero caps. We hope it was a good holiday.')
         })

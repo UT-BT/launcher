@@ -57,7 +57,7 @@ describe('timeSlide', () => {
         expect(heroHours(241.6)).toBe('242')
     })
 
-    describe('standing (L13)', () => {
+    describe('standing', () => {
         it('shows a rank in the top 10', () => {
             expect(slideOf(recapFixture('full')).main.standing).toBe('#4 of 187')
         })
@@ -78,7 +78,7 @@ describe('timeSlide', () => {
         expect(main.peak).toEqual({ month: 8, label: 'Sep', hours: '44.6 h' })
     })
 
-    describe('tiles (D42)', () => {
+    describe('tiles (priority order)', () => {
         it('orders Longest sitting, Home server, Spectating, Grind, Second home', () => {
             expect(slideOf(recapFixture('full')).tiles).toEqual([
                 { label: 'Longest sitting', value: '7.2 h · Aug 16', tone: 'playtime' },
@@ -120,7 +120,7 @@ describe('timeSlide', () => {
     })
 
     describe('jokes', () => {
-        it('starts from v3\'s part-time job line for a big month', () => {
+        it('starts from the part-time job line for a big month', () => {
             expect(slideOf(recapFixture('full')).joke).toBe("September alone: 44.6 hours. That's a part-time job.")
         })
 

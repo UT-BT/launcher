@@ -105,8 +105,8 @@ describe('runsSlide', () => {
         expect(main(withoutRuns('streak')).streak).toBeNull()
     })
 
-    describe('tiles (D42)', () => {
-        it('lists every candidate in D42 order and shows the first four', () => {
+    describe('tiles (priority order)', () => {
+        it('lists every candidate in priority order and shows the first four', () => {
             expect(runsSlide(recapFixture('full'), storyContext())!.tiles).toEqual([
                 { label: 'Best day', value: '47 caps · Sep 12 · TestBramble', tone: 'caps' },
                 { label: 'Most capped', value: '212 caps · TestCascade', tone: 'caps' },
@@ -155,7 +155,7 @@ describe('runsSlide', () => {
     })
 
     describe('joke', () => {
-        it("starts with v3's line, from the time chapter's hours", () => {
+        it("starts with the character-building line, from the time chapter's hours", () => {
             expect(joke(recapFixture('full'))).toBe('Only 28 of your 242 hours ended in a cap. The rest was character building.')
         })
 
@@ -165,11 +165,11 @@ describe('runsSlide', () => {
                 .toBe('Only 28 of your 300 hours ended in a cap. The rest was character building.')
         })
 
-        it('skips the v3 line when the runs took most of the hours', () => {
+        it('skips the character-building line when the runs took most of the hours', () => {
             expect(joke(withRuns({ run_hours: 200 }))).toBe('5,821 dodges. The floor was never safe.')
         })
 
-        it('skips the v3 line under an hour of runs', () => {
+        it('skips the character-building line under an hour of runs', () => {
             expect(joke(withRuns({ run_hours: 0.3 }))).toBe('5,821 dodges. The floor was never safe.')
         })
 

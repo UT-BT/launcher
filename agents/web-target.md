@@ -522,6 +522,26 @@ Phones parse the web entry chunk on first visit, so it stays lean.
   `DesktopAppNotice` only for eligible visitors, and the web Settings placeholder (`GameSettingsPlaceholder`) is a lazy
   per-section panel. The initial total has little headroom, so a new promo surface
   reachable from the entry follows the same pattern.
+- **The Recap stays off the first paint.** Only `RecapStatusProvider`, the three routes and
+  titles, the `Main.tsx` cases, the sidebar input and the two status reads in `AppLayout` and
+  `Home` are eager. The banner and the popup host share one lazy chunk
+  (`app/components/recap/recapEntryPoints.ts`, imported by both `Home.tsx` and `Main.tsx`, so
+  two lazy imports cost one chunk), and Home imports it only while a year is featured. The
+  profile chip and the privacy row ride in their pages' lazy chunks. The story is its own lazy
+  chunk (`pages/recap/RecapPage.tsx` and everything under it, with Barlow Condensed through the
+  broadcast fonts module), within the 120 KiB largest-lazy-chunk budget; the owner page is
+  another (`RecapAdminPage`). Feature details: [recap.md](features/recap.md).
+- **An `api.ts` fetcher first called from a lazy chunk moves into the entry.** `app/utils/api.ts`
+  is in the entry, and Rollup keeps a fetcher there once anything imports it, lazy callers
+  included. With little headroom, the Recap's lazy-only reads and writes are built on the
+  already-exported `apiGet` / `apiRequest` inside their own chunks instead
+  ([api.md](api.md#recap)). Do the same for a new call only a lazy surface makes.
+- **A lazy chunk with CSS costs entry bytes too.** The entry's preload map names every
+  dynamically imported chunk and its CSS, so a new lazy import (or a lazy file that gains a
+  stylesheet) adds a few bytes to the entry, and hashed file names move its gzip size by roughly
+  ±15 bytes between builds. A new Tailwind utility anywhere under `app/` lands in the initial
+  stylesheet, lazy files included: lazy surfaces style with existing classes or their own lazy
+  CSS ([styling.md](styling.md#story-palettes-recap)).
 - **`vendor-react` chunk.** `manualChunks` in `vite.config.web.ts` pins `react`,
   `react-dom`, `scheduler` and `@radix-ui/*` into one chunk so it survives deploys in the
   browser cache. Do not widen it to all of `node_modules` (it would pull recharts,
@@ -619,7 +639,29 @@ updated client-side: crawlers never see it.
 
 `VITE_SITE_ORIGIN` (default `https://utbt.net`) sets the origin baked into the default
 canonical and image URLs at build time (`vite.config.web.ts`) and, through
-`import.meta.env`, the origin of shareable match links and scene links on both targets.
+`import.meta.env`, the origin of shareable links on both targets. `app/utils/siteOrigin.ts`
+(`SITE_ORIGIN`, trailing slash dropped) is the one renderer helper for it: match links
+(`matchLinks.ts`), scene links (`streamScenes.ts`), Compare links (`shareLink.ts`) and Recap
+links all import it. `lib/main/app.ts`'s own `SITE_ORIGIN` is the main process's CSP frame
+origin, a different thing.
+
+### Recap routes
+
+`/recap`, `/recap/<year>` and `/recap/<year>/<playerId>` are the contract kinds `recap`,
+`recap-year` and `recap-player` (params `year`, `playerId`). As the launcher sees them:
+
+- **Before a year is released** the deployed site answers these paths exactly as it answers any
+  route it can't resolve: the generic shell meta and `og-default.png`. The launcher route still
+  renders, finds no live status and returns Home.
+- **Once released**, a player Recap link previews as "<alias>'s UTBT Recap <year>" with the
+  headline numbers and a wide share card, and carries `noindex, follow` (it duplicates the
+  profile, and players can hide it); `/recap` and `/recap/<year>` preview as "UTBT Recap
+  <year>" and are indexable. The meta is the server's, never client-side.
+- All three stay crawlable in `app/public/robots.txt` (`routes.contract.test.ts` checks it);
+  the player link's `noindex` comes from the served meta, not from robots.
+- The owner page `/admin/recap` is an `admin` path, kept off crawlers by `Disallow: /admin`.
+- Don't paste a Recap link anywhere that unfurls before the release: an unfurler caches the
+  generic preview for hours.
 
 ## Hosting and stale chunks
 

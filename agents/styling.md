@@ -973,6 +973,56 @@ an explicit `animate` flag, sets `reducedMotion="never"`, and marks its wrapper
 `data-motion="on"` while animating (details in
 [pick-ban-ui.md](features/pick-ban-ui.md)).
 
+## Story palettes (Recap)
+
+The Recap story ([recap.md](features/recap.md)) is the one surface that ignores the user's theme:
+it sits on a fixed navy in every theme, and each slide has its own palette. That is a deliberate
+exception to the theme-token rule, kept inside the story's lazy files.
+
+- **Twelve palettes** (`pages/recap/visual/palettes.ts`, `STORY_PALETTES`), each
+  `{accent, glow, nebula: [3]}`. Classic, aurum, emerald, rose, amethyst and black copy their theme's
+  `--accent-300`, `--accent-glow-rgb` and `--nebula-1..3` from `themes.css` (black, which has no
+  swirl, uses greys from its own accent scale); `palettes.test.ts` reads `themes.css` and fails on
+  drift. Night, gold, red, silver, teal and brand are story-only, in the same shape, with the glow
+  equal to the accent.
+- **Why outside the theme tokens.** A theme is one palette for the whole app; the story changes
+  palette per slide and must look the same whoever watches it, in Light, Black or Seasonal. So the
+  palettes are story properties, never `data-theme` values, and they never touch `<html>`.
+- **Which slide uses which** is `SLIDE_PALETTES` in `storyTypes.ts`: classic (intro, opening, runs),
+  aurum (time, community new maps), night (clock, community day), emerald (maps, mapper, community
+  map), gold (records, community fame), red (nemesis), rose (crew), brand (rival, both summaries,
+  community numbers), silver (cup, community cup), teal (clan), amethyst (player type), black (note).
+- **Applying one.** `StoryBackdrop` writes `--story-accent`, `--story-glow` and
+  `--story-nebula-1..3` onto the closest `[data-recap-story]` in a layout effect. `story.css`
+  registers them with `@property` (`<color>`, starting on Classic) so they crossfade over 1.4 s;
+  the crossfade is a colour fade and survives reduced motion.
+- **The overlay pins every theme token** a theme changes (the neutrals, `--hairline-rgb`,
+  `--accent-*`, the glow, the charts, the Light theme's remapped `--color-*` and their Tailwind
+  aliases) to its dark Classic value, so chapters can use the normal tokens and Tailwind colours on
+  the navy in every theme (`storyCss.test.ts` derives the expected values from the theme files).
+  Class-based `dark:` variants still follow the app theme. Inside the story take the slide's colour
+  from `--story-accent`, never `text-accent-*` (pinned to Classic blue).
+- **Story vocabulary** (`story.css`): `story-body` / `story-col` (two columns in landscape, one in
+  portrait), `story-card` (glass, no blur) and `story-edge`, `story-chip(s)`, `story-micro`,
+  `story-num`, `data-tone="playtime|caps|records"`, `DisplayNumber`
+  (`--story-display-size(-portrait)`), `rise(n)` entrances, and the layout classes `story-wide`
+  (hidden in portrait), `story-portrait-only`, `story-roomy` (hidden in short landscape). Colours:
+  `--story-fg`, `--story-muted`, `--story-faint`, `--story-hair(-strong)`,
+  `--story-glass(-strong)`, `--story-playtime|caps|records`.
+- **Per-slide CSS is lazy.** Each slide and the community story bring their own stylesheet
+  (`chapters/*.css`, `community/community.css`), imported by the slide file, with `recap-*` /
+  `community-*` classes. Never add a Tailwind utility for the story: Tailwind scans all of `app/`,
+  so it would land in the initial stylesheet ([web-target.md](web-target.md#performance-and-bundle-budgets)).
+  `story.css` lands after the chapter CSS in the built chunk, so a chapter rule that overrides the
+  body columns is written `.story-body.<chapter-class>`.
+- **Motion and cost.** Entrances animate `transform` and `opacity` only, with the launcher's curves
+  and the broadcast `SCENE_VARIANTS` between slides. The one exception is the single light sweep on
+  a display number, which animates `background-position` once. The backdrop's blobs each carry
+  their own blur on a composited layer and drop it on touch (`hover: none`); they pause while the
+  window is hidden. The frame marks itself `data-motion="on"`: under reduced motion `story.css`
+  turns `[data-rise]` entrances into fades and re-applies the global cut to everything else, so a
+  slide's own animations stop. Display type is Barlow Condensed from the lazy broadcast fonts.
+
 ## Touch variant
 
 `touch:` (`@custom-variant` in `app/styles/shell.css`) is `@media (hover: none)`, the SPEC's

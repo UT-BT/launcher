@@ -128,7 +128,7 @@ describe('releaseIntent', () => {
 
     it.each<[string, Partial<typeof tap>, ReturnType<typeof releaseIntent>]>([
         ['the left third goes back', { x: 0.2 }, 'back'],
-        ['the middle third goes next, as in v3', { x: 0.5 }, 'next'],
+        ['the middle third goes next', { x: 0.5 }, 'next'],
         ['the right third goes next', { x: 0.9 }, 'next'],
         ['a release after a hold only resumes', { x: 0.9, held: true }, 'resume'],
         ['a drag is not a tap', { dx: 40, dy: 5 }, 'none'],

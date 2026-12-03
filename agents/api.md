@@ -24,7 +24,8 @@ there.
 
 Every HTTP fetcher lives in `app/utils/api.ts`, roughly grouped by domain with each
 domain's types beside its fetchers; grep the endpoint path or the type name. The
-exceptions: stream-kit reads and writes sit beside their UI on the shared `apiRequest`,
+exceptions: stream-kit reads and writes sit beside their UI on the shared `apiRequest`, the
+Recap's lazy-only calls sit in their lazy chunks on `apiGet` / `apiRequest` ([Recap](#recap)),
 and the gateway server list and Patreon list go through `app/platform/gateway.ts` (IPC on
 desktop, direct fetch on web, same shape). Anything that needs the main process goes over
 IPC: see [lib/conveyor/README.md](../lib/conveyor/README.md).
@@ -37,6 +38,7 @@ IPC: see [lib/conveyor/README.md](../lib/conveyor/README.md).
 | Stream kit desk and scene data | [stream-kit.md](features/stream-kit.md) |
 | Admin dashboard slice, streamer roster, map video uploads, mapvote featured tags | [admin.md](features/admin.md) |
 | Admin → Map Uploads | [map-uploads.md](features/map-uploads.md) |
+| Recap status, stories, preferences, view tracking, owner analytics | [Recap](#recap) below, [recap.md](features/recap.md) |
 | Account state blob (`fetchUserState` / `mergeUserState`, used only by `app/utils/userState.ts`) | [state-patterns.md](state-patterns.md) |
 | Sidebar "new" badges (`fetchNavBadges` / `markSectionSeen`) | [navigation.md](navigation.md) |
 | Web sign-in (`/auth/discord/token`, `/auth/discord/refresh`) | [web-target.md](web-target.md) |
@@ -411,6 +413,46 @@ certified best caps on active maps that still have an unreached medal threshold.
 - The medal ladder (which medal is targeted, the improvement epsilon) is server-side.
   `app/utils/medalHunt.fixture.json` pins the contract; the same fixture is asserted
   against the API's implementation, so a divergence fails a test.
+
+## Recap
+
+The yearly Recap ([recap.md](features/recap.md)). Its types are at the end of `app/utils/api.ts`:
+`RecapStatus`, `PlayerRecap` (with `PlayerRecapChapters`), `CommunityRecap`, `RecapAnalytics`,
+`Person`, `Standing`, `ArchetypeKey`, `WDL`, `SlideKey`, `ViewSource` and the small request and
+answer shapes (`RecapPreferences`, `RecapViewStart`, `RecapViewPatch`, `RecapViewProgress`,
+`RecapRecompute`). Every read returns a named object inside the envelope. Before a year is
+released every route answers 404 for everyone but the owner, exactly like an unknown route.
+
+| Endpoint | Returns | Called from |
+|---|---|---|
+| `GET /recap/status` | `{status: RecapStatus}` | `fetchRecapStatus` (404 → `null`), once per session by `RecapStatusProvider` |
+| `GET /recap/<year>/<userId>` | `{recap: PlayerRecap}` | `fetchPlayerRecap` (404 → `null`: hidden, banned or no recap, one uniform answer), `storyLoad.ts` |
+| `GET /recap/<year>` | `{recap: CommunityRecap}` | `fetchCommunityRecap`, `storyLoad.ts` |
+| `GET /recap/users/<userId>` | `{years: number[]}` | `readProfileRecapYears` (`app/components/recap/profileRecap.ts`), the profile chip |
+| `PUT /recap/me/preferences` | `{preferences: {hidden, time_zone}}` | `writeRecapHidden` (`profileRecap.ts`; Settings → Privacy and the summary), `saveTimeZone` (`recap/tracker/trackerApi.ts`) |
+| `POST /recap/<year>/<userId>/views` | `{view: {id} \| null}` | `startView` (`trackerApi.ts`) |
+| `PATCH /recap/views/<viewId>` | `{view: RecapViewProgress}` | `patchView` (`trackerApi.ts`, `keepalive` when leaving) |
+| `GET /recap/admin/views?year=&before=` | `{analytics: RecapAnalytics}` | `readAnalytics` (`pages/admin/recap/recapAdminApi.ts`) |
+| `POST /recap/admin/recompute` | `{recompute: RecapRecompute}` | `recompute` (`recapAdminApi.ts`) |
+| `recap.cards.story` / `.square` (absolute card URLs) | a PNG | `loadSummaryCard` (`pages/recap/chapters/summaryCard.ts`), through `apiRequest` with the viewer's bearer |
+
+- **Why the lazy files.** `api.ts` is in the entry chunk, and the first caller of a fetcher
+  there keeps it in the entry even from a lazy chunk. Only the status and story reads are
+  imported from `api.ts`; every call a lazy surface alone makes is built on `apiGet` /
+  `apiRequest` in that surface's own module, with the same path, body and parsing
+  ([web-target.md](web-target.md#performance-and-bundle-budgets)).
+- **Unused `api.ts` copies.** `fetchRecapYears`, `saveRecapPreferences`, `startRecapView`,
+  `updateRecapView`, `fetchRecapAnalytics`, `recomputeRecap` and `recapCardUrl` mirror the
+  calls above and have no caller; Rollup drops them. Call the lazy module's function, not these,
+  until they are removed.
+- **Rules.** `time_zone` is stored only when none is stored, so a later save never overwrites it.
+  A view start without `session` from an anonymous caller stores nothing and returns
+  `{view: null}`; the launcher sends `session` only with analytics consent. `PATCH` takes any of
+  `{furthest_slide, finished: true, card_download: true, link_copy: true}`, moves the furthest
+  slide forward only and only increments counters. The card URLs carry their own `?v=` version,
+  so a recompute, zone save or hide change is a new URL.
+- **Persons** in every payload are `{id, alias}` only; avatars and screenshots come from the
+  usual helpers ([Asset URLs](#asset-urls)).
 
 ## Asset URLs
 

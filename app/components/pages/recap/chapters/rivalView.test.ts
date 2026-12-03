@@ -64,7 +64,7 @@ describe('rivalSlide', () => {
         })
     })
 
-    it('splits map prefixes the way v3 does, and keeps bare names', () => {
+    it('splits map prefixes off and keeps bare names', () => {
         const { main } = slideOf(withRival({ maps: ['CTF-Plain', 'NoPrefix', 'ctf-bt-Lower'] }))
         expect(main.maps).toEqual([
             { map: 'CTF-Plain', prefix: 'CTF', name: 'Plain' },
@@ -83,7 +83,7 @@ describe('rivalSlide', () => {
         expect(slideOf(withRival({ maps: [] })).main.maps).toEqual([])
     })
 
-    it('shows no fact tiles, as v3 does, in either layout', () => {
+    it('shows no fact tiles in either layout', () => {
         expect(slideOf(FULL).tiles).toEqual([])
         expect(slideOf(FULL, 'portrait').tiles).toEqual([])
     })
@@ -107,7 +107,7 @@ describe('RIVAL_JOKES', () => {
         return pickJoke(RIVAL_JOKES, data)
     }
 
-    it("starts from v3's trailing line", () => {
+    it("starts from the trailing line", () => {
         expect(joke(2, 11)).toBe("They lead 11–2. There's always 2027.")
     })
 

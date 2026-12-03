@@ -65,7 +65,7 @@ function mapsCapped(maps: Chapter<'maps'>): string {
     const capped = maps.played > maps.capped
         ? `${formatCount(maps.capped)} of ${formatCount(maps.played)} played`
         : formatCount(maps.capped)
-    return maps.first_time > 0 ? `${capped} · ${formatCount(maps.first_time)} first-time` : capped
+    return maps.first_time > 0 ? `${capped} Â· ${formatCount(maps.first_time)} first-time` : capped
 }
 
 function tiles(maps: Chapter<'maps'>, unit: RecapUnit): FactTile[] {

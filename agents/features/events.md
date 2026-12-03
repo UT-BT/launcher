@@ -570,6 +570,11 @@ When an event ends, every visitor gets one celebratory popup with its podium, on
   open (not the first link), so no focus ring shows until the keyboard is used. "See the cup stats" (phone:
   "Cup stats") opens the event's Teams (stats) tab.
 
+The Recap's one-time popup is armed the same way (same delayed `Suspense`, automated-browser skip,
+synced-state wait and seen key written on open; [recap.md](recap.md#entry-points-and-sources)).
+Nothing orders the two: if a celebration and a featured Recap year are both due, a first-time
+visitor sees both popups stacked. The story's cup slide reuses `getMedalIcon` and `PlayerInfo`.
+
 ## Adding an event tab
 
 Copy the Achievements tab (#287): a lazy component behind an `EventDetail` flag, the smallest complete

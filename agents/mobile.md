@@ -114,6 +114,10 @@ and the crawl's `modal-fits`, `scroll-top-after-modal` and `rotation-recovers` r
   eager, and why: [web-target.md](web-target.md#performance-and-bundle-budgets).
 - **Popovers** (`ui/dropdown-menu`) stack above every modal and, on touch, hold the scroll lock
   while open ([shared-components.md](shared-components.md#ui-primitives-appcomponentsui)).
+- **Full-window views** (the Recap story) cover the top bar and the bottom tabs on purpose: a
+  portaled `fixed inset-0` overlay with `useModalBehaviour` and no overlay history entry, because
+  it is a route and Back leaves it. It keeps its controls below `--safe-area-top` and its own
+  44 px Close ([navigation.md](navigation.md#full-window-views)).
 
 ## Phone cards and column tiers
 
@@ -182,6 +186,15 @@ matters. Details: [state-patterns.md](state-patterns.md#refresh-handlers-and-pul
   close button, a swipe down on the header to close (`touch-action: none` on the header only), the
   sheet's `sheetBounds` to stay above the keyboard, and contained overscroll. Use it only on phone
   portrait; in landscape a full-height side panel fits better.
+- **Story gestures** (the Recap story, `pages/recap/player/useStoryControls.ts`): tap the left third
+  to go back and elsewhere to go next, hold 250 ms to pause, swipe down (touch pointer, at least
+  48 px, twice as long as wide) to close; the stage has `touch-action: none`, no callout and no
+  context menu. Presses that start on a button, link or form control belong to that control. The
+  touch check reads the event's `pointerType` rather than the device environment, so a mouse drag
+  on a touch laptop never closes the story; a visible pause button and Close back every gesture.
+  On touch the story's backdrop drops its blur and its glass cards never blur
+  ([recap.md](features/recap.md#playback-and-controls); `e2e/recap-playback.spec.ts`, which covers
+  these gestures on `mobile-chromium` instead of an `e2e/mobile/` interaction spec).
 - **Wide content** keeps a sideways scroller of its own: the elimination bracket snaps round by
   round below `lg` with sticky round names ([events.md](features/events.md#elimination-stage-on-phones);
   `e2e/mobile/bracket-snap.spec.ts`), and on touch the map hero's screenshot opens the pinch-zoom viewer
@@ -196,7 +209,9 @@ decorative columns, tabs and sub-views, the modals to open and how, stress varia
 skipped rule with a reason. It is test-side only and never ships. `routes.contract.test.ts` fails
 when a contract view has no entry, an entry names an unknown view, a role-gated entry is missing,
 or an admin section has no sub-view, so a route can't land without mobile coverage. Public entries
-serve recorded public data, role-gated ones synthetic sets. Format, fixtures and the step helpers:
+serve recorded public data, role-gated ones synthetic sets; the three Recap routes are public
+entries on the synthetic `recap` set, since no recorded data exists before release. Format,
+fixtures and the step helpers:
 [testing.md](testing.md#mobile-route-manifest).
 
 [mobile-routes.md](mobile-routes.md) lists every entry with its surfaces. It is generated from the

@@ -69,7 +69,7 @@ describe('clockSlide', () => {
     })
 
     describe('jokes', () => {
-        it('starts from v3\'s weekday lines', () => {
+        it('starts from the weekday lines', () => {
             expect(slideOf(plainTuesday({ weekday: [9, 1, 1, 1, 1, 1, 1] })).joke).toBe('Your biggest day is Monday. Bold choice.')
             expect(slideOf(plainTuesday({ weekday: [1, 1, 1, 1, 9, 1, 1] })).joke).toBe('Fridays are for BunnyTrack. Respect.')
             expect(slideOf(recapFixture('full-pct')).joke).toBe('Saturday is your day. Of course it is.')

@@ -181,7 +181,7 @@ The store is a localStorage mirror with a server copy:
 - `userStateSettled()` resolves once that sign-in fetch has landed (or failed), and at once when
   nobody signed in. Await it before a one-time decision that reads a synced key, or a slow
   fetch makes the device act on its stale local copy and then overwrite the account's value
-  (the champions celebration waits on it, capped at `SYNC_WAIT_MS`).
+  (the champions celebration and the Recap popup wait on it, each capped at its own `SYNC_WAIT_MS`).
 
 Rules:
 
@@ -189,7 +189,7 @@ Rules:
   rules, `utbt:homeMedalHuntHidden:v1:<userId>` and `utbt:admin:<section>:filters:v1`. It
   holds what a person expects to follow them (theme, tutorial seen-flags, filter presets,
   display timezone, the Seasonal theme's hemisphere and Effects settings, pick/ban sound and
-  animations, Medal Hunt dismissals). Layout and device choices (columns, page sizes, panel
+  animations, Medal Hunt dismissals, the champions and Recap seen-markers). Layout and device choices (columns, page sizes, panel
   flags, `ui-scale`, replay volume, the collapsed rail, the stream kit folder) stay device-local
   on purpose: a 4K desktop and a phone want different layouts. Auth never syncs.
 - Read and write a whitelisted key only through the store helpers, never raw
@@ -266,6 +266,17 @@ as `utbt:login-required`). Page pref keys are the `*_STATE_STORAGE_KEY` constant
 - `utbt:celebrationsSeen:v1` is synced: a JSON array of the event slugs whose champions popup this
   person has seen, read and written only through `app/components/celebration/celebrationSeen.ts`
   ([events.md](features/events.md#champions-celebration)).
+- The Recap's two keys are synced JSON arrays of years, read and written only through
+  `app/components/recap/recapSeen.ts` (a non-array value, or a non-number entry, reads as unseen);
+  the key names live alone in `recapSeenKeys.ts` so `playwright.config.ts` can import them:
+  - `utbt:recapPopupSeen:v1`: the years whose one-time popup has shown, written when the popup
+    opens (or when the session's first page is the story itself);
+  - `utbt:recapBannerDismissed:v1`: the featured years whose Home banner was dismissed. The
+    banner subscribes to it, so a dismissal on another device hides it once the sync lands.
+
+  The e2e storage state seeds both with `[2026]` ([testing.md](testing.md#recap-specs-and-fixtures)).
+  An anonymous Recap view reuses the analytics visitor id `utbt:analyticsVisitor:v1`
+  (`app/utils/telemetry.ts`) and adds no key ([recap.md](features/recap.md#the-tracker-and-the-consent-rule)).
 - `utbt:syncAccount:v1` is internal to the synced store.
 - The desktop promotion's two keys are device-local and never account-synced, on purpose:
   they describe this browser. `utbt:desktopSeen:v1` holds the last `last_desktop_seen_at`
@@ -339,6 +350,26 @@ visibility `environment` (default: `document`).
 - `reschedule()` re-reads the interval after the data changed outside a poll.
 
 `poller.test.ts` covers it with fake timers.
+
+## One read per session (status providers)
+
+A server switch that several surfaces read and that changes rarely is read once per session
+and shared through a context, not fetched by each consumer. `RecapStatusProvider`
+(`app/components/recap/RecapStatusProvider.tsx`), mounted in `Main.tsx` around the shell, is the
+example: it reads `GET /recap/status` once per signed-in user and `useRecapStatus()` returns
+`{status, settled, setMeHidden}` to the sidebar, Home, the popup host, the profile chip,
+Settings → Privacy and the story.
+
+- **Single flight at module level.** The read promise is kept per user outside React, so
+  StrictMode's double effect and every mount share one request; a user change starts a new one.
+- **Errors read as "nothing".** A 404 or any failure resolves to `null`, and every consumer
+  renders nothing for `null`.
+- **`settled`** is true only once the read for the current user has landed. A one-time decision
+  (the popup, the route resolution) waits for it; the previous user's value stays on screen until
+  the new one arrives.
+- **Local updates go through the provider.** After a write the provider owns
+  (`setMeHidden(hidden)` after the hide preference is saved), it updates both the state and the
+  shared promise, so later mounts read the new value without a refetch.
 
 ## Naming conventions
 

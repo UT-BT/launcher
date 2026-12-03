@@ -80,7 +80,7 @@ describe('mapsSlide', () => {
     })
 
     it('carries the first-time maps in the maps capped tile', () => {
-        expect(tile(withMaps({ first_time: 1 }), 'Maps capped')).toBe('163 of 214 played � 1 first-time')
+        expect(tile(withMaps({ first_time: 1 }), 'Maps capped')).toBe('163 of 214 played · 1 first-time')
         expect(tile(withMaps({ first_time: 0 }), 'Maps capped')).toBe('163 of 214 played')
     })
 
@@ -111,10 +111,10 @@ describe('mapsSlide', () => {
         })
     })
 
-    describe('tiles (D42)', () => {
-        it('lists every candidate in D42 order and shows the first four', () => {
+    describe('tiles (priority order)', () => {
+        it('lists every candidate in priority order and shows the first four', () => {
             expect(mapsSlide(recapFixture('full'), storyContext())!.tiles).toEqual([
-                { label: 'Maps capped', value: '163 of 214 played � 58 first-time', tone: 'caps' },
+                { label: 'Maps capped', value: '163 of 214 played · 58 first-time', tone: 'caps' },
                 { label: 'Hardest new conquest', value: 'TestPinnacle · difficulty 9.2 · 7 cappers ever' },
                 { label: 'Hardest-earned cap', value: 'TestMarrow · 21.4 h for 6 caps', tone: 'playtime' },
                 { label: 'New releases capped', value: '23 of 41 new maps · 56%', tone: 'caps' },
@@ -150,7 +150,7 @@ describe('mapsSlide', () => {
         })
 
         it('shows the capped count alone when no more maps were played', () => {
-            expect(tile(recapFixture('caps-only-2023'), 'Maps capped')).toBe('74 � 31 first-time')
+            expect(tile(recapFixture('caps-only-2023'), 'Maps capped')).toBe('74 · 31 first-time')
             expect(tile(withMaps({ played: 12, capped: 12, first_time: 0 }), 'Maps capped')).toBe('12')
         })
 

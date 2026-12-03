@@ -76,7 +76,7 @@ describe('SlideFrame', () => {
         expect(markup).toMatch(/data-slide-main[^>]*><div data-probe="">inner<\/div><\/div>/)
     })
 
-    it('centres the intro and the player type, as v3 does', () => {
+    it('centres the intro and the player type', () => {
         expect(frame({ ...SLIDE, key: 'intro' })).toContain('data-align="center"')
         expect(frame({ ...SLIDE, key: 'archetype' })).toContain('data-align="center"')
         expect(frame(SLIDE)).not.toContain('data-align')

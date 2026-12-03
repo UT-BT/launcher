@@ -63,7 +63,15 @@ web placeholder group below), and add the panel to each shell that shows it.
   Seasonal also dismisses Home's new-theme notice (`utbt:seasonalNotice:v1`). Dev builds add a
   "Season preview" select that writes the session preview. No IPC, works on both targets
   ([styling.md](../../../../agents/styling.md#the-seasonal-card)).
-- **Launcher Privacy**: analytics consent (`app/utils/telemetry.ts`) and data deletion.
+- **Launcher Privacy**: analytics consent (`app/utils/telemetry.ts`) and data deletion. Between
+  them, while the Recap status has a signed-in `me`, the "Hide my Recap" row (`RecapHideRow` in
+  `PrivacySettings.tsx`): a server preference, not synced launcher state. The whole row is a `<label>`
+  around a `Switch` (checked = hidden). It writes `PUT /recap/me/preferences {hidden}` through the
+  lazy-only `writeRecapHidden` (`app/components/recap/profileRecap.ts`), shows the new value at once and
+  stays disabled until the write settles, then calls the status provider's `setMeHidden` with the
+  server's answer. A failed write reverts the switch and shows an inline `role="alert"` line. The
+  summary slide's "Hide from others" switch is the same preference
+  ([recap.md](../../../../agents/features/recap.md#the-summary-and-saving)).
 - **Game panels** (player, controls, video, audio, gameplay) read and write the UT99 ini
   files directly.
 

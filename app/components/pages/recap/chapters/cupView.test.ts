@@ -241,7 +241,7 @@ describe('cupSlide', () => {
         const joke = (cup: Cup) => cupSlide(withCup(cup), storyContext())!.joke
         const crewCup = () => recapFixture('cup-crew').chapters.cup!
 
-        it('starts from the v3 line for a clean group stage', () => {
+        it('starts from the clean group stage line', () => {
             expect(cupSlide(recapFixture('full'), storyContext())!.joke)
                 .toBe('Group stage: 12 maps played, 12 won. Not a single map dropped.')
         })

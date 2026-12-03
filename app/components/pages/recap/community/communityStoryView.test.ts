@@ -126,7 +126,7 @@ describe('community-numbers', () => {
         expect(slide?.lede).toEqual([{ text: 'UTBT capped ' }, { text: '30,215 times', mark: 'caps' }, { text: ' in 2022.' }])
     })
 
-    it('lists the L30 totals as tiles in D42 order', () => {
+    it('lists the extra totals as tiles in priority order', () => {
         expect(communityNumbersSlide(RECAP_2026, VISITOR)?.tiles).toEqual([
             { label: 'Deaths', value: '1,630,442' },
             { label: 'Dodges', value: '411,208' },
@@ -135,7 +135,7 @@ describe('community-numbers', () => {
         ])
     })
 
-    it('skips a null L30 total, so the next one moves up', () => {
+    it('skips a null extra total, so the next one moves up', () => {
         expect(tileLabels(communityNumbersSlide(RECAP_2022, VISITOR))).toEqual(['Deaths', 'Maps capped'])
         const noDodges = { ...RECAP_2026, totals: { ...RECAP_2026.totals, dodges: null } }
         expect(tileLabels(communityNumbersSlide(noDodges, VISITOR))).toEqual(['Deaths', 'Spectating', 'Maps capped'])
@@ -147,7 +147,7 @@ describe('community-numbers', () => {
 })
 
 describe('community-map', () => {
-    it('shows the map of the year with its screenshot name and the D42 tiles', () => {
+    it('shows the map of the year with its screenshot name and its priority tiles', () => {
         const slide = communityMapSlide(RECAP_2026, VISITOR)
         expect((slide?.main as CommunityMapMain).map).toBe('CTF-BT-TestCascade')
         expect(slide?.tiles).toEqual([

@@ -164,7 +164,7 @@ describe('gap formatting', () => {
 })
 
 describe('records jokes', () => {
-    it("starts from v3's closest-miss line, built from the payload", () => {
+    it("starts from the closest-miss line, built from the payload", () => {
         const miss = { map: 'CTF-BT-SynthMoor', gap: 0.007, holder: HOLDER }
         expect(slideOf({ ...BASE, closest_miss: miss }).joke).toBe('0.007 seconds behind SynthLynx on SynthMoor. Ouch.')
     })

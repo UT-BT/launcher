@@ -45,7 +45,7 @@ describe('story palettes', () => {
         }
     })
 
-    it('carries the v3 values for the story-only palettes', () => {
+    it('carries the design values for the story-only palettes', () => {
         expect(STORY_PALETTES.night).toEqual({ accent: 'rgb(199 210 254)', glow: '199 210 254', nebula: ['129, 140, 248', '79, 70, 229', '30, 27, 75'] })
         expect(STORY_PALETTES.gold).toEqual({ accent: 'rgb(254 240 138)', glow: '254 240 138', nebula: ['250, 204, 21', '202, 138, 4', '146, 64, 14'] })
         expect(STORY_PALETTES.red).toEqual({ accent: 'rgb(254 202 202)', glow: '254 202 202', nebula: ['248, 113, 113', '220, 38, 38', '127, 29, 29'] })
