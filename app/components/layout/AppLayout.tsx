@@ -42,6 +42,7 @@ import { SidebarUserCard } from '@/app/components/layout/sidebar/SidebarUserCard
 import { LazyModalGate } from '@/app/components/shared/LazyModalGate'
 import { readSidebarCollapsed, THEATER_VIEWS, writeSidebarCollapsed } from '@/app/components/layout/sidebarPreference'
 import { useDesktopPromo } from '@/app/components/desktopPromo/useDesktopPromo'
+import { useRecapStatus } from '@/app/components/recap/RecapStatusProvider'
 import { DiagnosticOverlayTrigger } from '@/app/device/diagnostics/DiagnosticOverlayTrigger'
 
 const SIDEBAR_WIDTH_EXPANDED = '16rem'
@@ -109,7 +110,8 @@ export function AppLayout({ children, currentView, onViewChange, getNavBadge, us
     const [isChangeTitleOpen, setIsChangeTitleOpen] = useState(false)
     const [settingsInitialSection, setSettingsInitialSection] = useState<string | undefined>(undefined)
     const patreonTier = usePatreonTier(userProfile?.id ?? undefined)
-    const navSections = useMemo(() => buildNavSections(userProfile), [userProfile])
+    const featuredYear = useRecapStatus().status?.featured?.year ?? null
+    const navSections = useMemo(() => buildNavSections(userProfile, featuredYear), [userProfile, featuredYear])
     const now = new Date()
 
     useEffect(() => {

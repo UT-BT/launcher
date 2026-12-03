@@ -89,6 +89,7 @@ const RecapPage = lazy(() => import('@/app/components/pages/recap/RecapPage').th
 const ConfirmModal = lazy(() => import('@/app/components/shared/ConfirmModal').then(m => ({ default: m.ConfirmModal })))
 const FavoritesSyncModal = lazy(() => import('@/app/components/shared/FavoritesSyncModal').then(m => ({ default: m.FavoritesSyncModal })))
 const CelebrationHost = lazy(() => import('@/app/components/celebration/CelebrationHost').then(m => ({ default: m.CelebrationHost })))
+const RecapPopupHost = lazy(() => import('@/app/components/recap/recapEntryPoints').then(m => ({ default: m.RecapPopupHost })))
 import { InstallationBanner } from '@/app/components/InstallationBanner'
 import { UpdateBanner } from '@/app/components/updater/UpdateBanner'
 import { AuthRequiredModal, LOGIN_REQUIRED_EVENT, type LoginRequest } from '@/app/components/shared/AuthRequiredModal'
@@ -1023,6 +1024,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
         {celebrationArmed && (
           <Suspense fallback={null}>
             <CelebrationHost onOpenStats={eventSlug => navigate('event-detail', { eventSlug, eventTab: 'teams' })} />
+            <RecapPopupHost view={currentView} navigate={navigate} />
           </Suspense>
         )}
         <AuthRequiredModal request={loginRequest} onClose={() => setLoginRequest(null)} />

@@ -80,8 +80,40 @@ describe('BASE_NAV_SECTIONS registry', () => {
     })
 })
 
+describe('buildNavSections', () => {
+    const itemIds = (sections: ReturnType<typeof buildNavSections>) => sections.flatMap(section => section.items).map(item => item.id)
+
+    it('leaves the registry as it is without a featured year', () => {
+        expect(buildNavSections(undefined, null)).toBe(BASE_NAV_SECTIONS)
+        expect(itemIds(buildNavSections())).not.toContain('recap')
+    })
+
+    it('adds Recap at the end of Main while a year is featured', () => {
+        const main = buildNavSections(undefined, 2026).find(section => section.title === 'Main')!
+        expect(main.items.at(-1)).toMatchObject({ id: 'recap', label: 'Recap' })
+        expect(itemIds(buildNavSections(undefined, 2026)).filter(id => id === 'recap')).toHaveLength(1)
+    })
+
+    it('never changes the registry the bottom tabs read', () => {
+        buildNavSections(undefined, 2026)
+        expect(itemIds(BASE_NAV_SECTIONS)).not.toContain('recap')
+    })
+
+    it('keeps the Staff section last for staff while a year is featured', () => {
+        const sections = buildNavSections({ utbt_role: ROLE.ADMIN } as UserProfile, 2026)
+        expect(sections.map(section => section.title)).toEqual(['Main', 'UTBT.net', 'Leaderboards', 'Staff'])
+        expect(itemIds(sections)).toContain('recap')
+    })
+
+    it('opens the story from the sidebar', () => {
+        const recap = buildNavSections(undefined, 2026).flatMap(section => section.items).find(item => item.id === 'recap')!
+        expect(navItemDestination(recap)).toEqual({ view: 'recap', params: { source: 'sidebar' } })
+        expect(isNavItemActive(recap, 'recap', {})).toBe(true)
+    })
+})
+
 describe('navItemCaption', () => {
-    const adminVisibleItems = buildNavSections({ utbt_role: ROLE.ADMIN } as UserProfile).flatMap(section => section.items)
+    const adminVisibleItems = buildNavSections({ utbt_role: ROLE.ADMIN } as UserProfile, 2026).flatMap(section => section.items)
 
     it('uses the short label when one is set', () => {
         expect(navItemCaption({ ...mapsItem, shortLabel: 'Map' })).toBe('Map')
@@ -106,8 +138,13 @@ describe('navItemCaption', () => {
         expect(others.map(navItemCaption)).toEqual(others.map(item => item.label))
     })
 
-    it('gives every registry item a non-empty caption, including the Staff section\'s Admin', () => {
-        expect(adminVisibleItems.map(item => item.id)).toContain('admin')
+    it('captions the featured Recap item with its label', () => {
+        const recap = adminVisibleItems.find(item => item.id === 'recap')!
+        expect(navItemCaption(recap)).toBe('Recap')
+    })
+
+    it('gives every registry item a non-empty caption, including the Staff section\'s Admin and the featured Recap', () => {
+        expect(adminVisibleItems.map(item => item.id)).toEqual(expect.arrayContaining(['admin', 'recap']))
         for (const item of adminVisibleItems) expect(navItemCaption(item).trim()).not.toBe('')
     })
 })
