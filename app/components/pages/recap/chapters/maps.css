@@ -1,0 +1,216 @@
+.story-maps-body {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.story-maps-first {
+  display: grid;
+  gap: 12px;
+  width: min(30vh, 26vw);
+  min-width: 0;
+}
+
+.story-maps-first-text {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.story-maps-shot {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 9px;
+  border: 1px solid var(--story-hair-strong);
+  background: var(--story-glass-strong);
+}
+
+.story-maps-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.story-maps-shot[data-initials] {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(120% 90% at 25% 0%, color-mix(in srgb, var(--story-accent) 24%, transparent), transparent 62%),
+    linear-gradient(160deg, rgb(var(--hairline-rgb) / 0.07), rgb(var(--hairline-rgb) / 0.01));
+}
+
+.story-maps-shot[data-initials]::after {
+  content: attr(data-initials);
+  font-family: var(--story-font-display);
+  font-size: clamp(18px, 4.4vh, 44px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  color: rgb(var(--hairline-rgb) / 0.22);
+}
+
+.story-maps-first .story-maps-shot {
+  border-radius: 16px;
+  box-shadow: 0 40px 90px -30px color-mix(in srgb, var(--story-nebula-1) 65%, transparent), 0 0 0 6px rgb(var(--hairline-rgb) / 0.02);
+}
+
+.story-maps-first .story-maps-shot[data-initials]::after {
+  font-size: clamp(40px, 11vh, 110px);
+}
+
+.story-maps-rank {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 6px 10px 5px;
+  border-radius: 9px;
+  border: 1px solid var(--story-hair-strong);
+  background: color-mix(in srgb, var(--story-navy) 78%, transparent);
+  font-family: var(--story-font-display);
+  font-size: 28px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--story-accent);
+}
+
+.story-maps-name {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.story-maps-prefix {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--story-faint);
+}
+
+.story-maps-title {
+  font-family: var(--story-font-display);
+  font-size: clamp(16px, 2.6vh, 24px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.story-maps-first .story-maps-title {
+  font-size: clamp(26px, 5vh, 50px);
+  font-weight: 900;
+}
+
+.story-maps-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--story-font-num);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--story-muted);
+}
+
+.story-maps-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.story-maps-meta svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+.story-maps-list {
+  display: grid;
+  overflow: hidden;
+}
+
+.story-maps-row {
+  display: grid;
+  grid-template-columns: clamp(26px, 3vw, 40px) clamp(44px, 6.6vh, 64px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(10px, 1.3vw, 18px);
+  padding: clamp(8px, 1.3vh, 13px) clamp(12px, 1.4vw, 20px);
+  border-top: 1px solid var(--story-hair);
+}
+
+.story-maps-row:first-child {
+  border-top: 0;
+}
+
+.story-maps-n {
+  font-family: var(--story-font-display);
+  font-size: clamp(24px, 4vh, 38px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  color: rgb(var(--hairline-rgb) / 0.28);
+}
+
+.story-maps-row .story-maps-meta {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 12px;
+}
+
+@media (orientation: portrait) {
+  .story-maps-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .story-maps-first {
+    width: 100%;
+    grid-template-columns: 30% minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .story-maps-first-text {
+    gap: 6px;
+  }
+
+  .story-maps-first .story-maps-title {
+    font-size: 26px;
+  }
+
+  .story-maps-title {
+    font-size: 16px;
+  }
+
+  .story-maps-rank {
+    left: 6px;
+    top: 6px;
+    padding: 3px 6px;
+    font-size: 18px;
+  }
+
+  .story-maps-row {
+    grid-template-columns: 22px 40px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 7px 10px;
+  }
+
+  .story-maps-n {
+    font-size: 20px;
+  }
+
+  .story-maps-row .story-maps-meta {
+    gap: 4px;
+    font-size: 11px;
+  }
+}

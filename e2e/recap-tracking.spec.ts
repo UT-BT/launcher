@@ -173,6 +173,10 @@ test.describe('the view tracker', () => {
         await expectStoryOpen(page)
         const starts = await viewStarts(api)
         expect(starts).toEqual([{ source: 'link', slide_count: expect.any(Number), session: VISITOR }])
-        await expect.poll(() => patches(api).some(patch => patch.finished), FIRST_LOAD).toBe(true)
+        await expect.poll(async () => {
+            const finished = patches(api).some(patch => patch.finished)
+            if (!finished) await step(page, 'Next')
+            return finished
+        }, FIRST_LOAD).toBe(true)
     })
 })
