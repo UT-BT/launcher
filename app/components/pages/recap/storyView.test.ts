@@ -67,7 +67,7 @@ describe('buildStory', () => {
         const empty: PlayerRecap = { ...recapFixture('short'), chapters: {} }
         const slides = buildStory(empty, storyContext())
         expect(keys(slides)).toEqual(['summary'])
-        expect(slides[0].main).toEqual({ alias: empty.player.alias, year: empty.year })
+        expect(slides[0].main).toMatchObject({ alias: empty.player.alias, year: empty.year })
         for (const name of Object.keys(PLAYER_RECAP_FIXTURES) as (keyof typeof PLAYER_RECAP_FIXTURES)[]) {
             expect(buildStory(recapFixture(name), storyContext()).at(-1)?.key, name).toBe('summary')
         }

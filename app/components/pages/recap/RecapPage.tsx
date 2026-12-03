@@ -10,6 +10,7 @@ import { StoryTrackerContext, useStoryTracker } from '@/app/components/recap/tra
 import { usePrefersReducedMotion } from '@/app/hooks/usePrefersReducedMotion'
 import { IS_WEB } from '@/app/platform'
 import type { SlideKey, UserProfile, ViewSource } from '@/app/utils/api'
+import { usePreloadedSummaryCard } from './chapters/summaryCard'
 import { StoryPlayer } from './player/StoryPlayer'
 import { browserTimeZone, loadStory, zoneToSave, type LoadedStory } from './storyLoad'
 import { newestLiveYear, resolveStoryTarget, type StoryTarget } from './storyRoute'
@@ -87,6 +88,7 @@ export function RecapPage({ view, year, playerId, source, userProfile }: RecapPa
     const playerRecap = story?.kind === 'player' ? story.recap : null
     const ownStory = !!userId && playerRecap?.player.id === userId
     const storyYear = story?.recap.year ?? null
+    usePreloadedSummaryCard(playerRecap?.cards.story ?? null)
 
     const ctx = useMemo<StoryContext>(() => ({
         viewer: !userId ? 'anonymous' : ownStory ? 'self' : 'other',
