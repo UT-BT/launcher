@@ -16,6 +16,7 @@ export interface NavParams {
     compare?: string
     year?: number
     source?: ViewSource
+    adminPage?: string
 }
 
 export interface NavEntry {
@@ -62,6 +63,7 @@ export function paramsEqual(a: NavParams, b: NavParams): boolean {
         && (a.compare ?? '') === (b.compare ?? '')
         && a.year === b.year
         && a.source === b.source
+        && a.adminPage === b.adminPage
 }
 
 export function withReplacedParams(entries: NavEntry[], id: number, params: NavParams): NavEntry[] {

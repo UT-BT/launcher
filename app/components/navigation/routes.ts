@@ -31,7 +31,7 @@ export function viewToPath(view: string, params: NavParams): string {
         case 'achievements': return '/achievements'
         case 'news': return '/news'
         case 'news-detail': return `/news/${encodeURIComponent(String(params.newsId ?? ''))}`
-        case 'admin': return '/admin'
+        case 'admin': return params.adminPage ? `/admin/${params.adminPage}` : '/admin'
         case 'run-compare': return params.compare ? `/compare?${params.compare}` : '/compare'
         case 'recap': return '/recap'
         case 'recap-year': return `/recap/${encodeURIComponent(String(params.year ?? ''))}`
@@ -105,7 +105,7 @@ export function pathToNav(pathname: string, search: string): RouteTarget {
             }
             return { view: 'news', params: {} }
         }
-        case 'admin': return { view: 'admin', params: {} }
+        case 'admin': return { view: 'admin', params: { adminPage: second } }
         case 'compare': {
             if (segments.length !== 1) return { view: 'home', params: {} }
             const compare = search.replace(/^\?/, '')

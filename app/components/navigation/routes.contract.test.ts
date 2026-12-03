@@ -223,6 +223,21 @@ describe('the story routes', () => {
     })
 })
 
+describe('the owner pages under /admin', () => {
+    it('opens an owner page from its own path and builds the same path back', () => {
+        expect(pathToNav('/admin/recap', '')).toEqual({ view: 'admin', params: { adminPage: 'recap' } })
+        expect(viewToPath('admin', { adminPage: 'recap' })).toBe('/admin/recap')
+    })
+
+    it('leaves the bare admin path on the section hub', () => {
+        expect(pathToNav('/admin', '')).toEqual({ view: 'admin', params: {} })
+    })
+
+    it('treats the owner page and the section hub as different places', () => {
+        expect(paramsEqual({ adminPage: 'recap' }, {})).toBe(false)
+    })
+})
+
 describe('the stream sub-route', () => {
     it('is never resolved as match-pickban by pathToNav, since it is handled before the app shell mounts', () => {
         expect(pathToNav('/events/cup/matches/77/stream', '').view).not.toBe('match-pickban')
@@ -290,6 +305,7 @@ describe('robots.txt', () => {
         '/stream/cup/42/scoreboard',
         '/events/2v2-cup-2026/matches/77/stream',
         '/events/2v2-cup-2026/matches/77/stream?sound=0&volume=70',
+        '/admin/recap',
     ])('keeps crawlers off %s', path => {
         expect(crawlable(path)).toBe(false)
     })
