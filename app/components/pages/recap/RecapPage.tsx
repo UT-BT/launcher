@@ -11,7 +11,7 @@ import { usePrefersReducedMotion } from '@/app/hooks/usePrefersReducedMotion'
 import { IS_WEB } from '@/app/platform'
 import type { SlideKey, UserProfile, ViewSource } from '@/app/utils/api'
 import { StoryPlayer } from './player/StoryPlayer'
-import { loadStory, type LoadedStory } from './storyLoad'
+import { browserTimeZone, loadStory, zoneToSave, type LoadedStory } from './storyLoad'
 import { newestLiveYear, resolveStoryTarget, type StoryTarget } from './storyRoute'
 import type { StoryContext, StorySlide } from './storyTypes'
 import { buildCommunityStory, buildStory } from './storyView'
@@ -52,6 +52,8 @@ export function RecapPage({ view, year, playerId, source, userProfile }: RecapPa
     const key = targetKey(target)
     const targetRef = useRef(target)
     targetRef.current = target
+    const zoneRef = useRef<string | null>(null)
+    zoneRef.current = zoneToSave(target, status, userId, browserTimeZone())
     const [loaded, setLoaded] = useState<{ key: string; story: LoadedStory | null }>({ key: '', story: null })
     const [failed, setFailed] = useState<string | null>(null)
     const story = loaded.key === key ? loaded.story : null
@@ -69,7 +71,7 @@ export function RecapPage({ view, year, playerId, source, userProfile }: RecapPa
         const wanted = targetRef.current
         if (wanted.kind !== 'player' && wanted.kind !== 'community') return
         const controller = new AbortController()
-        loadStory(wanted, tokenRef.current, controller.signal)
+        loadStory(wanted, tokenRef.current, controller.signal, zoneRef.current)
             .then(next => {
                 if (!controller.signal.aborted) setLoaded({ key, story: next })
             })
@@ -106,6 +108,7 @@ export function RecapPage({ view, year, playerId, source, userProfile }: RecapPa
         playerId: playerRecap?.player.id ?? null,
         source: source ?? (ownStory ? 'self' : 'link'),
         slideCount: slides.length,
+        accessToken: userProfile?.accessToken ?? '',
     })
 
     const onSlide = useCallback((slide: StorySlide) => {
