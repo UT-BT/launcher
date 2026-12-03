@@ -37,6 +37,7 @@ table column, add an IPC channel, wire new API data, audit the docs) trigger on 
 | the compare page: runs side by side, playback sync, team comparisons, Compare links | [agents/features/run-compare.md](agents/features/run-compare.md) |
 | teams and clans: directory, roles, lineups, tags | [agents/features/teams.md](agents/features/teams.md) |
 | Home dashboard widgets | [agents/features/home.md](agents/features/home.md) |
+| the yearly Recap: story slides, entry points, summary and saving, view tracking, owner page | [agents/features/recap.md](agents/features/recap.md) |
 | game: install, launch and join, map install, demos, window chrome | [agents/features/game.md](agents/features/game.md) |
 | events: brackets, stats, predictions, achievements; add an event tab | [agents/features/events.md](agents/features/events.md) |
 | event scheduling: proposals, slots, the Schedule tab | [agents/features/event-scheduling.md](agents/features/event-scheduling.md) |

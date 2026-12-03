@@ -31,8 +31,12 @@ export function viewToPath(view: string, params: NavParams): string {
         case 'achievements': return '/achievements'
         case 'news': return '/news'
         case 'news-detail': return `/news/${encodeURIComponent(String(params.newsId ?? ''))}`
-        case 'admin': return '/admin'
+        case 'admin': return params.adminPage ? `/admin/${params.adminPage}` : '/admin'
         case 'run-compare': return params.compare ? `/compare?${params.compare}` : '/compare'
+        case 'recap': return '/recap'
+        case 'recap-year': return `/recap/${encodeURIComponent(String(params.year ?? ''))}`
+        case 'recap-player':
+            return `/recap/${encodeURIComponent(String(params.year ?? ''))}/${encodeURIComponent(String(params.playerId ?? ''))}`
         default: return '/'
     }
 }
@@ -43,6 +47,8 @@ export function canonicalPath(view: string, params: NavParams): string {
     const sorted = [...new Set(runs)].sort()
     return sorted.length > 0 ? `/compare?runs=${sorted.join(',')}` : '/compare'
 }
+
+const RECAP_YEAR = /^\d{4}$/
 
 function decodeSegment(segment: string): string {
     try {
@@ -99,11 +105,17 @@ export function pathToNav(pathname: string, search: string): RouteTarget {
             }
             return { view: 'news', params: {} }
         }
-        case 'admin': return { view: 'admin', params: {} }
+        case 'admin': return { view: 'admin', params: { adminPage: second } }
         case 'compare': {
             if (segments.length !== 1) return { view: 'home', params: {} }
             const compare = search.replace(/^\?/, '')
             return { view: 'run-compare', params: compare ? { compare } : {} }
+        }
+        case 'recap': {
+            if (!second || !RECAP_YEAR.test(second)) return { view: 'recap', params: {} }
+            const year = Number(second)
+            if (third && segments.length === 3) return { view: 'recap-player', params: { year, playerId: third } }
+            return { view: 'recap-year', params: { year } }
         }
         default: return { view: 'home', params: {} }
     }

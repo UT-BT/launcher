@@ -1,6 +1,7 @@
 import { LayoutDashboard, Tag, UserCog, Flag, Map as MapIcon, Package, ShieldAlert, ScrollText, Newspaper, Swords, Trophy, ShieldCheck, Activity, Server, Radio, FileUp, Star } from 'lucide-react'
+import { lazy } from 'react'
 import { ADMIN_DASHBOARD_ROLES, ADMIN_ONLY_ROLES } from '@/app/utils/roles'
-import type { AdminSection, AdminGroup, AdminSectionId } from './types'
+import type { AdminSection, AdminGroup, AdminSectionId, AdminOwnerPage } from './types'
 import { OverviewSection } from './sections/OverviewSection'
 import { TitleManagementSection } from './sections/TitleManagementSection'
 import { UserManagementSection } from './sections/UserManagementSection'
@@ -47,6 +48,16 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { id: 'role-management', label: 'Staff Roles', icon: ShieldCheck, group: 'system', roles: ADMIN_ONLY_ROLES, Component: RoleManagementSection },
   { id: 'hosts-management', label: 'Game Hosts', icon: Server, group: 'system', roles: ADMIN_ONLY_ROLES, Component: HostsManagementSection },
 ]
+
+const RecapAdminPage = lazy(() => import('./recap/RecapAdminPage').then((m) => ({ default: m.RecapAdminPage })))
+
+export const ADMIN_OWNER_PAGES: AdminOwnerPage[] = [
+  { id: 'recap', allowed: (status) => status?.owner === true, Component: RecapAdminPage },
+]
+
+export function findOwnerPage(id?: string): AdminOwnerPage | undefined {
+  return ADMIN_OWNER_PAGES.find((page) => page.id === id)
+}
 
 export function visibleSections(utbtRole?: number): AdminSection[] {
   return ADMIN_SECTIONS.filter((s) => s.roles.includes(utbtRole ?? 0))

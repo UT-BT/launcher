@@ -1,0 +1,164 @@
+.recap-rival-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: safe center;
+  gap: clamp(14px, 2.6vh, 28px);
+}
+
+.recap-rival-faceoff {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 5vw, 110px);
+  width: min(100%, 1500px);
+}
+
+.recap-rival-fighter {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: center;
+  --story-display-size: clamp(72px, 21vh, 250px);
+  --story-display-room: 34vw;
+  --story-display-room-portrait: 40vw;
+  --story-display-size-portrait: clamp(72px, 19vw, 150px);
+}
+
+.recap-rival-fighter .story-numrow {
+  justify-content: safe center;
+}
+
+.recap-rival-ring {
+  --recap-av: clamp(88px, 21vh, 250px);
+}
+
+.recap-rival-ring[data-ring-side='me'] {
+  background: #ff4d6d;
+  box-shadow: 0.6vh 0.6vh 0 #8a0f26;
+}
+
+.recap-rival-ring[data-ring-side='them'] {
+  background: #5b82ff;
+  box-shadow: 0.6vh 0.6vh 0 #0f1f8a;
+}
+
+.recap-rival-name {
+  font-family: var(--story-font-display);
+  font-size: clamp(24px, 5vh, 66px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.recap-rival-name > span {
+  margin-inline: auto;
+}
+
+.recap-rival-fighter[data-rival-side='me'] .story-display {
+  text-shadow: 0.06em 0.06em 0 #c8102e;
+}
+
+.recap-rival-fighter[data-rival-side='them'] .story-display {
+  text-shadow: 0.06em 0.06em 0 #0b2bd6;
+}
+
+.recap-rival-vs {
+  font-family: var(--story-font-display);
+  font-size: clamp(30px, 7vh, 90px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--story-accent);
+}
+
+.recap-rival-grounds {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.recap-rival-ground-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: safe center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.recap-rival-ground {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.4vh 1.4vh 0.4vh 0.4vh;
+}
+
+.recap-rival-shot {
+  width: clamp(34px, 5.2vh, 64px);
+  height: clamp(34px, 5.2vh, 64px);
+  border-radius: 10px;
+}
+
+.recap-rival-map {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.recap-rival-map-prefix {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--story-faint);
+}
+
+.recap-rival-map-name {
+  font-family: var(--story-font-display);
+  font-size: clamp(17px, 2.5vh, 30px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+@media (orientation: portrait) {
+  .recap-rival-faceoff {
+    gap: 8px;
+  }
+
+  .recap-rival-ring {
+    --recap-av: clamp(78px, 21vw, 170px);
+  }
+
+  .recap-rival-name {
+    font-size: clamp(22px, 5.4vw, 44px);
+  }
+
+  .recap-rival-vs {
+    font-size: clamp(24px, 6vw, 52px);
+  }
+
+  .recap-rival-ground-row {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .recap-rival-grounds {
+    width: 100%;
+  }
+}

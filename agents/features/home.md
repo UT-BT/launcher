@@ -27,6 +27,7 @@ only Home, in [styling.md](../styling.md#seasonal-theme).
 | `home/LatestRecordsCard.tsx`, `RecentCapsCard.tsx` | tiered `DataTable` widgets ([shared-components.md](../shared-components.md#column-tiers-and-phone-cards)): every column is essential, so a phone card shows them all and has no panel; tapping the card body opens the cap, as a row click does |
 | `home/news/` | `NewsCard`, `ArticleCard`, `CategoryChip`; also used by the News pages and Admin → News |
 | `home/ClosingSoonBanner.tsx` | the "Predictions closing" strip |
+| `app/components/recap/RecapBanner.tsx` | the [Recap banner](#recap-banner), lazy through `recapEntryPoints.ts` |
 | `home/SeasonalThemeNotice.tsx`, `seasonalNoticeStorage.ts` | the one-time [new-theme notice](#new-theme-notice); its key, dismissal and visibility rule |
 | `e2e/seasonal-notice.spec.ts` | Playwright: the notice shows on Classic, "Try it" and × retire it across a reload, picking Seasonal retires it, never on a saved Seasonal, 360 px fit and 44 px targets |
 | `e2e/home-freshness.spec.ts` | Playwright: the News New pill, a reviewed map leaving Maps to Review, the step back from an emptied page, the silent revisit of cached reviews and counts |
@@ -34,7 +35,9 @@ only Home, in [styling.md](../styling.md#seasonal-theme).
 ## What renders for whom
 
 Above both branches, signed in or out and on both targets, the one-time
-[new-theme notice](#new-theme-notice) shows while it is live.
+[new-theme notice](#new-theme-notice) shows while it is live, and the
+[Recap banner](#recap-banner) while a Recap year is featured (below the closing-soon strip when
+both show).
 
 Signed in, top to bottom, two widgets per row:
 
@@ -159,6 +162,26 @@ section, and renders nothing when no market is open, so it leaves no hole on mos
 countdown turns amber inside 30 minutes; each entry links to the event's Predictions tab.
 Market and locking rules: [events.md](events.md).
 
+### Recap banner
+
+`RecapBanner` is a full-width brand card in the banner slot, after the closing-soon strip
+(`recapBanner.css`: the Recap brand gradient, a navy circle, a gold ring, grain, and the year in
+Barlow on the right). It shows the title and line from `recapEntryCopy` ("Your <year> UTBT Recap is
+here" when the viewer has a recap that year, the community wording otherwise), one solid call to
+action `NavLink` to the `recap` chooser with `source: 'banner'` (the same landing as the sidebar item),
+and a 44 px dismiss ×. It is signed-in or signed-out alike, and stacks below 640 px.
+
+- `Home.tsx` reads `useRecapStatus()` and mounts it lazily (inside `Suspense fallback={null}`)
+  only while `status.featured` is set, so before release Home loads nothing for it. The banner
+  and the popup host share the `recapEntryPoints` chunk.
+- It renders `null` with no featured year or once the year is in `utbt:recapBannerDismissed:v1`
+  (synced; [state-patterns.md](../state-patterns.md#localstorage)). It reads the key through
+  `useSyncExternalStore`, so a dismissal synced from another device hides it.
+- It does not wait for `userStateSettled()`: on a fresh device a banner dismissed elsewhere can
+  show until the synced state arrives, then hides, as the closing-soon strip's read-then-render
+  does.
+- The whole feature: [recap.md](recap.md#entry-points-and-sources).
+
 ### New-theme notice
 
 `SeasonalThemeNotice` is a one-line card at the top of the page, above the closing-soon strip:
@@ -197,8 +220,8 @@ nothing cached stays a skeleton.
 - Pair sections two-up (`lg:col-span-6`) and widen a section to `lg:col-span-12` when its
   partner is conditional ([web-target.md](../web-target.md)).
 - Each widget draws its own loading and empty states inside the card shell
-  (`bg-card/30 border border-hairline/5 rounded-xl`, an icon and one line). Only the
-  closing-soon strip returns `null`.
+  (`bg-card/30 border border-hairline/5 rounded-xl`, an icon and one line). Only the strips in the
+  banner slot (closing-soon, the Recap banner, the new-theme notice) return `null`.
 - Bound each widget's height so paired sections stay level: lists cap at five rows, Medal Hunt
   and Maps to Review page, News shows two and scrolls, Favorite servers scrolls past a max
   height, Achievement Progress scrolls below `sm`.

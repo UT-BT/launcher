@@ -1,0 +1,297 @@
+.recap-summary {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: clamp(24px, 5vw, 88px);
+}
+
+.recap-summary-stage {
+  container-type: size;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.recap-summary-card {
+  flex: none;
+  width: min(100cqw, 100cqh * 9 / 16, 720px);
+  aspect-ratio: 9 / 16;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-color: var(--story-hair-strong);
+  border-radius: clamp(10px, 1.6vh, 18px);
+  box-shadow: 0 50px 120px -30px rgb(0 0 0 / 0.8);
+}
+
+.recap-summary-card[data-summary-card='square'] {
+  width: min(100cqw, 100cqh, 1100px);
+  aspect-ratio: 1;
+}
+
+.recap-summary-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+.recap-summary-card figcaption {
+  padding: 12px;
+  text-align: center;
+}
+
+.recap-summary-side {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: flex-start;
+  gap: clamp(16px, 3vh, 36px);
+  font-size: clamp(14px, 1.75vh, 22px);
+}
+
+.recap-summary-side > * {
+  max-width: 28em;
+}
+
+.recap-summary-group {
+  display: grid;
+  justify-items: start;
+  gap: 0.6em;
+  min-width: 0;
+}
+
+.recap-summary-actions,
+.recap-summary-years,
+.recap-summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55em;
+  min-width: 0;
+}
+
+.recap-summary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.55em;
+  min-height: 2.8em;
+  padding: 0.7em 1.25em;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--story-ink) 14%, transparent);
+  color: var(--story-ink);
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s var(--story-ease-out), background-color 0.15s var(--story-ease-out);
+}
+
+.recap-summary-button svg,
+.recap-summary-link svg {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.recap-summary-button[data-variant='solid'] {
+  background: var(--story-ink);
+  color: var(--story-base-2);
+}
+
+.recap-summary-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.recap-summary-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.recap-summary-cta {
+  background: var(--story-accent);
+  color: var(--story-base-2);
+}
+
+.recap-summary-formats {
+  display: inline-flex;
+  padding: 0.25em;
+  gap: 0.25em;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--story-base-2) 55%, transparent);
+}
+
+.recap-summary-format {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+  min-height: 2.3em;
+  padding: 0.6em 1em;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in srgb, var(--story-ink) 72%, transparent);
+  font-size: 0.93em;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.recap-summary-format .story-num {
+  font-size: 0.85em;
+  color: inherit;
+}
+
+.recap-summary-format[aria-checked='true'] {
+  background: var(--story-ink);
+  color: var(--story-base-2);
+}
+
+.recap-summary-format[aria-checked='true'] .story-num {
+  color: inherit;
+}
+
+.recap-summary-year {
+  display: inline-flex;
+  align-items: center;
+  justify-content: safe center;
+  min-width: 3.4em;
+  min-height: 2.3em;
+  padding: 0.55em 0.8em;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--story-ink) 10%, transparent);
+  color: color-mix(in srgb, var(--story-ink) 78%, transparent);
+  font-family: var(--story-font-display);
+  font-size: 1.05em;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.recap-summary-year:hover:not(:disabled) {
+  color: var(--story-ink);
+  background: color-mix(in srgb, var(--story-ink) 18%, transparent);
+}
+
+.recap-summary-year[aria-current='page'] {
+  cursor: default;
+  color: var(--story-base-2);
+  background: var(--story-accent);
+}
+
+.recap-summary-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8em;
+  min-height: 2.3em;
+  font-size: 1em;
+  font-weight: 650;
+  color: var(--story-ink);
+  cursor: pointer;
+}
+
+.recap-summary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.3em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--story-ink) 78%, transparent);
+  font-size: 0.9em;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--story-ink) 30%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.recap-summary-link:hover {
+  color: var(--story-fg);
+}
+
+.recap-summary-button:focus-visible,
+.recap-summary-format:focus-visible,
+.recap-summary-year:focus-visible,
+.recap-summary-link:focus-visible {
+  outline: 2px solid var(--story-accent);
+  outline-offset: 2px;
+}
+
+.recap-summary-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 1;
+  max-width: min(92%, 420px);
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid color-mix(in srgb, var(--color-red-300) 45%, transparent);
+  border-radius: 10px;
+  background: var(--story-navy);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.8);
+  color: var(--story-fg);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: story-fade 0.2s var(--story-ease-out) both;
+}
+
+@media (hover: none) {
+  .recap-summary-button,
+  .recap-summary-format,
+  .recap-summary-year,
+  .recap-summary-toggle,
+  .recap-summary-link {
+    min-height: 44px;
+  }
+}
+
+@media (orientation: portrait) {
+  .recap-summary {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .recap-summary-stage {
+    justify-content: safe center;
+  }
+
+  .recap-summary-side {
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+    font-size: clamp(14px, 2.2vw, 20px);
+  }
+
+  .recap-summary-group {
+    justify-items: center;
+  }
+
+  .recap-summary-actions,
+  .recap-summary-years,
+  .recap-summary-meta {
+    justify-content: safe center;
+  }
+}

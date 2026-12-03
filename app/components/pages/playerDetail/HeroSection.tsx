@@ -4,6 +4,7 @@ import { formatAddedDate } from '@/app/utils/format'
 import { getAvatarBorderStyle, getTitleTextStyle } from '@/app/utils/titleStyles'
 import { avatarSizeFor, getAvatarUrl, type UserSummary } from '@/app/utils/api'
 import { MetaPill } from '@/app/components/shared/MetaPill'
+import { RecapProfileChip } from '@/app/components/recap/RecapProfileChip'
 import { PatreonBadge } from '@/app/components/shared/PatreonBadge'
 import { ROLE_LABELS } from '@/app/utils/roles'
 import { usePatreonTier } from '@/app/utils/patreon'
@@ -206,6 +207,7 @@ export function HeroSection({ userId, summary, loading, isSelf, chart, onChangeT
                                 href={profile.twitch_url}
                             />
                         )}
+                        <RecapProfileChip userId={userId} />
                     </div>
                 </div>
             </div>

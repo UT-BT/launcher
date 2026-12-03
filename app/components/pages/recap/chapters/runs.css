@@ -1,0 +1,113 @@
+.story-runs-split {
+  display: grid;
+  gap: 8px;
+  max-width: 520px;
+}
+
+.story-runs-split-bar {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--story-ink) 14%, transparent);
+}
+
+.story-runs-split-bar i {
+  display: block;
+  flex: var(--share) 0 0;
+  background: var(--story-ink);
+  transform-origin: 0 50%;
+  animation: story-runs-grow-x 1.1s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 0.5s);
+}
+
+.story-runs-split-bar i + i {
+  background: var(--story-shape-1);
+}
+
+.story-runs-split-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: clamp(12px, 1.6vh, 15px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--story-muted);
+}
+
+.story-runs-split-legend b {
+  margin-right: 5px;
+  color: var(--story-fg);
+}
+
+.story-runs-chart {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.story-runs-chart header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.story-runs-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 38vh;
+  overflow: visible;
+}
+
+.story-runs-chart text {
+  fill: color-mix(in srgb, var(--story-ink) 55%, transparent);
+  font-family: var(--story-font-display);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.story-runs-chart .story-runs-peak-value {
+  fill: var(--story-ink);
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.story-runs-axis {
+  stroke: color-mix(in srgb, var(--story-ink) 30%, transparent);
+  stroke-width: 2;
+}
+
+.story-runs-bar {
+  fill: color-mix(in srgb, var(--story-ink) 34%, transparent);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: story-runs-grow-y 0.9s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 0.35s + var(--bar, 0) * 55ms);
+}
+
+.story-runs-bar[data-peak] {
+  fill: var(--story-ink);
+}
+
+@keyframes story-runs-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes story-runs-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (orientation: portrait) {
+  .story-runs-chart svg {
+    max-height: 19vh;
+  }
+}

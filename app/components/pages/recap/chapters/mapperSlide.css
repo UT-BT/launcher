@@ -1,0 +1,227 @@
+.story-body.recap-mapper-body {
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 2fr);
+  gap: clamp(24px, 4vw, 80px);
+}
+
+.recap-mapper-stat {
+  display: grid;
+  gap: clamp(8px, 1.4vh, 18px);
+  justify-items: start;
+  min-width: 0;
+  --story-display-size: clamp(72px, 17vh, 240px);
+}
+
+.recap-mapper-caption {
+  max-width: 22ch;
+  margin: 0;
+  font-size: clamp(15px, 2vh, 26px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--story-ink) 78%, transparent);
+}
+
+.recap-mapper-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--cards, 3), minmax(0, 1fr));
+  gap: clamp(18px, 2.4vw, 48px);
+  align-items: start;
+  min-width: 0;
+  max-width: calc(var(--cards, 3) * min(34vh, 420px));
+}
+
+.recap-mapper-card {
+  display: grid;
+  gap: clamp(10px, 1.8vh, 22px);
+  align-content: start;
+  min-width: 0;
+}
+
+.recap-mapper-print {
+  display: block;
+  padding: clamp(6px, 0.9vh, 11px);
+  border-radius: clamp(14px, 2vh, 22px);
+  background: var(--story-ink);
+  box-shadow: clamp(8px, 1.1vh, 14px) clamp(8px, 1.1vh, 14px) 0 color-mix(in srgb, var(--story-base-2) 75%, #000);
+  transform: rotate(calc(-2.5deg + var(--tilt, 0) * 2deg));
+  animation: recap-mapper-print 0.9s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 0.15s + var(--tilt, 0) * 0.12s);
+}
+
+.recap-mapper-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border: 0;
+  border-radius: clamp(9px, 1.3vh, 14px);
+}
+
+.recap-mapper-text {
+  display: grid;
+  gap: clamp(6px, 1vh, 12px);
+  min-width: 0;
+}
+
+.recap-mapper-name {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.recap-mapper-bare {
+  font-family: var(--story-font-display);
+  font-size: clamp(22px, 3.6vh, 46px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.recap-mapper-released {
+  font-size: clamp(12px, 1.6vh, 20px);
+  font-weight: 650;
+  color: color-mix(in srgb, var(--story-ink) 72%, transparent);
+}
+
+.recap-mapper-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 18px);
+  margin: 0;
+  padding-top: clamp(8px, 1.2vh, 14px);
+  border-top: 2px solid color-mix(in srgb, var(--story-ink) 16%, transparent);
+}
+
+.recap-mapper-stats > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.recap-mapper-stats dd {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--story-font-display);
+  font-size: clamp(22px, 3.6vh, 48px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.recap-mapper-stats dt {
+  font-size: clamp(12px, 1.5vh, 19px);
+  font-weight: 650;
+  color: color-mix(in srgb, var(--story-ink) 72%, transparent);
+}
+
+.recap-mapper-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: clamp(12px, 1.6vh, 20px);
+  font-weight: 650;
+  color: color-mix(in srgb, var(--story-ink) 72%, transparent);
+}
+
+.recap-mapper-extra b {
+  color: var(--story-ink);
+  font-weight: 800;
+}
+
+.recap-mapper-wr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.recap-mapper-wr > :last-child {
+  color: var(--story-ink);
+  font-weight: 800;
+}
+
+@keyframes recap-mapper-print {
+  from {
+    opacity: 0;
+    transform: rotate(calc(-12deg + var(--tilt, 0) * 6deg)) translateY(40px) scale(0.85);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 760px) {
+  .recap-mapper-shot {
+    aspect-ratio: 16 / 9;
+  }
+
+  .recap-mapper-text {
+    gap: 4px;
+  }
+
+  .recap-mapper-stats {
+    padding-top: 4px;
+  }
+}
+
+@media (orientation: portrait) {
+  .story-body.recap-mapper-body {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: clamp(14px, 2.2vh, 28px);
+  }
+
+  .recap-mapper-stat {
+    gap: 4px;
+    --story-display-size-portrait: clamp(60px, 9vh, 100px);
+  }
+
+  .recap-mapper-stat .story-numrow {
+    flex-wrap: nowrap;
+  }
+
+  .recap-mapper-caption {
+    max-width: none;
+    font-size: clamp(14px, 1.8vh, 22px);
+  }
+
+  .recap-mapper-cards {
+    grid-template-columns: repeat(var(--cards, 2), minmax(0, 1fr));
+    gap: 16px;
+    max-width: none;
+  }
+
+  .recap-mapper-print {
+    padding: 5px;
+    border-radius: 12px;
+    box-shadow: 6px 6px 0 color-mix(in srgb, var(--story-base-2) 75%, #000);
+  }
+
+  .recap-mapper-shot {
+    aspect-ratio: 1;
+    border-radius: 8px;
+  }
+
+  .recap-mapper-bare {
+    font-size: clamp(20px, 2.7vh, 34px);
+  }
+
+  .recap-mapper-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+  }
+
+  .recap-mapper-stats > div:nth-child(3) {
+    display: none;
+  }
+
+  .recap-mapper-stats dd {
+    font-size: clamp(22px, 2.9vh, 36px);
+  }
+}
+
+.recap-mapper-wr .font-semibold {
+  font-size: inherit;
+  font-weight: 800;
+}

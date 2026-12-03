@@ -21,6 +21,7 @@ gate goes red. Commands and the pre-commit gate are in [build.md](build.md).
 | `e2e/replayVideos.ts`, `e2e/teamRuns.ts` | shared compare-page helpers: served replay videos, and team runs with their team reads ([Compare page specs](#compare-page-specs)) |
 | `runCompare/playback/playbackFakes.ts`, `runCompare/model/teamTestRuns.ts` | Vitest-only builders for the compare page: a fake clock and fake media, and team run inputs ([Compare page specs](#compare-page-specs)) |
 | `e2e/desktopPromo.ts` | desktop promotion helpers: storage seeds, `/users/me` variants, the installer download mock, the telemetry reader ([Desktop promotion specs](#desktop-promotion-specs)) |
+| `e2e/recapHarness.ts` | `serveRecapApi`: the Recap's stubbed status, story, years, preference and view routes over the synthetic fixtures ([Recap specs and fixtures](#recap-specs-and-fixtures)) |
 | `e2e/<name>Harness.html` + `.ts` | standalone pages that mount one component tree outside the app |
 | `playwright.config.ts`, `vitest.config.ts`, `.github/workflows/` | runner config and CI |
 | `tsconfig.e2e.json` | the TypeScript project for `e2e/` and the two runner configs: `typecheck:e2e` and ESLint read it |
@@ -181,6 +182,10 @@ one storage state (`APP_STORAGE_STATE` in `playwright.config.ts`) that preloads:
   eligible). A spec that pins the page clock more than 90 days after the run date needs its own
   seed. Promo specs opt in through `e2e/desktopPromo.ts` ([Desktop promotion
   specs](#desktop-promotion-specs)); never change the default to make a spec promote.
+- `utbt:recapPopupSeen:v1` and `utbt:recapBannerDismissed:v1` = `[2026]` (the keys come from
+  `app/components/recap/recapSeenKeys.ts`), so no spec meets the Recap popup or Home banner even
+  when it serves a featured status. Only `recap-entry.spec.ts` clears them
+  ([Recap specs and fixtures](#recap-specs-and-fixtures)).
 
 The config runs 2 workers (6 against the built bundle), spec files in parallel and the tests inside a file in order (the mobile
 suite projects run those in parallel too), with the default 30 s test timeout (60 s on
@@ -309,6 +314,74 @@ and `app/components/pages/settings/seasonalCard.test.ts`; drive a rule there fir
   picking Seasonal retiring it across a reload, never on a saved Seasonal, and the 360 px fit.
   The "gone once the `new` marker is removed" rule is a Vitest case in
   `seasonalNoticeStorage.test.ts`, since e2e can't edit the registry.
+
+### Recap specs and fixtures
+
+The Recap ([recap.md](features/recap.md)) is tested at two seams: `buildStory` /
+`buildCommunityStory` in Vitest, and Playwright against a stubbed API. Slide components render only
+what the views return, so a story rule goes into the view's test first.
+
+- **Fixtures.** `app/utils/fixtures/recap/*.json` is a synthetic payload set (players, communities,
+  statuses) registered in `recapFixtures.ts`, which returns clones. Ids start `9000000000`, aliases are
+  invented word pairs, maps are `CTF-BT-Test<Word>`, and every number is made up; nothing comes from
+  real players. Each file passes through `Loose<T>` (literals and tuples widened, every key and
+  optional flag kept), so `typecheck:web` fails on a missing or mistyped field, and
+  `recapFixtures.test.ts` checks the literal values, the id and map rules, that every file is
+  registered once, and that each tier, unit, chapter and named variant appears. Add a file rather
+  than change one (register it in `recapFixtures.ts`); a test builds a variant by spreading a
+  fixture. The set is listed in [recap.md](features/recap.md#fixtures).
+- **Vitest.** Each `chapters/<key>View.test.ts` covers its slide's drop-out, tiles in priority order
+  with each optional one absent, the phone cut and every joke line plus "no line";
+  `storyView.test.ts` mocks the chapter views and pins order, drop-out, the summary always last and
+  the tile cut; `communityStoryView.test.ts` does the same for the community story.
+  `storyContextFixture.ts::storyContext(overrides)` gives a fixed context (today 2026-12-20). Slide
+  render checks (`*Slide.test.tsx`, `SlideFrame.test.tsx`) use `renderToStaticMarkup`. The tracker
+  (`trackerView.test.ts`, `trackerSession.test.ts` with fake timers), playback
+  (`playbackView.test.ts`), the palettes and the pinned tokens (`palettes.test.ts`,
+  `storyCss.test.ts`, which read the theme files on disk) are plain-input suites too.
+- **`serveRecapApi(page | context, setup)`** (`e2e/recapHarness.ts`) serves `GET /recap/status`
+  (or a 404), the player and community reads, the years read, the preference write and the view
+  writes from the fixtures, records every call, and returns a handle to inspect them. Specs layer
+  their own routes over it (the summary's card PNG, the owner analytics).
+- **Specs**, all on `desktop-chromium` and `mobile-chromium`:
+
+  | Spec | Covers |
+  |---|---|
+  | `recap.spec.ts` | the three routes, one status read per session, the player 404 falling back to the community story with the neutral line, status 404 sending the page Home |
+  | `recap-entry.spec.ts` | sidebar item, Home banner and the one-time popup per status, dismissal across a reload, never for an automated browser or over the story |
+  | `recap-profile.spec.ts` | the profile chip and the Settings → Privacy hide row |
+  | `recap-tracking.spec.ts` | the zone save on the first own open only, view start with and without consent, forward-only batched progress and one finish |
+  | `recap-playback.spec.ts` | keys, taps, hold, swipe down and pause on a harness page, the real page's controls, the December intro |
+  | `recap-summary.spec.ts` | the card preview, Save (a PNG download), Copy link, the year switch, the self extras and the CTA per viewer |
+  | `recap-community.spec.ts` | the community story's slides, drop-outs and summary |
+  | `recap-admin.spec.ts` | the owner page, Load more, Open, recompute, Restricted for non-owners |
+  | `recap-geometry.spec.ts` | every slide of every fixture at 1440×900, 1280×720 and 390×844, plus the look checks (backdrop, palettes, fonts, reduced motion, Light theme, touch blur) |
+
+- **The geometry rules** (`recap-geometry.spec.ts`) read geometry only, never screenshots. For each
+  fixture the spec opens the story (player stories as their owner, so owner-only summary content is
+  measured; community stories anonymous), pauses with P, then steps with → until the summary,
+  measuring the active frame outside `[data-story-layer="leaving"]`: the main block
+  (`[data-slide-main]`) doesn't scroll, the last shown row ends inside the frame's padding, nothing
+  passes the right edge, and `horizontalOverflow(page)` is at most 1. It runs under reduced motion
+  (the settled layout is the same) with the date pinned to 2026-12-20, so the December intro is in.
+  `mobile-chromium` runs only 390×844 and the touch check. A new slide is covered once a fixture
+  carries its chapter.
+- **Reach the summary by stepping, never by waiting.** Chapter slides auto-advance after 10–14 s,
+  so a spec presses → (or Next) until the expected `[data-story-slide]` shows, as `expectStory` in
+  `recap.spec.ts` does. Pin `timezoneId` per test where a zone matters (`recap-tracking.spec.ts`
+  does it file-wide).
+- **Opt-ins.** `recap-entry.spec.ts` clears the seeded seen keys once per tab (a sessionStorage
+  flag) and overrides `navigator.webdriver` the way `champions-celebration.spec.ts` does.
+- **Harness pages.** `e2e/storyPlayerHarness.html` + `.tsx` mounts the real `StoryPlayer` with five
+  synthetic slides (records `onSlide`, `onFinish`, `onClose` on `window.storyHarness`);
+  `e2e/recapFrameHarness.html` + `.tsx` mounts one test-only slide that fills every frame row for
+  the look checks. Both are served only through Vite's `/@fs/` path in tests.
+- **Clock pitfalls.** Time in the playback spec is pinned with `page.clock` (install, `pauseAt`,
+  `runFor`). framer-motion runs opacity on the real animation timeline, so under a paused fake clock
+  a leaving layer never unmounts; the direction test runs on real time.
+- **Mobile suite.** The three routes have manifest entries on the synthetic set `recap`
+  ([Synthetic sets](#synthetic-sets)), ready on the first `[data-slide-frame]`, and skip
+  `top-bar-visible` and `rotation-recovers` because the story covers the shell on purpose.
 
 ### Live tests
 
@@ -584,6 +657,7 @@ recording holds. Their sets are built in code in
 | `match-pickban-captain`, `match-pickban-manager` | `pickban.ts` | the lobby state from the pick/ban veto golden fixtures, seen by a captain and by a manager |
 | `home-signed-in` | `signed-in.ts` | the viewer's summary, caps history, medal hunt and reviews to write, over the recorded `home` set |
 | `maps-signed-in` | `maps-signed-in.ts` | the viewer's best caps on the first page's maps and two of their own reviews, over the recorded `maps` set |
+| `recap` | `recap.ts` | an anonymous live Recap status, the `community-2026` story and the `full` player story from the app's synthetic Recap fixtures, for the three Recap routes |
 
 - Builders are typed with the app's API types, so a contract change breaks `typecheck:e2e`.
 - Identities are synthetic: long player ids start `9000000000` (`syntheticId`), the reused golden

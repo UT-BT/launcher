@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import type { UserProfile } from '@/app/utils/api'
+import type { RecapStatus, UserProfile } from '@/app/utils/api'
 
 export type Tone = 'accent' | 'emerald' | 'red' | 'amber'
 
@@ -38,6 +38,18 @@ export interface AdminSection {
   group: AdminGroupId
   roles: number[]
   Component: ComponentType<AdminSectionProps>
+}
+
+export type AdminOwnerPageId = 'recap'
+
+export interface AdminOwnerPageProps {
+  userProfile?: UserProfile
+}
+
+export interface AdminOwnerPage {
+  id: AdminOwnerPageId
+  allowed: (status: RecapStatus | null) => boolean
+  Component: ComponentType<AdminOwnerPageProps>
 }
 
 export interface AdminGroup {

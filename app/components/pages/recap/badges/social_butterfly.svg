@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="badge-social_butterfly-edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5d0fe"/>
+      <stop offset=".5" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="badge-social_butterfly-ink" gradientUnits="userSpaceOnUse" x1="26" y1="22" x2="74" y2="82">
+      <stop offset="0" stop-color="#f5d0fe"/>
+      <stop offset=".5" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <radialGradient id="badge-social_butterfly-face" cx=".5" cy=".3" r=".8">
+      <stop offset="0" stop-color="#c084fc" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#0a0618" stop-opacity=".9"/>
+    </radialGradient>
+  </defs>
+  <path d="M50 4 L90 27 V73 L50 96 L10 73 V27 Z" fill="url(#badge-social_butterfly-face)" stroke="url(#badge-social_butterfly-edge)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M50 12 L83 31 V69 L50 88 L17 69 V31 Z" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>
+  <g fill="url(#badge-social_butterfly-ink)" stroke="url(#badge-social_butterfly-ink)" stroke-width="0">
+    <path d="M50 52 C 38 30, 16 26, 18 44 C 19 56, 34 60, 50 52 Z"/>
+    <path d="M50 54 C 38 60, 26 74, 34 80 C 42 84, 48 70, 50 54 Z"/>
+    <path d="M50 52 C 62 30, 84 26, 82 44 C 81 56, 66 60, 50 52 Z"/>
+    <path d="M50 54 C 62 60, 74 74, 66 80 C 58 84, 52 70, 50 54 Z"/>
+    <path d="M50 40 V 74" stroke-width="3" stroke-linecap="round"/>
+    <path d="M50 40 C 48 32, 44 28, 40 26 M50 40 C 52 32, 56 28, 60 26" fill="none" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "year": 2026,
+  "window": {
+    "start": "2026-01-01T00:00:00+00:00",
+    "end": "2026-12-14T00:00:00+00:00"
+  },
+  "computed_at": "2026-12-15T03:00:00+00:00",
+  "tier": "short",
+  "unit": "hours",
+  "player": {
+    "id": "900000000000010032",
+    "alias": "DriftPuffin"
+  },
+  "years": [
+    2026
+  ],
+  "time_zone": {
+    "name": "Asia/Kolkata",
+    "source": "server"
+  },
+  "viewer": {
+    "is_owner": false
+  },
+  "chapters": {
+    "time": {
+      "hours": 0.6,
+      "standing": null,
+      "months": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.4,
+        0.2,
+        0,
+        0
+      ],
+      "longest": {
+        "hours": 0.4,
+        "map": "CTF-BT-TestBramble",
+        "at": "2026-09-21"
+      },
+      "servers": [
+        {
+          "name": "Test Public EU",
+          "hours": 0.6
+        }
+      ],
+      "spectating_hours": 2.3
+    },
+    "clock": {
+      "hours": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.2,
+        0.4,
+        0,
+        0,
+        0
+      ],
+      "weekday": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.4,
+        0.2
+      ],
+      "peak_hour": 20,
+      "night_share": 0,
+      "weekend_share": 1
+    }
+  },
+  "summary": {
+    "hours": 0.6,
+    "top_maps": [],
+    "crew": [],
+    "peak_hour": 20
+  },
+  "cards": {
+    "story": "https://api.utbt.net/recap/2026/900000000000010032/card.png?format=story&v=c9d0e1f2",
+    "square": "https://api.utbt.net/recap/2026/900000000000010032/card.png?format=square&v=c9d0e1f2",
+    "wide": "https://api.utbt.net/recap/2026/900000000000010032/card.png?format=wide&v=c9d0e1f2"
+  }
+}

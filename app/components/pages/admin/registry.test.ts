@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ROLE } from '@/app/utils/roles'
-import { ADMIN_SECTIONS, findSection, visibleSections } from './registry'
+import { ADMIN_OWNER_PAGES, ADMIN_SECTIONS, findOwnerPage, findSection, visibleSections } from './registry'
 
 describe('the Streamers section', () => {
   it('sits in the Events group', () => {
@@ -45,5 +45,26 @@ describe('the Featured Tags section', () => {
 
   it.each([ROLE.CUP_ADMIN, ROLE.USER])('is hidden from role %i', (role) => {
     expect(visibleSections(role).map((section) => section.id)).not.toContain('featured-tags')
+  })
+})
+
+describe('the owner pages', () => {
+  const OWNER = { live: true, years: [2026], featured: null, owner: true, me: null }
+
+  it('opens the Recap page at /admin/recap only while the status says owner', () => {
+    const page = findOwnerPage('recap')
+    expect(page?.allowed(OWNER)).toBe(true)
+    expect(page?.allowed({ ...OWNER, owner: false })).toBe(false)
+    expect(page?.allowed(null)).toBe(false)
+  })
+
+  it('finds no page for another path or none', () => {
+    expect(findOwnerPage('overview')).toBeUndefined()
+    expect(findOwnerPage(undefined)).toBeUndefined()
+  })
+
+  it.each([ROLE.USER, ROLE.MODERATOR, ROLE.ADMIN, ROLE.CUP_ADMIN])('never puts an owner page in the section nav of role %i', (role) => {
+    const ids: string[] = visibleSections(role).map((section) => section.id)
+    for (const page of ADMIN_OWNER_PAGES) expect(ids).not.toContain(page.id)
   })
 })

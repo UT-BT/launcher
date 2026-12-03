@@ -30,12 +30,14 @@ import { AchievementProgressPreview } from './home/AchievementProgressPreview'
 import { FavoriteServersCard } from './home/FavoriteServersCard'
 import { MedalHuntCard } from './home/MedalHuntCard'
 import { ClosingSoonBanner } from './home/ClosingSoonBanner'
+import { useRecapStatus } from '@/app/components/recap/RecapStatusProvider'
 import { capabilities, fetchGatewayServers } from '@/app/platform'
 import { requestLogin } from '@/app/components/shared/AuthRequiredModal'
 
 const ReviewModal = lazy(() => import('@/app/components/modals/ReviewModal').then(m => ({ default: m.ReviewModal })))
 const HistoryModal = lazy(() => import('@/app/components/modals/HistoryModal').then(m => ({ default: m.HistoryModal })))
 const ReplayVideoModal = lazy(() => import('@/app/components/shared/ReplayVideoModal').then(m => ({ default: m.ReplayVideoModal })))
+const RecapBanner = lazy(() => import('@/app/components/recap/recapEntryPoints').then(m => ({ default: m.RecapBanner })))
 const SeasonalThemeNotice = lazy(() => import('./home/SeasonalThemeNotice').then(
     m => ({ default: m.SeasonalThemeNotice }),
     () => ({ default: () => null }),
@@ -118,6 +120,7 @@ export function Home({
     onToggleFavorite, onToggleServerFavorite, onMapSelect,
     onViewServers, onViewMaps, onViewNewMaps, onViewWorldRecords, onViewPlayers, onViewNews,
 }: HomeProps) {
+    const recapFeatured = !!useRecapStatus().status?.featured
     const refreshCooldown = useRefreshCooldown()
     const { summary, hotMaps, news, newsCategories, userSummary, servers } = caches
     const hasCachedData = summary !== null
@@ -416,6 +419,11 @@ export function Home({
                 <SeasonalThemeNotice />
             </Suspense>
             {userProfile && <ClosingSoonBanner accessToken={userProfile.accessToken} />}
+            {recapFeatured && (
+                <Suspense fallback={null}>
+                    <RecapBanner />
+                </Suspense>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 {userProfile && (

@@ -1,0 +1,106 @@
+.recap-time-chart {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.recap-time-plot {
+  position: relative;
+  min-width: 0;
+}
+
+.recap-time-line {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 36vh;
+  overflow: visible;
+}
+
+.recap-time-line text {
+  fill: color-mix(in srgb, var(--story-ink) 55%, transparent);
+  font: 650 14px var(--story-font-text);
+}
+
+.recap-time-line text[data-peak] {
+  fill: var(--story-ink);
+}
+
+.recap-time-floor {
+  stroke: color-mix(in srgb, var(--story-ink) 30%, transparent);
+  stroke-width: 2;
+}
+
+.recap-time-area {
+  fill: color-mix(in srgb, var(--story-ink) 16%, transparent);
+}
+
+.recap-time-path {
+  fill: none;
+  stroke: var(--story-ink);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.recap-time-wipe {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation: recap-time-wipe 1.4s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 0.35s);
+}
+
+.recap-time-peak {
+  fill: var(--story-accent);
+  stroke: var(--story-ink);
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: story-pop 0.6s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 1.5s);
+}
+
+.recap-time-sticker {
+  position: absolute;
+  display: inline-flex;
+  gap: 0.4em;
+  padding: 0.5em 0.9em;
+  border-radius: 999px;
+  background: var(--story-accent);
+  color: var(--story-base-2);
+  font: 650 clamp(12px, 1.6vh, 20px) var(--story-font-text);
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 18px));
+  animation: recap-time-sticker 0.6s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 1.65s);
+}
+
+.recap-time-sticker b {
+  font-weight: 900;
+}
+
+@keyframes recap-time-wipe {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes recap-time-sticker {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 6px)) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, calc(-100% - 18px));
+  }
+}
+
+@media (orientation: portrait) {
+  .recap-time-line {
+    max-height: 26vh;
+  }
+}

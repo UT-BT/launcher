@@ -55,6 +55,10 @@ export function titleForRoute(view: string, params: NavParams): string {
             return `Admin — ${SITE_NAME}`
         case 'run-compare':
             return `Compare Runs — ${SITE_NAME}`
+        case 'recap':
+        case 'recap-year':
+        case 'recap-player':
+            return params.year ? `UTBT Recap ${params.year} — ${SITE_NAME}` : `UTBT Recap — ${SITE_NAME}`
         default:
             return SITE_NAME
     }
