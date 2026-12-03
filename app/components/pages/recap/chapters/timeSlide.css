@@ -1,0 +1,85 @@
+.recap-time-chart {
+  display: grid;
+  gap: 10px;
+  padding: clamp(12px, 1.8vh, 20px) clamp(14px, 1.5vw, 22px) clamp(10px, 1.3vh, 14px);
+}
+
+.recap-time-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.recap-time-line {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 30vh;
+  overflow: visible;
+}
+
+.recap-time-line text {
+  fill: var(--story-faint);
+  font: 600 11px var(--story-font-num);
+}
+
+.recap-time-grid {
+  stroke: rgb(var(--hairline-rgb) / 0.06);
+  stroke-width: 1;
+}
+
+.recap-time-stop {
+  stop-color: var(--color-amber-400);
+}
+
+.recap-time-path {
+  fill: none;
+  stroke: var(--color-amber-400);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-amber-400) 55%, transparent));
+  animation: recap-time-draw 1.2s 0.5s var(--story-ease-out) both;
+}
+
+.recap-time-area,
+.recap-time-peak,
+.recap-time-peak-ring {
+  animation: recap-time-fade 0.8s 1.3s var(--story-ease-out) both;
+}
+
+.recap-time-peak {
+  fill: var(--color-amber-400);
+}
+
+.recap-time-peak-ring {
+  fill: none;
+  stroke: var(--color-amber-400);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+
+@keyframes recap-time-draw {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes recap-time-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (orientation: portrait) {
+  .recap-time-chart {
+    padding: 10px 12px 8px;
+  }
+
+  .recap-time-line {
+    max-height: 19vh;
+  }
+}

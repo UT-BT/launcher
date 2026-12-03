@@ -1,0 +1,130 @@
+.recap-clock {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4vh, 14px);
+}
+
+.recap-clock-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+}
+
+.recap-clock-card {
+  display: grid;
+  place-items: center;
+  padding: clamp(10px, 1.6vh, 18px);
+}
+
+.recap-clock-dial {
+  display: block;
+  width: min(100%, 40vh);
+  height: auto;
+  overflow: visible;
+}
+
+.recap-clock-dial text,
+.recap-clock-bars text {
+  fill: var(--story-faint);
+  font: 600 11px var(--story-font-num);
+}
+
+.recap-clock-guide {
+  fill: none;
+  stroke: rgb(var(--hairline-rgb) / 0.07);
+  stroke-dasharray: 2 4;
+}
+
+.recap-clock-wedge {
+  fill: color-mix(in srgb, var(--story-accent) 40%, transparent);
+  transform-origin: 130px 130px;
+  animation: recap-clock-wedge 0.8s var(--story-ease-out) both;
+  animation-delay: calc(0.4s + var(--g, 0) * 35ms);
+}
+
+.recap-clock-wedge[data-peak],
+.recap-clock-bar[data-peak] {
+  fill: var(--story-accent);
+  filter: drop-shadow(0 0 8px var(--story-glow));
+}
+
+.recap-clock-dial .recap-clock-value {
+  fill: var(--story-fg);
+  font: italic 900 34px var(--story-font-display);
+}
+
+.recap-clock-dial .recap-clock-caption {
+  fill: var(--story-muted);
+  font: 700 8px system-ui, sans-serif;
+  letter-spacing: 0.16em;
+}
+
+.recap-clock-chart {
+  display: grid;
+  gap: 10px;
+  padding: clamp(12px, 1.8vh, 20px) clamp(14px, 1.5vw, 22px) clamp(10px, 1.3vh, 14px);
+}
+
+.recap-clock-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.recap-clock-bars {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 30vh;
+  overflow: visible;
+}
+
+.recap-clock-baseline {
+  stroke: rgb(var(--hairline-rgb) / 0.06);
+  stroke-width: 1;
+}
+
+.recap-clock-bar {
+  fill: color-mix(in srgb, var(--story-accent) 38%, transparent);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: recap-clock-grow 0.9s var(--story-ease-out) both;
+  animation-delay: calc(0.45s + var(--g, 0) * 45ms);
+}
+
+@keyframes recap-clock-wedge {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+
+@keyframes recap-clock-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (orientation: portrait) {
+  .recap-clock-card {
+    padding: 6px;
+  }
+
+  .recap-clock-dial {
+    width: min(100%, 25vh);
+  }
+
+  .recap-clock-chart {
+    padding: 10px 12px 8px;
+  }
+
+  .recap-clock-bars {
+    max-height: 19vh;
+  }
+}

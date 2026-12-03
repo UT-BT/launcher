@@ -1,0 +1,298 @@
+.recap-intro {
+  position: relative;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.recap-intro:focus-visible {
+  outline: 2px solid var(--story-accent);
+  outline-offset: 4px;
+}
+
+.recap-intro-stack {
+  display: grid;
+  justify-items: center;
+  gap: clamp(14px, 2.4vh, 26px);
+  min-width: 0;
+}
+
+.recap-intro-logo {
+  display: block;
+  width: clamp(64px, 11vh, 112px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 30px rgb(29 78 216 / 0.45));
+  user-select: none;
+}
+
+.recap-intro-gift {
+  position: relative;
+  display: block;
+  width: clamp(150px, 28vh, 270px);
+  aspect-ratio: 1;
+}
+
+.recap-intro-box {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(var(--hairline-rgb) / 0.09), rgb(var(--hairline-rgb) / 0.015) 60%),
+    color-mix(in srgb, var(--story-navy) 70%, transparent);
+  border: 1px solid var(--story-hair-strong);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--hairline-rgb) / 0.08),
+    0 30px 80px -20px color-mix(in srgb, var(--story-glow) 45%, transparent),
+    0 0 0 8px rgb(var(--hairline-rgb) / 0.015);
+}
+
+.recap-intro-ribbon-v,
+.recap-intro-ribbon-h,
+.recap-intro-knot,
+.recap-intro-ring {
+  position: absolute;
+  display: block;
+}
+
+.recap-intro-ribbon-v {
+  left: 50%;
+  top: -14%;
+  bottom: -14%;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, transparent, var(--color-rose-400) 18%, var(--color-rose-300) 50%, var(--color-rose-400) 82%, transparent);
+  box-shadow: 0 0 18px 2px color-mix(in srgb, var(--color-rose-400) 65%, transparent);
+}
+
+.recap-intro-ribbon-h {
+  top: 50%;
+  left: -14%;
+  right: -14%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--color-blue-400) 18%, var(--story-accent) 50%, var(--color-blue-400) 82%, transparent);
+  box-shadow: 0 0 18px 2px color-mix(in srgb, var(--story-glow) 60%, transparent);
+}
+
+.recap-intro-knot {
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 6px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, var(--color-rose-300), var(--color-rose-400) 45%, var(--color-blue-400) 55%, var(--story-accent));
+  box-shadow: 0 0 22px rgb(var(--hairline-rgb) / 0.35);
+}
+
+.recap-intro-ring {
+  left: 50%;
+  top: 50%;
+  width: 120%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--story-accent);
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.recap-intro-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: var(--story-glass-strong);
+  border: 1px solid var(--story-hair);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--story-muted);
+}
+
+.recap-intro-to b {
+  color: var(--story-fg);
+}
+
+.recap-intro-hint {
+  color: var(--story-faint);
+}
+
+.recap-intro-rays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.recap-intro-rays::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140vmax;
+  height: 140vmax;
+  margin: -70vmax 0 0 -70vmax;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--story-accent) 22%, transparent) 0deg 3deg, transparent 3deg 14deg);
+  mask-image: radial-gradient(circle closest-side, #000 8%, transparent 62%);
+  opacity: 0;
+  animation: recap-intro-rays 2.4s 0.45s var(--story-ease-out) forwards;
+}
+
+.recap-intro-year {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2vh;
+  transform: translateY(-50%);
+  pointer-events: none;
+  --story-display-size: min(36vh, 28vw);
+  --story-display-size-portrait: min(18vh, 30vw);
+}
+
+.story-frame .recap-intro-year[data-rise] {
+  animation: recap-intro-year 0.9s 0.7s var(--story-ease-out) both;
+}
+
+.recap-intro[data-opened] .recap-intro-stack > :not(.recap-intro-gift) {
+  animation: recap-intro-out 0.3s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+.recap-intro[data-opened] .recap-intro-gift {
+  animation: none;
+}
+
+.recap-intro[data-opened] .recap-intro-ribbon-v {
+  animation: recap-intro-untie-v 0.5s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+.recap-intro[data-opened] .recap-intro-ribbon-h {
+  animation: recap-intro-untie-h 0.5s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+.recap-intro[data-opened] .recap-intro-knot {
+  animation: recap-intro-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.recap-intro[data-opened] .recap-intro-box {
+  animation: recap-intro-lift 0.7s 0.35s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+.recap-intro[data-opened] .recap-intro-ring {
+  animation: recap-intro-ring 0.8s 0.4s var(--story-ease-out) forwards;
+}
+
+@keyframes recap-intro-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes recap-intro-untie-v {
+  to {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+@keyframes recap-intro-untie-h {
+  to {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+
+@keyframes recap-intro-pop {
+  40% {
+    transform: rotate(45deg) scale(1.6);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(45deg) scale(0);
+  }
+}
+
+@keyframes recap-intro-lift {
+  to {
+    opacity: 0;
+    transform: translateY(-14vh) scale(1.25);
+  }
+}
+
+@keyframes recap-intro-ring {
+  from {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.2);
+  }
+}
+
+@keyframes recap-intro-rays {
+  0% {
+    opacity: 0;
+    transform: rotate(0) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+    transform: rotate(25deg) scale(1);
+  }
+}
+
+@keyframes recap-intro-year {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-50% + 4vh)) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+}
+
+@media (orientation: portrait) {
+  .recap-intro-stack {
+    gap: 16px;
+  }
+
+  .recap-intro-gift {
+    width: clamp(150px, 26vh, 240px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recap-intro[data-opened] .recap-intro-stack,
+  .recap-intro[data-opened] .recap-intro-rays {
+    opacity: 0;
+  }
+
+  .story-frame .recap-intro-year[data-rise] {
+    animation-delay: 0s !important;
+  }
+}

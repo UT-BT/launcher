@@ -396,3 +396,73 @@ test.describe('the story page controls', () => {
         await expect(story(page)).toHaveCount(0)
     })
 })
+
+test.describe('the December intro', () => {
+    const DECEMBER = new Date('2026-12-20T12:00:00')
+
+    async function openInDecember(page: Page) {
+        await page.clock.install({ time: DECEMBER })
+        await page.goto('/recap')
+        await expect(stage(page)).toHaveAttribute('data-story-slide', 'intro', FIRST_LOAD)
+        await page.clock.pauseAt(new Date(DECEMBER.getTime() + 60_000))
+    }
+
+    function gift(page: Page) {
+        return story(page).getByRole('button', { name: 'Unwrap' })
+    }
+
+    test('waits on the gift box, unwraps into the year and moves on to the story', async ({ context, page }) => {
+        await serveRecapApi(context, SIGNED_IN)
+        await openInDecember(page)
+        await page.clock.runFor(20_000)
+        await expectSlide(page, 'intro')
+        await expect(bars(page).first()).toHaveAttribute('data-story-bar', 'current')
+        await expect(story(page).getByText(OWN.player.alias)).toBeVisible()
+        await gift(page).click()
+        await expect(story(page).getByText('Your year on UTBT')).toBeVisible()
+        await expect(story(page).getByText('2026', { exact: true })).toBeVisible()
+        await expectSlide(page, 'intro')
+        await page.clock.runFor(3_100)
+        await expectSlide(page, 'opening')
+    })
+
+    test('a second press after the unwrap goes straight on', async ({ context, page }) => {
+        await serveRecapApi(context, SIGNED_IN)
+        await openInDecember(page)
+        await gift(page).click()
+        await story(page).getByRole('button', { name: 'Your 2026 on UTBT' }).click()
+        await expectSlide(page, 'opening')
+    })
+
+    test('the arrow key skips the unwrap, and the unwrap never fires late', async ({ context, page }) => {
+        await serveRecapApi(context, SIGNED_IN)
+        await openInDecember(page)
+        await gift(page).click()
+        await page.keyboard.press('ArrowRight')
+        await expectSlide(page, 'opening')
+        await page.clock.runFor(5_000)
+        await expectSlide(page, 'opening')
+    })
+
+    test.describe('under reduced motion', () => {
+        test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+        test('the unwrap is a quick fade', async ({ context, page }) => {
+            await serveRecapApi(context, SIGNED_IN)
+            await openInDecember(page)
+            await gift(page).click()
+            await expect(story(page).locator('.recap-intro-year')).toHaveCSS('animation-name', 'story-fade')
+            await expect(story(page).locator('.recap-intro-stack')).toHaveCSS('opacity', '0')
+            await page.clock.runFor(1_300)
+            await expectSlide(page, 'opening')
+        })
+    })
+
+    test('outside December the story opens on the first chapter', async ({ context, page }) => {
+        await serveRecapApi(context, SIGNED_IN)
+        await page.clock.install({ time: START })
+        await page.goto('/recap')
+        await expect(stage(page)).toHaveAttribute('data-story-slide', 'opening', FIRST_LOAD)
+        await expect(gift(page)).toHaveCount(0)
+    })
+})

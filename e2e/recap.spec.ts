@@ -34,7 +34,11 @@ function slide(page: Page) {
 }
 
 async function expectStory(page: Page, key: 'summary' | 'community-summary', text: string) {
-    await expect(slide(page)).toHaveAttribute('data-story-slide', key, FIRST_LOAD)
+    await expect(slide(page)).toHaveAttribute('data-story-slide', /.+/, FIRST_LOAD)
+    await expect(async () => {
+        if (await slide(page).getAttribute('data-story-slide') !== key) await page.keyboard.press('ArrowRight')
+        await expect(slide(page)).toHaveAttribute('data-story-slide', key, { timeout: 500 })
+    }).toPass(FIRST_LOAD)
     await expect(slide(page)).toContainText(text)
 }
 

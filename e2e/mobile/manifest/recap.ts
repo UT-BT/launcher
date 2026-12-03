@@ -9,6 +9,8 @@ const FULL_WINDOW: RuleSkip[] = [
 
 const storyShows = (key: string) => shows(page => page.locator(`[data-recap-story] [data-story-slide="${key}"]`))
 
+const storyStarts = shows(page => page.locator('[data-recap-story] [data-slide-frame]').first())
+
 export const recap: MobileRouteEntry = {
     view: 'recap',
     tier: 'public',
@@ -35,6 +37,6 @@ export const recapPlayer: MobileRouteEntry = {
     path: `/recap/${RECAP_YEAR}/${RECAP_PLAYER.player.id}`,
     fixtures: 'recap',
     decorative: [],
-    ready: storyShows('summary'),
+    ready: storyStarts,
     skip: FULL_WINDOW,
 }
