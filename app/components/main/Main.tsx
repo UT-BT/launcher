@@ -948,6 +948,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
           year={entry.params.year}
           playerId={entry.params.playerId}
           source={entry.params.source}
+          community={entry.params.community}
           userProfile={userProfile}
         />
       default:

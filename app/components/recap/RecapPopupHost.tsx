@@ -53,7 +53,7 @@ export function RecapPopupHost({ view, navigate }: RecapPopupHostProps) {
             status={status}
             onClose={() => setShownYear(null)}
             onOpen={() => {
-                const target = recapEntryTarget(shownYear, 'popup')
+                const target = recapEntryTarget('popup')
                 navigate(target.view, target.params)
                 setShownYear(null)
             }}

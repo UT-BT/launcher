@@ -19,7 +19,7 @@ export const CREW_JOKES: JokeTable<Crew> = [
     },
     {
         when: crew => crew.together.length > 0 && crew.partners[0]?.id === crew.together[0].id,
-        line: crew => `${crew.together[0].alias} again. Servers or team runs, you two come as a set.`,
+        line: crew => `${crew.together[0].alias} again. Servers or team runs, you two are inseparable.`,
     },
     {
         when: crew => fullDays(crew) >= 1,

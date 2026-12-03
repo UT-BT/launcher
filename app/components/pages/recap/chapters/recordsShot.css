@@ -5,8 +5,8 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 12px;
-  border: 1px solid var(--story-hair-strong);
-  background: var(--story-glass-strong);
+  border: 0;
+  background: color-mix(in srgb, var(--story-base-2) 60%, transparent);
 }
 
 .records-shot > img {
@@ -20,9 +20,7 @@
 .records-shot[data-missing] {
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(120% 90% at 25% 0%, color-mix(in srgb, var(--story-accent) 24%, transparent), transparent 62%),
-    linear-gradient(160deg, rgb(var(--hairline-rgb) / 0.07), rgb(var(--hairline-rgb) / 0.01));
+  background: color-mix(in srgb, var(--story-base-2) 60%, transparent);
 }
 
 .records-shot[data-missing]::after {
@@ -33,7 +31,7 @@
   font-weight: 900;
   line-height: 1;
   text-transform: uppercase;
-  color: rgb(var(--hairline-rgb) / 0.22);
+  color: color-mix(in srgb, var(--story-ink) 45%, transparent);
 }
 
 .records-mapname {

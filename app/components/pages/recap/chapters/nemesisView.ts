@@ -43,16 +43,16 @@ function perCapValue(deaths: number, caps: number): string {
 
 function tiles(nemesis: Nemesis, zone: string): FactTile[] {
     const candidates: (FactTile | null)[] = [
-        nemesis.caps > 0 ? { label: 'Per cap', value: perCapValue(nemesis.deaths, nemesis.caps) } : null,
+        nemesis.caps > 0 ? { label: 'Deaths per Cap', value: perCapValue(nemesis.deaths, nemesis.caps) } : null,
         {
-            label: 'Worst single run',
-            value: `${deathsValue(nemesis.worst.deaths)} · ${bareMapName(nemesis.worst.map)} · ${formatRecapInstant(nemesis.worst.at, zone)}`,
+            label: 'Worst Single Run',
+            value: `${deathsValue(nemesis.worst.deaths)} · on ${bareMapName(nemesis.worst.map)} (${formatRecapInstant(nemesis.worst.at, zone)})`,
         },
         nemesis.unbeaten
-            ? { label: 'Unbeaten map', value: `${formatHours(nemesis.unbeaten.hours)} on ${bareMapName(nemesis.unbeaten.map)}, no cap` }
+            ? { label: 'Unbeaten Map', value: `${bareMapName(nemesis.unbeaten.map)} · ${formatHours(nemesis.unbeaten.hours)} with no cap` }
             : null,
-        nemesis.cup_bans && nemesis.cup_bans > 0 ? { label: 'Cup bans', value: `${formatCount(nemesis.cup_bans)}×` } : null,
-        { label: 'All deaths', value: formatCount(nemesis.total_deaths) },
+        nemesis.cup_bans && nemesis.cup_bans > 0 ? { label: 'Cup Bans', value: nemesis.cup_bans === 1 ? 'Banned once' : `Banned ${formatCount(nemesis.cup_bans)} times` } : null,
+        { label: 'All Deaths', value: formatCount(nemesis.total_deaths) },
     ]
     return candidates.filter((tile): tile is FactTile => tile !== null).slice(0, MAX_TILES.landscape)
 }
@@ -77,7 +77,7 @@ export function nemesisSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide
         key: 'nemesis',
         palette: SLIDE_PALETTES.nemesis,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'Your nemesis',
+        label: 'Your Nemesis',
         lede: lede(nemesis),
         main: main(nemesis),
         tiles: tiles(nemesis, recap.time_zone.name),

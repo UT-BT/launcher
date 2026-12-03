@@ -94,9 +94,9 @@ export const SLIDE_PALETTES: Readonly<Record<StoryKey, PaletteKey>> = {
     'community-summary': 'brand',
 }
 
-export const DEFAULT_DURATION_MS = 10_000
+export const DEFAULT_DURATION_MS = 20_000
 
-export const DENSE_DURATION_MS = 14_000
+export const DENSE_DURATION_MS = 28_000
 
 export const MAX_TILES = { landscape: 4, portrait: 2 } as const satisfies Record<StoryLayout, number>
 

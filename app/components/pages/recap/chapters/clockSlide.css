@@ -4,104 +4,148 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(8px, 1.4vh, 14px);
 }
 
-.recap-clock-zone {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
+@media (orientation: landscape) {
+  .story-body.recap-clock-body {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(24px, 5vw, 96px);
+  }
 }
 
-.recap-clock-card {
+.recap-clock-dialwrap {
   display: grid;
   place-items: center;
-  padding: clamp(10px, 1.6vh, 18px);
+  min-width: 0;
 }
 
 .recap-clock-dial {
   display: block;
-  width: min(100%, 40vh);
+  width: min(100%, 52vh);
   height: auto;
   overflow: visible;
 }
 
-.recap-clock-dial text,
-.recap-clock-bars text {
-  fill: var(--story-faint);
-  font: 600 11px var(--story-font-num);
+.recap-clock-dial text {
+  fill: color-mix(in srgb, var(--story-ink) 60%, transparent);
+  font: 650 14px var(--story-font-text);
 }
 
 .recap-clock-guide {
   fill: none;
-  stroke: rgb(var(--hairline-rgb) / 0.07);
-  stroke-dasharray: 2 4;
+  stroke: color-mix(in srgb, var(--story-ink) 16%, transparent);
+  stroke-dasharray: 2 5;
 }
 
 .recap-clock-wedge {
-  fill: color-mix(in srgb, var(--story-accent) 40%, transparent);
-  transform-origin: 130px 130px;
+  fill: color-mix(in srgb, var(--story-ink) 34%, transparent);
+  transform-origin: 150px 150px;
   animation: recap-clock-wedge 0.8s var(--story-ease-out) both;
-  animation-delay: calc(0.4s + var(--g, 0) * 35ms);
+  animation-delay: calc(var(--story-stage) + 0.3s + var(--g, 0) * 30ms);
 }
 
-.recap-clock-wedge[data-peak],
-.recap-clock-bar[data-peak] {
+.recap-clock-wedge[data-peak] {
   fill: var(--story-accent);
-  filter: drop-shadow(0 0 8px var(--story-glow));
 }
 
 .recap-clock-dial .recap-clock-value {
-  fill: var(--story-fg);
-  font: italic 900 34px var(--story-font-display);
+  fill: var(--story-ink);
+  font: italic 900 46px var(--story-font-display);
 }
 
 .recap-clock-dial .recap-clock-caption {
-  fill: var(--story-muted);
-  font: 700 8px system-ui, sans-serif;
-  letter-spacing: 0.16em;
+  fill: color-mix(in srgb, var(--story-ink) 72%, transparent);
+  font: 650 13px var(--story-font-text);
 }
 
 .recap-clock-chart {
   display: grid;
-  gap: 10px;
-  padding: clamp(12px, 1.8vh, 20px) clamp(14px, 1.5vw, 22px) clamp(10px, 1.3vh, 14px);
+  gap: clamp(10px, 1.8vh, 22px);
+  min-width: 0;
 }
 
-.recap-clock-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+.recap-clock-plot {
+  position: relative;
+  min-width: 0;
+  margin-top: clamp(28px, 4vh, 48px);
 }
 
 .recap-clock-bars {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 30vh;
+  max-height: 36vh;
   overflow: visible;
 }
 
+.recap-clock-bars text {
+  fill: color-mix(in srgb, var(--story-ink) 60%, transparent);
+  font: 650 17px var(--story-font-text);
+}
+
+.recap-clock-bars text[data-peak] {
+  fill: var(--story-ink);
+  font-weight: 800;
+}
+
 .recap-clock-baseline {
-  stroke: rgb(var(--hairline-rgb) / 0.06);
-  stroke-width: 1;
+  stroke: color-mix(in srgb, var(--story-ink) 28%, transparent);
+  stroke-width: 2;
 }
 
 .recap-clock-bar {
-  fill: color-mix(in srgb, var(--story-accent) 38%, transparent);
+  fill: color-mix(in srgb, var(--story-ink) 30%, transparent);
   transform-box: fill-box;
   transform-origin: 50% 100%;
   animation: recap-clock-grow 0.9s var(--story-ease-out) both;
-  animation-delay: calc(0.45s + var(--g, 0) * 45ms);
+  animation-delay: calc(var(--story-stage) + 0.45s + var(--g, 0) * 50ms);
+}
+
+.recap-clock-bar[data-peak] {
+  fill: var(--story-accent);
+}
+
+.recap-clock-sticker {
+  position: absolute;
+  display: inline-flex;
+  gap: 0.4em;
+  padding: 0.5em 0.9em;
+  border-radius: 999px;
+  background: var(--story-accent);
+  color: var(--story-base-2);
+  font: 650 clamp(12px, 1.6vh, 20px) var(--story-font-text);
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate(var(--sx, -50%), calc(-100% - 12px));
+  animation: recap-clock-sticker 0.55s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 1.15s);
+}
+
+.recap-clock-sticker b {
+  font-weight: 850;
+}
+
+@media (orientation: portrait) {
+  .recap-clock-sticker[data-edge='start'] {
+    --sx: -14%;
+  }
+
+  .recap-clock-sticker[data-edge='end'] {
+    --sx: -86%;
+  }
+}
+
+.recap-clock-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
 }
 
 @keyframes recap-clock-wedge {
   from {
     opacity: 0;
-    transform: scale(0.55);
+    transform: scale(0.55) rotate(-20deg);
   }
 }
 
@@ -111,20 +155,39 @@
   }
 }
 
+@keyframes recap-clock-sticker {
+  from {
+    opacity: 0;
+    transform: translate(var(--sx, -50%), calc(-100% - 2px)) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--sx, -50%), calc(-100% - 12px));
+  }
+}
+
 @media (orientation: portrait) {
-  .recap-clock-card {
-    padding: 6px;
-  }
-
   .recap-clock-dial {
-    width: min(100%, 25vh);
+    width: min(70%, 34vh);
   }
 
-  .recap-clock-chart {
-    padding: 10px 12px 8px;
+  .recap-clock-dial text {
+    font-size: 16px;
   }
 
   .recap-clock-bars {
-    max-height: 19vh;
+    max-height: 22vh;
+  }
+
+  .recap-clock-bars text {
+    font-size: 22px;
+  }
+
+  .recap-clock-plot {
+    margin-top: clamp(34px, 6.4vw, 60px);
+  }
+
+  .recap-clock-chart {
+    gap: 8px;
   }
 }

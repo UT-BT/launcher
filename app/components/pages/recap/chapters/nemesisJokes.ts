@@ -18,10 +18,10 @@ export const NEMESIS_JOKES: JokeTable<Chapter<'nemesis'>> = [
     },
     {
         when: nemesis => nemesis.hours_rank !== undefined && nemesis.hours_rank > 0 && nemesis.hours_rank <= TOP_HOURS_RANK,
-        line: nemesis => `It's also your #${nemesis.hours_rank} map by hours. You keep going back.`,
+        line: nemesis => `It's also your #${nemesis.hours_rank} map by hours. You keep going back for more.`,
     },
     {
         when: nemesis => nemesis.unbeaten !== undefined,
-        line: nemesis => `${formatHours(nemesis.unbeaten?.hours ?? 0)} on ${bareMapName(nemesis.unbeaten?.map ?? '')} and it still hasn't let you cap. Round one to the map.`,
+        line: nemesis => `${formatHours(nemesis.unbeaten?.hours ?? 0)} on ${bareMapName(nemesis.unbeaten?.map ?? '')} and you still haven't capped? 1–0 to ${bareMapName(nemesis.unbeaten?.map ?? '')}.`,
     },
 ]

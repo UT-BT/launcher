@@ -5,8 +5,7 @@
   flex: none;
   padding: 3px;
   border-radius: 50%;
-  background: conic-gradient(from 210deg, var(--story-accent), var(--story-nebula-1), var(--story-nebula-2), var(--story-nebula-1), var(--story-accent));
-  box-shadow: 0 0 36px color-mix(in srgb, var(--story-nebula-1) 40%, transparent);
+  background: var(--story-ink);
 }
 
 .recap-ring img {
@@ -15,8 +14,9 @@
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
-  border: 3px solid var(--story-navy);
+  border: 3px solid var(--story-base-2);
   border-radius: 50%;
+  background: var(--story-base-2);
 }
 
 .recap-alias {
@@ -33,24 +33,37 @@
 }
 
 .recap-crew-body {
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(28px, 6vw, 110px);
 }
 
 .recap-crew-top {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: clamp(16px, 2.2vw, 32px);
+  gap: clamp(20px, 2.6vw, 48px);
   min-width: 0;
 }
 
+.recap-crew-top-print {
+  display: inline-grid;
+  border-radius: 50%;
+  box-shadow: clamp(8px, 1.2vh, 14px) clamp(8px, 1.2vh, 14px) 0 color-mix(in srgb, var(--story-base-2) 75%, #000);
+}
+
 .recap-crew-top-ring {
-  --recap-av: clamp(104px, 20vh, 200px);
+  padding: clamp(5px, 0.8vh, 9px);
+  --recap-av: clamp(120px, 24vh, 300px);
+}
+
+.recap-crew-top-ring img {
+  border-width: 0;
 }
 
 .recap-crew-who {
   display: grid;
   justify-items: start;
+  gap: clamp(6px, 1.2vh, 14px);
   min-width: 0;
 }
 
@@ -58,144 +71,147 @@
   display: block;
   max-width: 100%;
   min-width: 0;
-  margin: 6px 0 10px;
   font-family: var(--story-font-display);
-  font-size: clamp(36px, 7vh, 74px);
+  font-size: clamp(40px, 8.2vh, 120px);
   font-style: italic;
   font-weight: 900;
-  line-height: 1;
+  line-height: 0.95;
 }
 
 .recap-crew-together {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  --story-display-size: clamp(52px, 11vh, 110px);
-  --story-display-size-portrait: 54px;
-}
-
-.recap-crew-together-unit {
-  padding-bottom: 0.15em;
-  font-family: var(--story-font-display);
-  font-size: clamp(16px, 2.8vh, 26px);
-  font-style: italic;
-  font-weight: 800;
-  line-height: 1;
-  text-transform: uppercase;
-  color: var(--story-accent);
+  min-width: 0;
+  --story-display-size: clamp(56px, 12vh, 170px);
+  --story-display-size-portrait: clamp(52px, 6.6vh, 92px);
 }
 
 .recap-crew-sub {
-  max-width: 36ch;
-  margin: 10px 0 0;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--story-muted);
+  max-width: 34ch;
+  margin: 0;
+  font-size: clamp(14px, 1.9vh, 24px);
+  font-weight: 600;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--story-ink) 78%, transparent);
 }
 
 .recap-crew-others {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(8px, 1vw, 12px);
+  align-content: safe center;
   min-width: 0;
+}
+
+.recap-crew-others-head {
+  padding-bottom: clamp(6px, 1.2vh, 14px);
 }
 
 .recap-crew-mate {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: clamp(44px, 5vw, 80px) auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: clamp(10px, 1.5vh, 15px) clamp(12px, 1.2vw, 16px);
+  gap: clamp(12px, 1.4vw, 22px);
+  min-width: 0;
+  padding: clamp(8px, 1.5vh, 18px) 0;
+  border-top: 2px solid color-mix(in srgb, var(--story-ink) 16%, transparent);
+}
+
+.recap-crew-mate:last-child {
+  border-bottom: 2px solid color-mix(in srgb, var(--story-ink) 16%, transparent);
+}
+
+.recap-crew-mate-rank {
+  font-family: var(--story-font-display);
+  font-size: clamp(32px, 6vh, 76px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.85;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--story-ink);
 }
 
 .recap-crew-mate-ring {
   padding: 2px;
-  box-shadow: none;
-  --recap-av: clamp(36px, 5.6vh, 50px);
+  --recap-av: clamp(40px, 6.6vh, 84px);
 }
 
 .recap-crew-mate-ring img {
   border-width: 2px;
 }
 
-.recap-crew-mate-text {
-  display: block;
-  min-width: 0;
-}
-
 .recap-crew-mate-name {
-  font-size: clamp(13px, 1.9vh, 17px);
-  font-weight: 700;
+  font-size: clamp(16px, 2.5vh, 32px);
+  font-weight: 750;
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .recap-crew-mate-hours {
-  font-size: 12px;
+  font-size: clamp(20px, 3.2vh, 42px);
   line-height: 1;
-  color: var(--story-muted);
+  white-space: nowrap;
 }
 
-.recap-crew-mate-rank {
-  font-family: var(--story-font-display);
-  font-size: 20px;
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
-  color: rgb(var(--hairline-rgb) / 0.3);
+@media (orientation: landscape) and (max-height: 760px) {
+  .recap-crew-top-ring {
+    --recap-av: clamp(100px, 20vh, 160px);
+  }
+
+  .recap-crew-name {
+    font-size: clamp(34px, 7vh, 60px);
+  }
+
+  .recap-crew-mate {
+    padding: 6px 0;
+  }
 }
 
 @media (orientation: portrait) {
   .recap-crew-body {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: clamp(16px, 2.4vh, 32px);
   }
 
   .recap-crew-top {
-    gap: 14px;
+    gap: 16px;
+  }
+
+  .recap-crew-top-print {
+    box-shadow: 6px 6px 0 color-mix(in srgb, var(--story-base-2) 75%, #000);
   }
 
   .recap-crew-top-ring {
-    --recap-av: 84px;
+    padding: 4px;
+    --recap-av: clamp(84px, 12vh, 170px);
+  }
+
+  .recap-crew-who {
+    gap: 4px;
   }
 
   .recap-crew-name {
-    margin: 2px 0 4px;
-    font-size: 36px;
-  }
-
-  .recap-crew-together-unit {
-    font-size: 15px;
-  }
-
-  .recap-crew-others {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    font-size: clamp(34px, 5.2vh, 72px);
   }
 
   .recap-crew-mate {
-    gap: 10px;
-    padding: 7px 12px;
-  }
-
-  .recap-crew-mate-ring {
-    --recap-av: 30px;
-  }
-
-  .recap-crew-mate-text {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  .recap-crew-mate-name {
-    flex: 0 1 auto;
-  }
-
-  .recap-crew-mate-hours {
-    flex: none;
+    grid-template-columns: clamp(40px, 5.6vh, 72px) auto minmax(0, 1fr) auto;
+    gap: clamp(12px, 1.6vh, 20px);
+    padding: clamp(9px, 1.3vh, 16px) 0;
   }
 
   .recap-crew-mate-rank {
-    font-size: 16px;
+    font-size: clamp(32px, 4.4vh, 56px);
+    -webkit-text-stroke-width: 1.5px;
+  }
+
+  .recap-crew-mate-ring {
+    --recap-av: clamp(38px, 5.2vh, 64px);
+  }
+
+  .recap-crew-mate-name {
+    font-size: clamp(17px, 2.2vh, 28px);
+  }
+
+  .recap-crew-mate-hours {
+    font-size: clamp(21px, 2.8vh, 34px);
   }
 }

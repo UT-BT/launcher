@@ -9,7 +9,7 @@ const stubs = vi.hoisted(() => {
     const slide = (key: string) => ({
         key,
         palette: 'classic',
-        durationMs: 10_000,
+        durationMs: 20_000,
         label: key,
         lede: [{ text: key }],
         main: undefined as never,

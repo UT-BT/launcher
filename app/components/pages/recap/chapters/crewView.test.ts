@@ -41,8 +41,8 @@ describe('crewSlide', () => {
         const slide = slideOf(FULL)
         expect(slide.key).toBe('crew')
         expect(slide.palette).toBe('rose')
-        expect(slide.label).toBe('Your crew')
-        expect(slide.durationMs).toBe(10_000)
+        expect(slide.label).toBe('Your Crew')
+        expect(slide.durationMs).toBe(20_000)
         expect(slide.lede).toEqual([
             { text: 'You shared a server with ' },
             { text: '84 players', mark: 'accent' },
@@ -59,10 +59,10 @@ describe('crewSlide', () => {
         const { main } = slideOf(FULL)
         expect(main.top).toEqual({ id: '900000000000010002', alias: 'PebbleDash', hours: '131.4' })
         expect(main.mates).toEqual([
-            { id: '900000000000010003', alias: 'MossyGlider', hours: '97.2 h', rank: 2 },
-            { id: '900000000000010004', alias: 'QuartzHopper', hours: '74.6 h', rank: 3 },
-            { id: '900000000000010005', alias: 'TidalWisp', hours: '52.9 h', rank: 4 },
-            { id: '900000000000010006', alias: 'CinderMoth', hours: '40.1 h', rank: 5 },
+            { id: '900000000000010003', alias: 'MossyGlider', hours: '97.2h', rank: 2 },
+            { id: '900000000000010004', alias: 'QuartzHopper', hours: '74.6h', rank: 3 },
+            { id: '900000000000010005', alias: 'TidalWisp', hours: '52.9h', rank: 4 },
+            { id: '900000000000010006', alias: 'CinderMoth', hours: '40.1h', rank: 5 },
         ])
     })
 
@@ -86,43 +86,43 @@ describe('crewSlide', () => {
     })
 
     it('carries the together-beats sub-line, and none at zero', () => {
-        expect(slideOf(FULL).main.beats).toBe("That's more than 91% of players played all year, on their own.")
+        expect(slideOf(FULL).main.beats).toBe("That's more than 91% of players logged all year.")
         expect(slideOf(withCrew({ together_beats_pct: 0 })).main.beats).toBeNull()
     })
 
     it('floors the together-beats share, so the claim never overstates it', () => {
-        expect(slideOf(withCrew({ together_beats_pct: 91.8 })).main.beats).toBe("That's more than 91% of players played all year, on their own.")
+        expect(slideOf(withCrew({ together_beats_pct: 91.8 })).main.beats).toBe("That's more than 91% of players logged all year.")
         expect(slideOf(withCrew({ together_beats_pct: 0.6 })).main.beats).toBeNull()
     })
 
     it('lists the partner tiles before players met, in landscape', () => {
         expect(slideOf(FULL).tiles).toEqual([
-            { label: 'Team-run partner · 233 runs', value: 'PebbleDash' },
-            { label: 'Next in line · 71 runs', value: 'MossyGlider' },
-            { label: 'Players met', value: '84' },
+            { label: 'Team-Run Partner', value: 'PebbleDash · 233 runs' },
+            { label: 'Next in Line', value: 'MossyGlider · 71 runs' },
+            { label: 'Players Met', value: '84' },
         ])
     })
 
     it('shows one partner tile when only one partner exists', () => {
         const slide = slideOf(withCrew({ partners: [{ id: '900000000000010002', alias: 'PebbleDash', runs: 1 }] }))
         expect(slide.tiles).toEqual([
-            { label: 'Team-run partner · 1 run', value: 'PebbleDash' },
-            { label: 'Players met', value: '84' },
+            { label: 'Team-Run Partner', value: 'PebbleDash · 1 run' },
+            { label: 'Players Met', value: '84' },
         ])
     })
 
     it('shows only players met without partners', () => {
-        expect(slideOf(recapFixture('full-pct')).tiles).toEqual([{ label: 'Players met', value: '11' }])
+        expect(slideOf(recapFixture('full-pct')).tiles).toEqual([{ label: 'Players Met', value: '11' }])
     })
 
     it('leaves players met out on phone, as the lede already says it', () => {
-        expect(slideOf(FULL, 'portrait').tiles.map(t => t.label)).toEqual(['Team-run partner · 233 runs', 'Next in line · 71 runs'])
+        expect(slideOf(FULL, 'portrait').tiles.map(t => t.label)).toEqual(['Team-Run Partner', 'Next in Line'])
         expect(slideOf(recapFixture('full-pct'), 'portrait').tiles).toEqual([])
     })
 
     it('keeps the partner tiles through buildStory on phone', () => {
         const crew = buildStory(FULL, storyContext({ layout: 'portrait' })).find(slide => slide.key === 'crew')
-        expect(crew?.tiles.map(t => t.value)).toEqual(['PebbleDash', 'MossyGlider'])
+        expect(crew?.tiles.map(t => t.value)).toEqual(['PebbleDash · 233 runs', 'MossyGlider · 71 runs'])
     })
 
     it('takes its joke from the crew table', () => {
@@ -139,7 +139,7 @@ describe('CREW_JOKES', () => {
     })
 
     it('notices when the top crew member is also the team-run partner', () => {
-        expect(joke({})).toBe('PebbleDash again. Servers or team runs, you two come as a set.')
+        expect(joke({})).toBe('PebbleDash again. Servers or team runs, you two are inseparable.')
     })
 
     it('counts the full days with the top crew member', () => {

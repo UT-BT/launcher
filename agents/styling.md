@@ -976,15 +976,14 @@ an explicit `animate` flag, sets `reducedMotion="never"`, and marks its wrapper
 ## Story palettes (Recap)
 
 The Recap story ([recap.md](features/recap.md)) is the one surface that ignores the user's theme:
-it sits on a fixed navy in every theme, and each slide has its own palette. That is a deliberate
-exception to the theme-token rule, kept inside the story's lazy files.
+every slide is a full-bleed colour of its own. That is a deliberate exception to the theme-token
+rule, kept inside the story's lazy files.
 
 - **Twelve palettes** (`pages/recap/visual/palettes.ts`, `STORY_PALETTES`), each
-  `{accent, glow, nebula: [3]}`. Classic, aurum, emerald, rose, amethyst and black copy their theme's
-  `--accent-300`, `--accent-glow-rgb` and `--nebula-1..3` from `themes.css` (black, which has no
-  swirl, uses greys from its own accent scale); `palettes.test.ts` reads `themes.css` and fails on
-  drift. Night, gold, red, silver, teal and brand are story-only, in the same shape, with the glow
-  equal to the accent.
+  `{accent, glow, nebula: [3], base: [2], shapes: [2], ink}`: a background gradient, a tonal shape
+  colour and an accent shape colour, the text colour (`ink`, dark only on gold and silver) and one
+  highlight `accent`. `palettes.test.ts` holds the contrast floor: ink at least 4.5:1 on both
+  background ends and on the tonal shape, the accent at least 3:1 (large text) on both ends.
 - **Why outside the theme tokens.** A theme is one palette for the whole app; the story changes
   palette per slide and must look the same whoever watches it, in Light, Black or Seasonal. So the
   palettes are story properties, never `data-theme` values, and they never touch `<html>`.
@@ -992,18 +991,20 @@ exception to the theme-token rule, kept inside the story's lazy files.
   aurum (time, community new maps), night (clock, community day), emerald (maps, mapper, community
   map), gold (records, community fame), red (nemesis), rose (crew), brand (rival, both summaries,
   community numbers), silver (cup, community cup), teal (clan), amethyst (player type), black (note).
-- **Applying one.** `StoryBackdrop` writes `--story-accent`, `--story-glow` and
-  `--story-nebula-1..3` onto the closest `[data-recap-story]` in a layout effect. `story.css`
-  registers them with `@property` (`<color>`, starting on Classic) so they crossfade over 1.4 s;
-  the crossfade is a colour fade and survives reduced motion.
+- **Applying one.** `StoryBackdrop` writes `--story-accent`, `--story-glow`,
+  `--story-nebula-1..3`, `--story-base-1..2`, `--story-shape-1..2`, `--story-ink` and
+  `--hairline-rgb` onto the closest `[data-recap-story]` in a layout effect. `story.css` registers
+  the `--story-*` colours with `@property` (`<color>`, starting on Classic) so they crossfade over
+  1.4 s; the crossfade is a colour fade and survives reduced motion.
 - **The overlay pins every theme token** a theme changes (the neutrals, `--hairline-rgb`,
   `--accent-*`, the glow, the charts, the Light theme's remapped `--color-*` and their Tailwind
-  aliases) to its dark Classic value, so chapters can use the normal tokens and Tailwind colours on
-  the navy in every theme (`storyCss.test.ts` derives the expected values from the theme files).
+  aliases) to its dark Classic value, except the foreground tokens, which follow `--story-ink`, so
+  chapters can use the normal tokens and `PlayerInfo` reads on every palette in every theme
+  (`storyCss.test.ts` derives the expected values from the theme files).
   Class-based `dark:` variants still follow the app theme. Inside the story take the slide's colour
   from `--story-accent`, never `text-accent-*` (pinned to Classic blue).
 - **Story vocabulary** (`story.css`): `story-body` / `story-col` (two columns in landscape, one in
-  portrait), `story-card` (glass, no blur) and `story-edge`, `story-chip(s)`, `story-micro`,
+  portrait), `story-card` (a deeper tone of the slide, no border, no blur) and `story-edge`, `story-chip(s)`, `story-micro`,
   `story-num`, `data-tone="playtime|caps|records"`, `DisplayNumber`
   (`--story-display-size(-portrait)`), `rise(n)` entrances, and the layout classes `story-wide`
   (hidden in portrait), `story-portrait-only`, `story-roomy` (hidden in short landscape). Colours:

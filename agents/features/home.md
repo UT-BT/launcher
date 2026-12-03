@@ -164,10 +164,12 @@ Market and locking rules: [events.md](events.md).
 
 ### Recap banner
 
-`RecapBanner` is a one-line strip in the banner slot, after the closing-soon strip: a Gift icon,
-the title and line from `recapEntryCopy` ("Your UTBT Recap <year> is here" when the viewer has a
-recap that year, the community wording otherwise), an "Open" `NavLink` to `recap-year` for the
-featured year with `source: 'banner'`, and a 44 px dismiss ×. It is signed-in or signed-out alike.
+`RecapBanner` is a full-width brand card in the banner slot, after the closing-soon strip
+(`recapBanner.css`: the Recap brand gradient, a navy circle, a gold ring, grain, and the year in
+Barlow on the right). It shows the title and line from `recapEntryCopy` ("Your <year> UTBT Recap is
+here" when the viewer has a recap that year, the community wording otherwise), one solid call to
+action `NavLink` to the `recap` chooser with `source: 'banner'` (the same landing as the sidebar item),
+and a 44 px dismiss ×. It is signed-in or signed-out alike, and stacks below 640 px.
 
 - `Home.tsx` reads `useRecapStatus()` and mounts it lazily (inside `Suspense fallback={null}`)
   only while `status.featured` is set, so before release Home loads nothing for it. The banner

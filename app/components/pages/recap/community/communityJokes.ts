@@ -14,7 +14,7 @@ export const COMMUNITY_NUMBERS_JOKES: JokeTable<CommunityNumbersJokeData> = [
     },
     {
         when: ({ totals }) => totals.dodges !== null && totals.dodges >= 1000,
-        line: ({ totals }) => `${formatCount(totals.dodges ?? 0)} dodges. Somebody check on the keyboards.`,
+        line: ({ totals }) => `${formatCount(totals.dodges ?? 0)} dodges. Would somebody think of the keyboards?!`,
     },
 ]
 
@@ -25,12 +25,12 @@ export const COMMUNITY_MAP_JOKES: JokeTable<CommunityMapJokeData> = [
         when: ({ hardest_map }) => !!hardest_map && hardest_map.hours >= 10,
         line: ({ hardest_map }) => {
             const map = hardest_map!
-            return `${bareMapName(map.map)} took ${formatCount(map.hours)} hours and let ${formatCount(map.caps)} caps through. Working as intended.`
+            return `${bareMapName(map.map)} took ${formatCount(map.hours)} hours and only had ${formatCount(map.caps)} caps. Brutal.`
         },
     },
     {
         when: ({ most_beaten_wr }) => !!most_beaten_wr && most_beaten_wr.breaks >= 3,
-        line: ({ most_beaten_wr }) => `${bareMapName(most_beaten_wr!.map)}'s record changed hands ${formatCount(most_beaten_wr!.breaks)} times. Nobody kept it long.`,
+        line: ({ most_beaten_wr }) => `${bareMapName(most_beaten_wr!.map)}'s record changed hands ${formatCount(most_beaten_wr!.breaks)} times. Slippery bugger.`,
     },
 ]
 
@@ -53,7 +53,7 @@ export const COMMUNITY_NEW_MAPS_JOKES: JokeTable<CommunityNewMapsJokeData> = [
         when: ({ count, window }) => count >= 2 && daysPerMap(count, window) <= 31,
         line: ({ count, window }) => {
             const days = daysPerMap(count, window)
-            return days === 1 ? 'That is a new map every day.' : `That is a new map every ${formatCount(days)} days.`
+            return days === 1 ? "That's a new map every day." : `That's a new map every ${formatCount(days)} days.`
         },
     },
 ]
@@ -76,7 +76,7 @@ export type CommunityCupJokeData = { medallists: number }
 export const COMMUNITY_CUP_JOKES: JokeTable<CommunityCupJokeData> = [
     {
         when: ({ medallists }) => medallists >= 2,
-        line: ({ medallists }) => `${formatCount(medallists)} players went home with a medal.`,
+        line: ({ medallists }) => `${formatCount(medallists)} players went home with a title and medal.`,
     },
 ]
 
@@ -85,6 +85,6 @@ export type CommunityFameJokeData = { topMaps: number | null }
 export const COMMUNITY_FAME_JOKES: JokeTable<CommunityFameJokeData> = [
     {
         when: ({ topMaps }) => topMaps !== null && topMaps >= 100,
-        line: ({ topMaps }) => `${formatCount(topMaps ?? 0)} different maps capped by one player. Some people collect stamps.`,
+        line: ({ topMaps }) => `${formatCount(topMaps ?? 0)} different maps capped by one player. Some people collect stamps, others collect maps.`,
     },
 ]

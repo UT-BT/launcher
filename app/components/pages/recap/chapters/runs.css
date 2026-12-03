@@ -7,32 +7,31 @@
 .story-runs-split-bar {
   display: flex;
   gap: 2px;
-  height: 10px;
+  height: 22px;
   overflow: hidden;
-  border-radius: 5px;
-  background: var(--story-glass-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--story-ink) 14%, transparent);
 }
 
 .story-runs-split-bar i {
   display: block;
   flex: var(--share) 0 0;
-  background: var(--story-caps);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--story-caps) 50%, transparent);
+  background: var(--story-ink);
   transform-origin: 0 50%;
-  animation: story-runs-grow-x 1s var(--story-ease-out) 0.6s both;
+  animation: story-runs-grow-x 1.1s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 0.5s);
 }
 
 .story-runs-split-bar i + i {
-  background: color-mix(in srgb, var(--story-caps) 45%, transparent);
-  box-shadow: none;
+  background: var(--story-shape-1);
 }
 
 .story-runs-split-legend {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: clamp(12px, 1.6vh, 15px);
+  font-weight: 700;
   line-height: 1;
   color: var(--story-muted);
 }
@@ -44,8 +43,8 @@
 
 .story-runs-chart {
   display: grid;
-  gap: 10px;
-  padding: clamp(12px, 1.8vh, 20px) clamp(14px, 1.5vw, 22px) clamp(10px, 1.3vh, 14px);
+  gap: 12px;
+  min-width: 0;
 }
 
 .story-runs-chart header {
@@ -60,37 +59,39 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: 30vh;
+  max-height: 38vh;
   overflow: visible;
 }
 
 .story-runs-chart text {
-  fill: var(--story-faint);
-  font-family: var(--story-font-num);
-  font-size: 11px;
-  font-weight: 600;
+  fill: color-mix(in srgb, var(--story-ink) 55%, transparent);
+  font-family: var(--story-font-display);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 800;
 }
 
 .story-runs-chart .story-runs-peak-value {
-  fill: var(--story-fg);
-  font-weight: 700;
+  fill: var(--story-ink);
+  font-size: 22px;
+  font-weight: 900;
 }
 
 .story-runs-axis {
-  stroke: rgb(var(--hairline-rgb) / 0.06);
-  stroke-width: 1;
+  stroke: color-mix(in srgb, var(--story-ink) 30%, transparent);
+  stroke-width: 2;
 }
 
 .story-runs-bar {
-  fill: color-mix(in srgb, var(--story-caps) 38%, transparent);
+  fill: color-mix(in srgb, var(--story-ink) 34%, transparent);
   transform-box: fill-box;
   transform-origin: 50% 100%;
   animation: story-runs-grow-y 0.9s var(--story-ease-out) both;
-  animation-delay: calc(0.45s + var(--bar, 0) * 45ms);
+  animation-delay: calc(var(--story-stage) + 0.35s + var(--bar, 0) * 55ms);
 }
 
 .story-runs-bar[data-peak] {
-  fill: var(--story-caps);
+  fill: var(--story-ink);
 }
 
 @keyframes story-runs-grow-x {
@@ -106,10 +107,6 @@
 }
 
 @media (orientation: portrait) {
-  .story-runs-chart {
-    padding: 10px 12px 8px;
-  }
-
   .story-runs-chart svg {
     max-height: 19vh;
   }

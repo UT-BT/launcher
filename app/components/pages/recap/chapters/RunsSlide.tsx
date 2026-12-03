@@ -29,7 +29,7 @@ function MonthBars({ months }: { months: RunsMonth[] }) {
                             y={y}
                             width={barWidth}
                             height={height}
-                            rx={4}
+                            rx={10}
                             style={{ '--bar': index } as CSSProperties}
                         />
                         {month.peak && (
@@ -66,10 +66,10 @@ export function RunsSlide({ slide }: SlideProps<RunsMain>) {
                     </div>
                 </div>
             </div>
-            <div className="story-card story-edge story-runs-chart" {...rise(RISE_ORDER.main + 1)}>
+            <div className="story-runs-chart" {...rise(RISE_ORDER.main + 1)}>
                 <header>
-                    <span className="story-micro">Caps by month</span>
-                    <span className="story-chip">{main.peak.month} <b className="story-num">{main.peak.caps}</b></span>
+                    <span className="story-micro">Caps by Month</span>
+                    <span className="story-chip">{main.peak.month} · <b className="story-num">{main.peak.caps}</b> caps</span>
                 </header>
                 <MonthBars months={main.months} />
             </div>

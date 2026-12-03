@@ -28,11 +28,11 @@ describe('openingSlide', () => {
 
     it('opens on the first cap, in the recap owner\'s zone', () => {
         const slide = slideOf(recapFixture('full'))
-        expect(slide).toMatchObject({ key: 'opening', palette: 'classic', durationMs: 10_000, label: 'Where it started' })
+        expect(slide).toMatchObject({ key: 'opening', palette: 'classic', durationMs: 20_000, label: 'Where It Started' })
         expect(slide.lede).toEqual([
             { text: 'Your year began on ' },
             { text: 'Friday, January 2', mark: 'accent' },
-            { text: ' at 20:41.' },
+            { text: ', at 20:41.' },
         ])
         expect(slide.main.firstCap).toEqual({ map: 'CTF-BT-TestLantern', time: '01:23.412', more: '1,733' })
     })
@@ -41,7 +41,7 @@ describe('openingSlide', () => {
         const recap = withOpening(recapFixture('full'), { first_cap: { map: 'CTF-BT-TestLantern', at: '2026-03-04T02:30:00+00:00', time: 12.5 } })
         const chicago = { ...recap, time_zone: { name: 'America/Chicago', source: 'server' as const } }
         expect(slideOf(chicago).lede[1].text).toBe('Tuesday, March 3')
-        expect(slideOf(chicago).lede[2].text).toBe(' at 20:30.')
+        expect(slideOf(chicago).lede[2].text).toBe(', at 20:30.')
         expect(slideOf(chicago).main.calendar.days.find(day => day.first)?.date).toBe('2026-03-03')
     })
 
@@ -91,41 +91,41 @@ describe('openingSlide', () => {
         expect(slide.main.calendar.days.find(day => day.date === '2023-02-19')).toMatchObject({ level: 4, busiest: true })
         expect(slide.main.calendar.days.filter(day => day.busiest)).toHaveLength(1)
         expect(slide.tiles).toEqual([
-            { label: 'Days played', value: '88 of 365' },
-            { label: 'Busiest day', value: '18 caps · Feb 19', tone: 'caps' },
-            { label: 'Cap streak', value: '6 days', tone: 'caps' },
+            { label: 'Days Played', value: '88 of 365' },
+            { label: 'Busiest Day', value: '18 caps · Feb 19', tone: 'caps' },
+            { label: 'Cap Streak', value: '6 days', tone: 'caps' },
         ])
     })
 
     it('chooses days played, the busiest day, the cap streak and a typical day, in that order', () => {
         expect(slideOf(recapFixture('full')).tiles).toEqual([
-            { label: 'Days played', value: '141 of 348' },
-            { label: 'Busiest day', value: '9.4 h · Aug 15', tone: 'playtime' },
-            { label: 'Cap streak', value: '16 days', tone: 'caps' },
-            { label: 'A typical day', value: '1.7 h', tone: 'playtime' },
+            { label: 'Days Played', value: '141 of 348' },
+            { label: 'Busiest Day', value: '9.4h · Aug 15', tone: 'playtime' },
+            { label: 'Cap Streak', value: '16 days', tone: 'caps' },
+            { label: 'An Average Day', value: '1.7h', tone: 'playtime' },
         ])
     })
 
     it('skips the tiles it has no value for', () => {
         const recap = withOpening(recapFixture('no-archetype'), {})
         expect(slideOf(recap).tiles).toEqual([
-            { label: 'Days played', value: '3 of 365' },
-            { label: 'Busiest day', value: '4.3 h · Dec 4', tone: 'playtime' },
+            { label: 'Days Played', value: '3 of 365' },
+            { label: 'Busiest Day', value: '4.3h · Dec 4', tone: 'playtime' },
         ])
         const runs = recapFixture('full').chapters.runs as Chapter<'runs'>
         const oneDayStreak = withOpening(recapFixture('full'), {}, { ...runs, streak: { days: 1, from: '2026-03-01', to: '2026-03-01' } })
-        expect(slideOf(oneDayStreak).tiles.map(tile => tile.label)).toEqual(['Days played', 'Busiest day', 'A typical day'])
+        expect(slideOf(oneDayStreak).tiles.map(tile => tile.label)).toEqual(['Days Played', 'Busiest Day', 'An Average Day'])
     })
 
     it('keeps the first two tiles on a phone', () => {
         const opening = buildStory(recapFixture('full'), storyContext({ layout: 'portrait' })).find(slide => slide.key === 'opening')
-        expect(opening?.tiles.map(tile => tile.label)).toEqual(['Days played', 'Busiest day'])
+        expect(opening?.tiles.map(tile => tile.label)).toEqual(['Days Played', 'Busiest Day'])
     })
 
     describe('jokes', () => {
         it('starts from the holiday line for a month off between played months', () => {
-            expect(slideOf(recapFixture('full-pct')).joke).toBe('April: zero hours. We hope it was a good holiday.')
-            expect(slideOf(recapFixture('caps-only-2023')).joke).toBe('May: zero caps. We hope it was a good holiday.')
+            expect(slideOf(recapFixture('full-pct')).joke).toBe('April: zero hours. Hope you enjoyed your holiday :)')
+            expect(slideOf(recapFixture('caps-only-2023')).joke).toBe('May: zero caps. Hope you enjoyed your holiday :)')
         })
 
         it('never calls the months before the first or after the last played month a holiday', () => {
@@ -137,17 +137,17 @@ describe('openingSlide', () => {
         it('calls a player who showed up most days a habit', () => {
             const calendar = Object.fromEntries(Array.from({ length: 200 }, (_, day) => [new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10), 1]))
             const recap = withOpening(recapFixture('full'), { calendar, days_played: 200, busiest_day: { date: '2026-02-01', hours: 3 } })
-            expect(slideOf(recap).joke).toBe("You showed up on 200 of 348 days. That's not a hobby, that's a habit.")
+            expect(slideOf(recap).joke).toBe("You showed up on 200 of 348 days. This is becoming an addiction :)")
         })
 
         it('notices a very long day', () => {
-            expect(slideOf(recapFixture('full')).joke).toBe('9.4 hours on Aug 15 alone. We hope you stretched.')
+            expect(slideOf(recapFixture('full')).joke).toBe('9.4 hours on Aug 15 alone! We hope you hydrated & stretched.')
         })
 
         it('notices a big caps day in a caps-only year', () => {
             const calendar = { '2023-03-01': 25, '2023-03-02': 3 }
             const recap = withOpening(recapFixture('caps-only-2023'), { calendar, days_played: 2 })
-            expect(slideOf(recap).joke).toBe('25 caps on Mar 1 alone. Your keyboard deserves a rest.')
+            expect(slideOf(recap).joke).toBe('25 caps on Mar 1 alone. Your keyboard deserves a rest, and so do you :)')
         })
 
         it('has a line for a short year', () => {

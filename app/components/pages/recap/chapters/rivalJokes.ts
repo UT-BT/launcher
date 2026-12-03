@@ -11,15 +11,15 @@ function score(high: number, low: number): string {
 export const RIVAL_JOKES: JokeTable<RivalJokeData> = [
     {
         when: rival => rival.lost > rival.took,
-        line: rival => `They lead ${score(rival.lost, rival.took)}. There's always ${rival.year + 1}.`,
+        line: rival => `They lead ${score(rival.lost, rival.took)}. I guess there's always ${rival.year + 1}.`,
     },
     {
         when: rival => rival.took > 0 && rival.lost === 0,
-        line: rival => `${score(rival.took, 0)}, and not one came back. Enjoy it while it lasts.`,
+        line: rival => `${score(rival.took, 0)}, and not one taken back. Pure domination.`,
     },
     {
         when: rival => rival.took > rival.lost,
-        line: rival => `You lead ${score(rival.took, rival.lost)}. They'll be back.`,
+        line: rival => `You lead ${score(rival.took, rival.lost)}. Better step it up in ${rival.year + 1}, they'll be back for sure.`,
     },
     {
         when: rival => rival.took === rival.lost,

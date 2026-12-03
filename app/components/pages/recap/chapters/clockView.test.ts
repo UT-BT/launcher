@@ -32,7 +32,7 @@ describe('clockSlide', () => {
 
     it('leads with the peak hour on the night palette', () => {
         const slide = slideOf(recapFixture('full'))
-        expect(slide).toMatchObject({ key: 'clock', palette: 'night', durationMs: 10_000, label: 'When you play' })
+        expect(slide).toMatchObject({ key: 'clock', palette: 'night', durationMs: 20_000, label: 'When You Play' })
         expect(slide.lede).toEqual([{ text: 'You come alive at ' }, { text: '20:00', mark: 'accent' }, { text: '.' }])
     })
 
@@ -43,25 +43,25 @@ describe('clockSlide', () => {
         expect(main.peakLabel).toBe('20:00')
         expect(main.weekday).toHaveLength(7)
         expect(main.weekdayLabels).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
-        expect(main.bestWeekday).toEqual({ day: 6, name: 'Sunday', hours: '43 h' })
+        expect(main.bestWeekday).toEqual({ day: 6, name: 'Sunday', hours: '43h' })
     })
 
     it('labels the zone it uses, the recap owner\'s for every viewer', () => {
-        expect(slideOf(recapFixture('full')).main.zone).toBe('Times in Berlin time')
-        expect(slideOf(recapFixture('full'), storyContext({ viewer: 'anonymous', hasOwnRecap: false })).main.zone).toBe('Times in Berlin time')
-        expect(slideOf(withClock({ ...recapFixture('full'), time_zone: { name: 'UTC', source: 'server' } }, {})).main.zone).toBe('Times in UTC')
-        expect(slideOf(recapFixture('full-pct')).main.zone).toBe('Times in Chicago time')
+        expect(slideOf(recapFixture('full')).main.zone).toBe('All times in Berlin time')
+        expect(slideOf(recapFixture('full'), storyContext({ viewer: 'anonymous', hasOwnRecap: false })).main.zone).toBe('All times in Berlin time')
+        expect(slideOf(withClock({ ...recapFixture('full'), time_zone: { name: 'UTC', source: 'server' } }, {})).main.zone).toBe('All times in UTC')
+        expect(slideOf(recapFixture('full-pct')).main.zone).toBe('All times in Chicago time')
     })
 
     it('chooses the peak hour, the night share, the best day and the weekend share, in that order', () => {
         expect(slideOf(recapFixture('full')).tiles).toEqual([
-            { label: 'Peak hour', value: '20:00' },
-            { label: 'After midnight', value: '5%' },
-            { label: 'Best day', value: 'Sunday' },
+            { label: 'Peak Hour', value: '20:00' },
+            { label: 'After Midnight', value: '5%' },
+            { label: 'Best Day', value: 'Sunday' },
             { label: 'Weekends', value: '35%' },
         ])
         const phone = buildStory(recapFixture('full'), storyContext({ layout: 'portrait' })).find(slide => slide.key === 'clock')
-        expect(phone?.tiles.map(tile => tile.label)).toEqual(['Peak hour', 'After midnight'])
+        expect(phone?.tiles.map(tile => tile.label)).toEqual(['Peak Hour', 'After Midnight'])
     })
 
     it('breaks a weekday tie towards the earlier day', () => {
@@ -70,10 +70,10 @@ describe('clockSlide', () => {
 
     describe('jokes', () => {
         it('starts from the weekday lines', () => {
-            expect(slideOf(plainTuesday({ weekday: [9, 1, 1, 1, 1, 1, 1] })).joke).toBe('Your biggest day is Monday. Bold choice.')
+            expect(slideOf(plainTuesday({ weekday: [9, 1, 1, 1, 1, 1, 1] })).joke).toBe('Your biggest day is Monday. A nice way to start your week.')
             expect(slideOf(plainTuesday({ weekday: [1, 1, 1, 1, 9, 1, 1] })).joke).toBe('Fridays are for BunnyTrack. Respect.')
             expect(slideOf(recapFixture('full-pct')).joke).toBe('Saturday is your day. Of course it is.')
-            expect(slideOf(recapFixture('full')).joke).toBe('Sunday is your day. Rest is for other people.')
+            expect(slideOf(recapFixture('full')).joke).toBe('Sunday is your day. Rest is for the weak.')
         })
 
         it('has a line for a weekends-only short year', () => {
@@ -81,11 +81,11 @@ describe('clockSlide', () => {
         })
 
         it('notices a night owl', () => {
-            expect(slideOf(plainTuesday({ night_share: 0.42 })).joke).toBe('42% of your hours after midnight. Sleep is optional.')
+            expect(slideOf(plainTuesday({ night_share: 0.42 })).joke).toBe('42% of your hours came after midnight. Sleep is optional for you.')
         })
 
         it('notices an early riser', () => {
-            expect(slideOf(plainTuesday({ peak_hour: 8 })).joke).toBe('Peak hour 08:00. Bunnies before breakfast.')
+            expect(slideOf(plainTuesday({ peak_hour: 8 })).joke).toBe('Peak hour 08:00. Records before breakfast, nice.')
         })
 
         it('has a line for a short visit', () => {

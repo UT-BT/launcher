@@ -10,7 +10,7 @@ export function CrewSlide({ slide }: SlideProps<CrewMain>) {
     return (
         <div className="story-body recap-crew-body" data-crew="">
             <div className="recap-crew-top" data-crew-top={top.id}>
-                <span {...rise(2)}>
+                <span className="recap-crew-top-print" {...rise(2)}>
                     <RingedAvatar person={top} maxPx={200} className="recap-crew-top-ring" />
                 </span>
                 <div className="recap-crew-who">
@@ -19,22 +19,20 @@ export function CrewSlide({ slide }: SlideProps<CrewMain>) {
                         <StoryAlias person={top} />
                     </span>
                     <span className="recap-crew-together" {...rise(3)}>
-                        <DisplayNumber value={top.hours} />
-                        <span className="recap-crew-together-unit">hours<br />together</span>
+                        <DisplayNumber value={top.hours} unit="hours together" />
                     </span>
                     {beats && <p className="recap-crew-sub story-wide" data-crew-sub="" {...rise(4)}>{beats}</p>}
                 </div>
             </div>
             {mates.length > 0 && (
                 <div className="recap-crew-others">
+                    <span className="story-micro recap-crew-others-head" {...rise(4)}>Next in Your Crew</span>
                     {mates.map((mate, position) => (
-                        <div key={mate.id} className="story-card recap-crew-mate" data-crew-mate={mate.id} {...rise(4 + position)}>
-                            <RingedAvatar person={mate} maxPx={50} className="recap-crew-mate-ring" />
-                            <span className="recap-crew-mate-text">
-                                <StoryAlias person={mate} className="recap-crew-mate-name" />
-                                <span className="recap-crew-mate-hours story-num">{mate.hours}</span>
-                            </span>
+                        <div key={mate.id} className="recap-crew-mate" data-crew-mate={mate.id} {...rise(5 + position)}>
                             <span className="recap-crew-mate-rank">#{mate.rank}</span>
+                            <RingedAvatar person={mate} maxPx={64} className="recap-crew-mate-ring" />
+                            <StoryAlias person={mate} className="recap-crew-mate-name" />
+                            <span className="recap-crew-mate-hours story-num">{mate.hours}</span>
                         </div>
                     ))}
                 </div>

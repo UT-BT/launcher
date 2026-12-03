@@ -24,9 +24,13 @@ describe('resolveStoryTarget', () => {
         expect(resolveStoryTarget({ view: 'recap-year' }, live, true, ME)).toEqual({ kind: 'home' })
     })
 
-    it('opens the newest live year for the bare path: your own when you have one', () => {
-        expect(resolveStoryTarget({ view: 'recap' }, live, true, ME)).toEqual({ kind: 'player', year: 2026, playerId: ME })
-        expect(resolveStoryTarget({ view: 'recap' }, anonymous, true, null)).toEqual({ kind: 'community', year: 2026 })
+    it('offers the choice between your own and the community story for the bare path, signed in or not', () => {
+        expect(resolveStoryTarget({ view: 'recap' }, live, true, ME)).toEqual({ kind: 'choose', year: 2026 })
+        expect(resolveStoryTarget({ view: 'recap' }, anonymous, true, null)).toEqual({ kind: 'choose', year: 2026 })
+    })
+
+    it('opens the community story when asked for it, even with a recap of your own', () => {
+        expect(resolveStoryTarget({ view: 'recap-year', year: 2023, community: true }, live, true, ME)).toEqual({ kind: 'community', year: 2023 })
     })
 
     it('opens your own recap for a year you have, and the community story otherwise', () => {

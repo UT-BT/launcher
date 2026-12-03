@@ -68,15 +68,15 @@ describe('summarySlide call to action', () => {
     })
 
     it('sends a signed-in viewer with a recap that year to their own', () => {
-        expect(main(recap, { viewer: 'other', hasOwnRecap: true }).cta).toEqual({ kind: 'own', label: 'See your own Recap' })
+        expect(main(recap, { viewer: 'other', hasOwnRecap: true }).cta).toEqual({ kind: 'own', label: 'See Your Own Recap' })
     })
 
     it('sends a signed-in viewer without a recap that year to the community story', () => {
-        expect(main(recap, { viewer: 'other', hasOwnRecap: false }).cta).toEqual({ kind: 'community', label: 'See the community Recap' })
+        expect(main(recap, { viewer: 'other', hasOwnRecap: false }).cta).toEqual({ kind: 'community', label: 'See the Community Recap' })
     })
 
     it('asks an anonymous visitor to log in', () => {
-        expect(main(recap, { viewer: 'anonymous', hasOwnRecap: false }).cta).toEqual({ kind: 'login', label: 'Log in to see yours' })
+        expect(main(recap, { viewer: 'anonymous', hasOwnRecap: false }).cta).toEqual({ kind: 'login', label: 'Log In to See Yours' })
     })
 })
 

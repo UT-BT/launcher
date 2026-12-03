@@ -11,6 +11,7 @@ import { usePrefersReducedMotion } from '@/app/hooks/usePrefersReducedMotion'
 import { IS_WEB } from '@/app/platform'
 import type { SlideKey, UserProfile, ViewSource } from '@/app/utils/api'
 import { usePreloadedSummaryCard } from './chapters/summaryCard'
+import { RecapChooser } from './RecapChooser'
 import { StoryPlayer } from './player/StoryPlayer'
 import { browserTimeZone, loadStory, zoneToSave, type LoadedStory } from './storyLoad'
 import { newestLiveYear, resolveStoryTarget, type StoryTarget } from './storyRoute'
@@ -24,10 +25,11 @@ export interface RecapPageProps {
     year?: number
     playerId?: string | number
     source?: ViewSource
+    community?: boolean
     userProfile?: UserProfile
 }
 
-const STORY_TEXT = 'hsl(210 40% 96%)'
+const STORY_TEXT = 'var(--story-ink)'
 
 function localIsoDate(now: Date): string {
     const pad = (value: number) => String(value).padStart(2, '0')
@@ -37,10 +39,11 @@ function localIsoDate(now: Date): string {
 function targetKey(target: StoryTarget): string {
     if (target.kind === 'player') return `player:${target.year}:${target.playerId}`
     if (target.kind === 'community') return `community:${target.year}`
+    if (target.kind === 'choose') return `choose:${target.year}`
     return target.kind
 }
 
-export function RecapPage({ view, year, playerId, source, userProfile }: RecapPageProps) {
+export function RecapPage({ view, year, playerId, source, community, userProfile }: RecapPageProps) {
     const { navigate, back, canBack } = useNavigation()
     const { status, settled } = useRecapStatus()
     const userId = userProfile?.id ?? null
@@ -49,7 +52,7 @@ export function RecapPage({ view, year, playerId, source, userProfile }: RecapPa
     const panelRef = useRef<HTMLDivElement>(null)
     useModalBehaviour(panelRef, true)
 
-    const target = resolveStoryTarget({ view, year, playerId: playerId === undefined ? undefined : String(playerId) }, status, settled, userId)
+    const target = resolveStoryTarget({ view, year, playerId: playerId === undefined ? undefined : String(playerId), community }, status, settled, userId)
     const key = targetKey(target)
     const targetRef = useRef(target)
     targetRef.current = target
@@ -117,15 +120,28 @@ export function RecapPage({ view, year, playerId, source, userProfile }: RecapPa
         if (playerRecap) tracker.progress(slide.key as SlideKey)
     }, [playerRecap, tracker])
 
-    const title = storyYear === null ? 'UTBT Recap' : `UTBT Recap ${storyYear}`
-    useDocumentTitle(playerRecap ? `${playerRecap.player.alias}'s ${title}` : story ? title : null, SITE_NAME)
+    const choosing = target.kind === 'choose' ? target.year : null
+    const titleYear = choosing ?? storyYear
+    const title = titleYear === null ? 'UTBT Recap' : `UTBT Recap ${titleYear}`
+    useDocumentTitle(playerRecap ? `${playerRecap.player.alias}'s ${title}` : story || choosing !== null ? title : null, SITE_NAME)
 
     const notice = story?.kind === 'community' ? story.notice : null
 
     return createPortal(
         <div data-modal-backdrop data-recap-story className="fixed inset-0 z-50 flex flex-col overflow-hidden" style={{ color: STORY_TEXT }}>
             <div ref={panelRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col outline-none">
-                {slides.length > 0 ? (
+                {choosing !== null ? (
+                    <>
+                        <StoryBackdrop palette="brand" />
+                        <RecapChooser
+                            year={choosing}
+                            status={status}
+                            userProfile={userProfile}
+                            onOwn={() => (userId ? navigate('recap-player', { year: choosing, playerId: userId, source: source ?? 'self' }) : navigate('recap-year', { year: choosing, source: source ?? 'self' }))}
+                            onCommunity={() => navigate('recap-year', { year: choosing, community: true, source: 'link' })}
+                        />
+                    </>
+                ) : slides.length > 0 ? (
                     <StoryTrackerContext.Provider value={tracker}>
                         <StoryPlayer key={key} slides={slides} ctx={ctx} onClose={close} onSlide={onSlide} onFinish={tracker.finish} />
                     </StoryTrackerContext.Provider>
@@ -133,7 +149,7 @@ export function RecapPage({ view, year, playerId, source, userProfile }: RecapPa
                     <>
                         <StoryBackdrop palette="classic" />
                         <p role="status" className="relative flex flex-1 items-center justify-center px-6 text-center text-sm opacity-70">
-                            {failed === key ? 'This Recap could not load. Try again later.' : 'Loading…'}
+                            {failed === key ? "This Recap couldn't load. Try again later." : 'Loading…'}
                         </p>
                     </>
                 )}

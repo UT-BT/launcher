@@ -6,7 +6,7 @@ import { bareMapName, counted, formatGap } from './recordsMapName'
 export const RECORDS_JOKES: JokeTable<Chapter<'records'>> = [
     {
         when: records => records.closest_miss !== undefined,
-        line: ({ closest_miss: miss }) => `${formatGap(miss?.gap ?? 0, 'seconds')} behind ${miss?.holder.alias} on ${bareMapName(miss?.map ?? '')}. Ouch.`,
+        line: ({ closest_miss: miss }) => `${formatGap(miss?.gap ?? 0, 'seconds')} behind ${miss?.holder.alias} on ${bareMapName(miss?.map ?? '')}. That's gotta hurt.`,
     },
     {
         when: records => records.longest_reign?.ongoing === true && records.longest_reign.days >= 1,
@@ -18,7 +18,7 @@ export const RECORDS_JOKES: JokeTable<Chapter<'records'>> = [
     },
     {
         when: records => records.partner !== undefined && records.partner.n > 1,
-        line: ({ partner }) => `${formatCount(partner?.n ?? 0)} team WRs with ${partner?.alias}. Some duos just work.`,
+        line: ({ partner }) => `${formatCount(partner?.n ?? 0)} team WRs with ${partner?.alias}. Some duos are just better.`,
     },
     {
         when: records => records.standing_held > 1,

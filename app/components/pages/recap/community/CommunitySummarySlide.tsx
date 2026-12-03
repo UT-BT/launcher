@@ -15,13 +15,13 @@ const NOTICE_MS = 4000
 
 function SummaryCard({ main }: { main: CommunitySummaryMain }) {
     return (
-        <div className="story-card story-edge community-summary-card" data-community-card="">
+        <div className="community-summary-card" data-community-card="">
             <span className="community-summary-brand">
                 <img src={logo} alt="" draggable={false} />
                 <span className="story-micro">UTBT Recap</span>
             </span>
             <span className="community-summary-year">{main.year}</span>
-            <span className="story-micro">The year on UTBT</span>
+            <span className="story-micro">The Year on UTBT</span>
             <dl className="community-summary-totals">
                 {main.totals.map(total => (
                     <div key={total.key} className="community-summary-total">
@@ -50,7 +50,7 @@ function CopyLink({ link }: { link: string }) {
         <>
             <button type="button" className="recap-summary-button" data-variant="solid" onClick={() => void copy('link', link)}>
                 {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
-                {copied ? 'Link copied' : 'Copy link'}
+                {copied ? 'Link Copied' : 'Copy Link'}
             </button>
             {failed && <p role="alert" className="recap-summary-notice">Couldn't copy the link. Try again.</p>}
         </>
@@ -62,7 +62,7 @@ function YearSwitcher({ main }: { main: CommunitySummaryMain }) {
     if (main.years.length === 0) return null
     return (
         <nav aria-label="Other years" className="recap-summary-group">
-            <span className="story-micro">Other years</span>
+            <span className="story-micro">Other Years</span>
             <div className="recap-summary-years">
                 {main.years.map(({ year, current }) => current
                     ? (

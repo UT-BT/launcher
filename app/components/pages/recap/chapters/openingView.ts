@@ -129,15 +129,15 @@ function buildCalendar(recap: PlayerRecap, opening: Chapter<'opening'>, busiest:
 function tiles(recap: PlayerRecap, opening: Chapter<'opening'>, daysInWindow: number, busiest: OpeningJokeData['busiest']): FactTile[] {
     const streak = recap.chapters.runs?.streak
     const candidates: (FactTile | null)[] = [
-        { label: 'Days played', value: `${formatCount(opening.days_played)} of ${formatCount(daysInWindow)}` },
+        { label: 'Days Played', value: `${formatCount(opening.days_played)} of ${formatCount(daysInWindow)}` },
         busiest && {
-            label: 'Busiest day',
+            label: 'Busiest Day',
             value: `${opening.unit === 'caps' ? `${formatCount(busiest.value)} caps` : formatHours(busiest.value)} · ${formatRecapDate(busiest.date)}`,
             tone: opening.unit === 'caps' ? 'caps' : 'playtime',
         },
-        streak && streak.days > 1 ? { label: 'Cap streak', value: `${formatCount(streak.days)} days`, tone: 'caps' } : null,
+        streak && streak.days > 1 ? { label: 'Cap Streak', value: `${formatCount(streak.days)} days`, tone: 'caps' } : null,
         opening.unit === 'hours' && opening.typical_day_hours !== undefined
-            ? { label: 'A typical day', value: formatHours(opening.typical_day_hours), tone: 'playtime' }
+            ? { label: 'An Average Day', value: formatHours(opening.typical_day_hours), tone: 'playtime' }
             : null,
     ]
     return candidates.filter((tile): tile is FactTile => tile !== null)
@@ -172,11 +172,11 @@ export function openingSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide
         key: 'opening',
         palette: SLIDE_PALETTES.opening,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'Where it started',
+        label: 'Where It Started',
         lede: [
             { text: 'Your year began on ' },
             { text: zonedLongDate(opening.first_cap.at, zone), mark: 'accent' },
-            { text: ` at ${formatRecapClock(opening.first_cap.at, zone)}.` },
+            { text: `, at ${formatRecapClock(opening.first_cap.at, zone)}.` },
         ],
         main,
         tiles: tiles(recap, opening, daysInWindow, busiest),

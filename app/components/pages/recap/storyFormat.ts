@@ -11,13 +11,13 @@ export function formatCount(value: number): string {
 }
 
 export function formatHours(hours: number): string {
-    return `${DECIMAL.format(hours)} h`
+    return `${DECIMAL.format(hours)}h`
 }
 
 export function formatStanding(standing: Standing): string | null {
     if (!standing) return null
     if ('rank' in standing) return `#${formatCount(standing.rank)} of ${formatCount(standing.of)}`
-    return `top ${standing.top_pct}%`
+    return `Top ${standing.top_pct}%`
 }
 
 export function formatShare(share: number): string {

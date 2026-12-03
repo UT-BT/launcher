@@ -41,7 +41,7 @@ export type MapperJokeData = {
     leastCapped: { name: string; players: number; caps: number } | null
 }
 
-export const MAPPER_CARDS: Readonly<Record<StoryLayout, number>> = { landscape: 3, portrait: 3 }
+export const MAPPER_CARDS: Readonly<Record<StoryLayout, number>> = { landscape: 3, portrait: 2 }
 
 type MapperMap = Chapter<'mapper'>['maps'][number]
 
@@ -106,11 +106,11 @@ function mapperTiles(mapper: Chapter<'mapper'>, ranked: MapperMap[], year: numbe
         .reduce<(MapperMap & { difficulty: number }) | null>((best, map) => (!best || map.difficulty > best.difficulty ? map : best), null)
     const candidates: (FactTile | null)[] = [
         mapper.released > 0 ? { label: `Released in ${year}`, value: plural(mapper.released, 'map') } : null,
-        { label: 'Caps by others', value: formatCount(caps), tone: 'caps' },
+        { label: 'Caps by Others', value: formatCount(caps), tone: 'caps' },
         ranked.length > 1 && ranked[0].others_hours > 0
-            ? { label: 'Most played', value: `${displayMapName(ranked[0].map)} · ${formatHours(ranked[0].others_hours)}`, tone: 'playtime' }
+            ? { label: 'Most Played', value: `${displayMapName(ranked[0].map)} · ${formatHours(ranked[0].others_hours)}`, tone: 'playtime' }
             : null,
-        mapper.maps.length > 1 && hardest ? { label: 'Hardest', value: `${displayMapName(hardest.map)} · ${DECIMAL.format(hardest.difficulty)}` } : null,
+        mapper.maps.length > 1 && hardest ? { label: 'Hardest Map', value: `${displayMapName(hardest.map)} · Difficulty ${DECIMAL.format(hardest.difficulty)}` } : null,
     ]
     return candidates.filter((tile): tile is FactTile => tile !== null)
 }
@@ -139,7 +139,7 @@ export function mapperSlide(recap: PlayerRecap, ctx: StoryContext): StorySlide |
         key: 'mapper',
         palette: SLIDE_PALETTES.mapper,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'Your maps',
+        label: 'Your Maps',
         lede: mapperLede(mapper, recap.year),
         main,
         tiles: mapperTiles(mapper, ranked, recap.year),

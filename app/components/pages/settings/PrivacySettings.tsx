@@ -34,7 +34,7 @@ function RecapHideRow() {
   return (
     <label data-recap-privacy className="rounded-xl border border-border/50 bg-card/30 p-4 flex items-center justify-between gap-4 cursor-pointer">
       <span className="min-w-0">
-        <span className="block font-medium">Hide my Recap</span>
+        <span className="block font-medium">Hide My Recap</span>
         <span className="block text-sm text-muted-foreground">When hidden, others see the community Recap instead. You still see yours.</span>
         {failed && <span role="alert" className="block text-sm text-red-300 mt-1">Couldn't save your Recap setting. Try again.</span>}
       </span>

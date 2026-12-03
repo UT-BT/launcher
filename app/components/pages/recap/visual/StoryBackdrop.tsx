@@ -14,7 +14,7 @@ function useWindowHidden(): boolean {
     return useSyncExternalStore(subscribeToVisibility, () => document.hidden, () => false)
 }
 
-export function StoryBackdrop({ palette }: { palette: PaletteKey }) {
+export function StoryBackdrop({ palette, variant = 0 }: { palette: PaletteKey; variant?: number }) {
     const ref = useRef<HTMLDivElement>(null)
     const hidden = useWindowHidden()
 
@@ -25,7 +25,7 @@ export function StoryBackdrop({ palette }: { palette: PaletteKey }) {
     }, [palette])
 
     return (
-        <div ref={ref} aria-hidden className="story-backdrop" data-story-palette={palette} data-paused={hidden ? '' : undefined}>
+        <div ref={ref} aria-hidden className="story-backdrop" data-story-palette={palette} data-variant={variant % 4} data-paused={hidden ? '' : undefined}>
             <div className="story-nebula">
                 <span className="story-blob story-blob-1" />
                 <span className="story-blob story-blob-2" />

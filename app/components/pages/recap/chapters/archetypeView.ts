@@ -49,7 +49,7 @@ export function archetypeSlide(recap: PlayerRecap, _ctx: StoryContext): StorySli
         key: 'archetype',
         palette: SLIDE_PALETTES.archetype,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'Your player type',
+        label: 'Your Player Type',
         lede: [],
         main,
         tiles: [],

@@ -1,10 +1,11 @@
 import type { RecapStatus } from '@/app/utils/api'
 
-export type StoryRouteInput = { view: string; year?: number; playerId?: string }
+export type StoryRouteInput = { view: string; year?: number; playerId?: string; community?: boolean }
 
 export type StoryTarget =
     | { kind: 'wait' }
     | { kind: 'home' }
+    | { kind: 'choose'; year: number }
     | { kind: 'player'; year: number; playerId: string }
     | { kind: 'community'; year: number }
 
@@ -17,8 +18,10 @@ export function resolveStoryTarget(input: StoryRouteInput, status: RecapStatus |
     if (!settled) return { kind: 'wait' }
     const newest = newestLiveYear(status)
     if (!status?.live || newest === null) return { kind: 'home' }
-    const year = input.view === 'recap' ? newest : input.year
+    if (input.view === 'recap') return { kind: 'choose', year: newest }
+    const year = input.year
     if (year === undefined || !status.years.includes(year)) return { kind: 'home' }
+    if (input.community) return { kind: 'community', year }
     if (input.view === 'recap-player' && input.playerId) return { kind: 'player', year, playerId: input.playerId }
     if (userId && status.me?.years.includes(year)) return { kind: 'player', year, playerId: userId }
     return { kind: 'community', year }

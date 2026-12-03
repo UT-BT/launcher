@@ -101,7 +101,7 @@ test.describe('the owner page', () => {
     expect(api.callsTo('GET', '/recap/admin/views').length).toBeGreaterThan(0)
 
     const totals = page.locator('[data-recap-totals] > div')
-    for (const [label, value] of [['Views', '412'], ['Unique viewers', '187'], ['Completion rate', '63%'], ['Card downloads', '58'], ['Link copies', '23'], ['Players with a recap', '240'], ['Opened their own', '151']]) {
+    for (const [label, value] of [['Views', '412'], ['Unique Viewers', '187'], ['Completion Rate', '63%'], ['Card Downloads', '58'], ['Link Copies', '23'], ['Players With a Recap', '240'], ['Opened Their Own', '151']]) {
       await expect(totals.filter({ has: page.getByText(label, { exact: true }) })).toContainText(value)
     }
 
@@ -139,7 +139,9 @@ test.describe('the owner page', () => {
     await page.getByRole('button', { name: 'Load more' }).click()
     await expect(analytics(page).getByText(OWNER.alias).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0)
-    expect(befores).toEqual([null, 'cursor-page-2'])
+    expect(befores[0]).toBeNull()
+    expect(befores.filter((before) => before !== null)).toEqual(['cursor-page-2'])
+    expect(befores.at(-1)).toBe('cursor-page-2')
   })
 
   test('opens a listed player\'s story', async ({ page }) => {

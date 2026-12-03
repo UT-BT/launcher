@@ -22,7 +22,7 @@ export function noteSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide | 
         key: 'note',
         palette: SLIDE_PALETTES.note,
         durationMs: DEFAULT_DURATION_MS,
-        label: `A note from ${note.by.alias}`,
+        label: `A Note From ${note.by.alias}`,
         lede: [],
         main,
         tiles: [],

@@ -12,8 +12,8 @@ function RosterRow({ row, order }: { row: ClanRosterRow; order: number }) {
     return (
         <div className={cn('recap-clan-row', row.me && 'recap-clan-row-me')} data-clan-member={row.id} data-me={row.me ? '' : undefined}>
             <span className="recap-clan-who">
-                <PlayerInfo userId={row.id} alias={row.alias} size="sm" interactive={false} />
-                {row.founder && <Crown className="recap-clan-crown" aria-label="Founder" size={13} />}
+                <PlayerInfo userId={row.id} alias={row.alias} size="md" interactive={false} />
+                {row.founder && <Crown className="recap-clan-crown" aria-label="Founder" size={16} />}
             </span>
             <span className="recap-clan-bar" aria-hidden>
                 <i style={{ '--w': row.bar, '--g': order } as CSSProperties} />
@@ -37,8 +37,8 @@ export function ClanSlide({ slide }: SlideProps<ClanMain>) {
                     <span className="story-micro" {...rise(2)}>Clan · [{main.tag}]</span>
                     <span className="recap-clan-name" {...rise(3)}>{main.name}</span>
                     <div className="story-chips" {...rise(4)}>
-                        {main.founder?.me && <span className="story-chip" data-clan-founder-chip=""><Crown aria-hidden size={13} />Founder</span>}
-                        <span className="story-chip" data-clan-rank=""><Trophy aria-hidden size={13} />{main.rank}</span>
+                        <span className="story-chip" data-clan-rank=""><Trophy aria-hidden size={15} />{main.rank}</span>
+                        {main.founder?.me && <span className="story-chip" data-clan-founder-chip=""><Crown aria-hidden size={15} />Founder</span>}
                     </div>
                     <dl className="recap-clan-facts" {...rise(5)}>
                         {main.founder && !main.founder.me && (
@@ -51,29 +51,29 @@ export function ClanSlide({ slide }: SlideProps<ClanMain>) {
                         )}
                         {main.top && (
                             <>
-                                <dt>Top capper</dt>
+                                <dt>Top Capper</dt>
                                 <dd data-clan-top={main.top.id}>
                                     {main.top.me
                                         ? <span className="recap-clan-you">You</span>
                                         : <PlayerInfo userId={main.top.id} alias={main.top.alias} presentation="name" size="sm" interactive={false} />}
-                                    <span className="story-num" data-tone="caps"><Flag aria-hidden size={11} />{main.top.caps}</span>
+                                    <span className="story-num" data-tone="caps"><Flag aria-hidden size={15} />{main.top.caps}</span>
                                 </dd>
                             </>
                         )}
                         {main.share && (
                             <>
-                                <dt>Your share</dt>
+                                <dt>Your Share</dt>
                                 <dd className="recap-clan-share" data-clan-share="">
-                                    <span><b className="story-num" data-tone="caps">{main.share.caps}</b> caps</span>
-                                    <span><b className="story-num" data-tone="playtime">{main.share.hours}</b> hours</span>
-                                    <span><b className="story-num" data-tone="records">{main.share.wrs}</b> WRs</span>
+                                    <span><b className="story-num" data-tone="caps">{main.share.caps}</b> of caps</span>
+                                    <span><b className="story-num" data-tone="playtime">{main.share.hours}</b> of hours</span>
+                                    <span><b className="story-num" data-tone="records">{main.share.wrs}</b> of WRs</span>
                                 </dd>
                             </>
                         )}
                     </dl>
                 </div>
             </div>
-            <div className="story-card story-edge recap-clan-roster" data-clan-roster="" {...rise(3)}>
+            <div className="story-card recap-clan-roster" data-clan-roster="" {...rise(3)}>
                 <div className="recap-clan-row recap-clan-head" aria-hidden>
                     <span className="story-micro">Members</span>
                     <span />

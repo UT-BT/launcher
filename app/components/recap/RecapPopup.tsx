@@ -14,7 +14,7 @@ interface RecapPopupProps {
 
 export function RecapPopup({ year, status, onClose, onOpen }: RecapPopupProps) {
     const copy = recapEntryCopy(status, year)
-    const target = recapEntryTarget(year, 'popup')
+    const target = recapEntryTarget('popup')
 
     return (
         <Modal

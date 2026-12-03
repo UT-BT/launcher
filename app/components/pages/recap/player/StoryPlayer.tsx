@@ -50,7 +50,7 @@ function SlideLayer({ slide, direction, ctx, onNext }: SlideLayerProps) {
             data-story-layer={present ? 'current' : 'leaving'}
             className="absolute inset-0 flex min-h-0 flex-col items-center justify-center"
         >
-            <SlideFrame slide={slide}>
+            <SlideFrame slide={slide} reducedMotion={ctx.reducedMotion}>
                 <SlideView
                     slide={slide}
                     active={present}
@@ -129,7 +129,7 @@ export function StoryPlayer({ slides, ctx, onClose, onSlide, onFinish }: StoryPl
 
     return (
         <div ref={rootRef} data-story-player data-story-paused={playback.paused || undefined} className="relative flex h-full min-h-0 flex-col">
-            <StoryBackdrop palette={slide.palette} />
+            <StoryBackdrop palette={slide.palette} variant={current} />
             <StoryStage slide={slide} index={current} direction={playback.direction} ctx={ctx} onNext={onNext} onEvent={dispatch} onClose={onClose} />
             <ProgressBars fills={barFills({ ...playback, index: current }, durations, ctx.reducedMotion)} current={current} style={BARS_POSITION} />
             <PauseButton paused={playback.paused} onToggle={onPause} style={PAUSE_POSITION} />

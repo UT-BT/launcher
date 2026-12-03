@@ -13,38 +13,42 @@ function prefixOf(card: MapperCard): string {
 
 function MapCard({ card, order }: { card: MapperCard; order: number }) {
     const prefix = prefixOf(card)
+    const entrance = rise(3 + order)
     return (
-        <div className="story-card story-edge recap-mapper-card" data-mapper-card={card.map} {...rise(3 + order)}>
-            <MapThumbnail mapName={card.map} size="card" fit="blend" alt="" className="recap-mapper-shot" />
+        <div className="recap-mapper-card" data-mapper-card={card.map} data-rise={entrance['data-rise']} style={{ ...entrance.style, '--tilt': order } as CSSProperties}>
+            <span className="recap-mapper-print">
+                <MapThumbnail mapName={card.map} size="card" fit="cover" alt="" className="recap-mapper-shot" />
+            </span>
             <div className="recap-mapper-text">
                 <span className="recap-mapper-name">
                     {prefix && <span className="recap-mapper-prefix">{prefix}</span>}
                     <span className="recap-mapper-bare">{card.name}</span>
                 </span>
-                <dl className="recap-mapper-facts">
-                    <dt>Released</dt>
-                    <dd>{card.released}</dd>
-                    <dt>Hours by others</dt>
-                    <dd data-tone="playtime">{card.othersHours}</dd>
-                    <dt>Players</dt>
-                    <dd>{card.players}</dd>
-                    <dt>Caps</dt>
-                    <dd data-tone="caps">{card.caps}</dd>
-                    {card.difficulty !== null && (
-                        <>
-                            <dt className="story-wide">Difficulty</dt>
-                            <dd className="story-wide">{card.difficulty}</dd>
-                        </>
-                    )}
-                    {card.wrHolder && (
-                        <>
-                            <dt className="story-wide">WR</dt>
-                            <dd className="story-wide recap-mapper-wr" data-tone="records" data-mapper-wr={card.wrHolder.id}>
-                                <PlayerInfo userId={card.wrHolder.id} alias={card.wrHolder.alias} presentation="name" size="sm" interactive={false} />
-                            </dd>
-                        </>
-                    )}
+                <span className="recap-mapper-released">Released {card.released}</span>
+                <dl className="recap-mapper-stats">
+                    <div>
+                        <dd>{card.players}</dd>
+                        <dt>players</dt>
+                    </div>
+                    <div>
+                        <dd data-tone="caps">{card.caps}</dd>
+                        <dt>caps</dt>
+                    </div>
+                    <div>
+                        <dd data-tone="playtime">{card.othersHours}</dd>
+                        <dt>played by others</dt>
+                    </div>
                 </dl>
+                {(card.difficulty !== null || card.wrHolder) && (
+                    <span className="recap-mapper-extra story-wide">
+                        {card.difficulty !== null && <span>Difficulty <b>{card.difficulty}</b></span>}
+                        {card.wrHolder && (
+                            <span className="recap-mapper-wr" data-tone="records" data-mapper-wr={card.wrHolder.id}>
+                                WR: <PlayerInfo userId={card.wrHolder.id} alias={card.wrHolder.alias} presentation="name" size="sm" interactive={false} />
+                            </span>
+                        )}
+                    </span>
+                )}
             </div>
         </div>
     )
@@ -55,7 +59,7 @@ export function MapperSlide({ slide }: SlideProps<MapperMain>) {
     return (
         <div className="story-body recap-mapper-body" data-mapper="">
             <div className="recap-mapper-stat">
-                <DisplayNumber value={main.hours} unit="Hours" rise={2} />
+                <DisplayNumber value={main.hours} unit="hours" rise={2} />
                 <p className="recap-mapper-caption" {...rise(4)}>{main.caption}</p>
                 {main.more > 0 && (
                     <span className="story-chip" data-mapper-more={main.more} {...rise(5)}>+{plural(main.more, 'more map')}</span>

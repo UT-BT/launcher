@@ -1,7 +1,7 @@
 .recap-arch {
   display: grid;
   justify-items: center;
-  align-content: center;
+  align-content: safe center;
   gap: clamp(10px, 2vh, 20px);
   width: 100%;
   min-width: 0;
@@ -11,7 +11,7 @@
 
 .recap-arch-badge {
   display: block;
-  width: clamp(120px, 24vh, 230px);
+  width: clamp(120px, 26vh, 300px);
   height: auto;
   filter: drop-shadow(0 0 40px color-mix(in srgb, var(--story-nebula-1) 55%, transparent));
 }
@@ -39,34 +39,32 @@
   margin: 0;
   padding-right: 0.06em;
   font-family: var(--story-font-display);
-  font-size: clamp(44px, 10vh, 108px);
+  font-size: clamp(44px, 11vh, 150px);
   font-style: italic;
   font-weight: 900;
   line-height: 0.88;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-  background: linear-gradient(180deg, var(--story-fg) 30%, var(--story-accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--story-ink);
+  text-shadow: 0.05em 0.05em 0 var(--story-shape-1);
 }
 
 .recap-arch-roast {
   max-width: 46ch;
   margin: 0;
-  font-size: clamp(14px, 2vh, 18px);
-  font-weight: 500;
-  line-height: 1.45;
-  color: var(--story-muted);
+  font-size: clamp(15px, 2.3vh, 28px);
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--story-ink);
   text-wrap: balance;
 }
 
 .recap-arch-traits {
   box-sizing: border-box;
   display: grid;
-  gap: 12px;
-  width: min(100%, 560px);
-  padding: clamp(10px, 1.6vh, 16px) clamp(14px, 1.6vw, 22px);
+  gap: clamp(10px, 1.5vh, 18px);
+  width: min(100%, 62vh);
+  padding: clamp(12px, 2vh, 24px) clamp(16px, 2.4vh, 30px);
   text-align: start;
 }
 
@@ -74,8 +72,8 @@
   display: grid;
   grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  font-size: 13px;
+  gap: clamp(10px, 1.4vh, 18px);
+  font-size: clamp(13px, 1.75vh, 22px);
   font-weight: 700;
   line-height: 1;
 }
@@ -86,10 +84,10 @@
 }
 
 .recap-arch-bar {
-  height: 8px;
+  height: clamp(8px, 1.1vh, 14px);
   overflow: hidden;
-  border-radius: 4px;
-  background: var(--story-glass-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--story-ink) 16%, transparent);
 }
 
 .recap-arch-bar i {
@@ -97,15 +95,14 @@
   width: calc(var(--arch-share, 0) * 100%);
   height: 100%;
   transform-origin: 0 50%;
-  background: linear-gradient(90deg, var(--story-nebula-2), var(--story-accent));
-  box-shadow: 0 0 10px color-mix(in srgb, var(--story-accent) 60%, transparent);
+  border-radius: inherit;
+  background: var(--story-accent);
   animation: recap-arch-grow 1s var(--story-ease-out) both;
-  animation-delay: calc(1s + var(--arch-order, 0) * 120ms);
+  animation-delay: calc(var(--story-stage) + 0.9s + var(--arch-order, 0) * 120ms);
 }
 
 [data-arch-trait] + [data-arch-trait] .recap-arch-bar i {
-  opacity: 0.55;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--story-ink) 70%, transparent);
 }
 
 @keyframes recap-arch-grow {
@@ -118,8 +115,8 @@
 }
 
 .recap-arch-trait-pct {
-  font-size: 12px;
-  color: var(--story-muted);
+  font-size: clamp(12px, 1.6vh, 20px);
+  color: color-mix(in srgb, var(--story-ink) 72%, transparent);
 }
 
 @media (orientation: portrait) {
@@ -128,25 +125,26 @@
   }
 
   .recap-arch-badge {
-    width: 104px;
+    width: clamp(104px, 28vw, 220px);
   }
 
   .recap-arch-name {
-    font-size: 44px;
+    font-size: clamp(40px, 11vw, 96px);
   }
 
   .recap-arch-roast {
-    font-size: 14px;
+    font-size: clamp(14px, 3.4vw, 24px);
   }
 
   .recap-arch-traits {
+    width: 100%;
     gap: 9px;
-    padding: 10px 12px;
+    padding: 12px 14px;
   }
 
   .recap-arch-trait {
     grid-template-columns: minmax(0, 8em) minmax(0, 1fr) auto;
     gap: 8px;
-    font-size: 12px;
+    font-size: clamp(12px, 2.8vw, 20px);
   }
 }

@@ -167,7 +167,7 @@ function RecomputeForm({ token, years }: { token: string; years: number[] }) {
   }
 
   return (
-    <Panel title="Recompute one player">
+    <Panel title="Recompute One Player">
       <form
         className={PANEL_CLASS}
         data-recap-recompute
@@ -272,12 +272,12 @@ export function RecapAdminPage({ userProfile }: AdminOwnerPageProps) {
       id: 'viewer', width: '13rem', required: true, tier: 'essential', label: 'Viewer',
       cell: (row) => row.viewer ? <PersonCell person={row.viewer} /> : <span className="text-muted-foreground">Anonymous</span>,
     },
-    { id: 'recap', width: '13rem', required: true, tier: 'essential', label: 'Recap of', cell: (row) => <PersonCell person={row.recap} /> },
+    { id: 'recap', width: '13rem', required: true, tier: 'essential', label: 'Recap Of', cell: (row) => <PersonCell person={row.recap} /> },
     { id: 'source', width: '7rem', priority: 20, tier: 'detail', label: 'Source', cell: (row) => sourceLabel(row.source) },
-    { id: 'furthest', width: '8rem', priority: 30, tier: 'detail', label: 'Furthest slide', cell: (row) => slideLabel(row.furthest_slide) },
+    { id: 'furthest', width: '8rem', priority: 30, tier: 'detail', label: 'Furthest Slide', cell: (row) => slideLabel(row.furthest_slide) },
     { id: 'finished', width: '6rem', priority: 40, tier: 'detail', label: 'Finished', cell: (row) => (row.finished ? 'Yes' : 'No') },
     { id: 'downloads', width: '6rem', priority: 50, tier: 'detail', label: 'Downloads', cell: (row) => <span className="tabular-nums">{row.card_downloads}</span> },
-    { id: 'links', width: '6rem', priority: 60, tier: 'detail', label: 'Link copies', cell: (row) => <span className="tabular-nums">{row.link_copies}</span> },
+    { id: 'links', width: '6rem', priority: 60, tier: 'detail', label: 'Link Copies', cell: (row) => <span className="tabular-nums">{row.link_copies}</span> },
     { id: 'time', width: '11rem', priority: 35, tier: 'detail', label: 'Time', cell: (row) => formatDateTime(row.started_at) },
     openColumn<RecentItem>((row) => openRecap(row.recap)),
   ]
@@ -291,26 +291,26 @@ export function RecapAdminPage({ userProfile }: AdminOwnerPageProps) {
     >
       {years.length === 0 && <Feedback message="No year is live." />}
       {error && <Feedback tone="red" message={error} />}
-      {year != null && !data && !error && <Feedback message="Loading views..." />}
+      {year != null && !data && !error && <Feedback message="Loading views…" />}
       {data && (
         <div className="space-y-6" data-recap-analytics={data.year}>
           <div className="grid grid-cols-2 xl:grid-cols-5 gap-3" data-recap-totals>
             <StatCard label="Views" value={data.totals.views.toLocaleString()} icon={Eye} />
-            <StatCard label="Unique viewers" value={data.totals.unique_viewers.toLocaleString()} icon={Users} />
-            <StatCard label="Completion rate" value={formatShare(data.totals.completion_rate)} icon={CheckCircle2} tone="emerald" />
-            <StatCard label="Card downloads" value={data.totals.card_downloads.toLocaleString()} icon={Download} tone="amber" />
-            <StatCard label="Link copies" value={data.totals.link_copies.toLocaleString()} icon={Link2} tone="amber" />
-            <StatCard label="Players with a recap" value={data.players.with_recap.toLocaleString()} icon={Users} />
-            <StatCard label="Opened their own" value={data.players.opened_own.toLocaleString()} icon={UserCheck} tone="emerald" />
+            <StatCard label="Unique Viewers" value={data.totals.unique_viewers.toLocaleString()} icon={Users} />
+            <StatCard label="Completion Rate" value={formatShare(data.totals.completion_rate)} icon={CheckCircle2} tone="emerald" />
+            <StatCard label="Card Downloads" value={data.totals.card_downloads.toLocaleString()} icon={Download} tone="amber" />
+            <StatCard label="Link Copies" value={data.totals.link_copies.toLocaleString()} icon={Link2} tone="amber" />
+            <StatCard label="Players With a Recap" value={data.players.with_recap.toLocaleString()} icon={Users} />
+            <StatCard label="Opened Their Own" value={data.players.opened_own.toLocaleString()} icon={UserCheck} tone="emerald" />
           </div>
           <div className="grid lg:grid-cols-2 gap-3">
-            <Panel title="Drop-off by slide"><DropOffChart dropOff={data.drop_off} /></Panel>
+            <Panel title="Drop-Off by Slide"><DropOffChart dropOff={data.drop_off} /></Panel>
             <Panel title="Sources"><Sources sources={data.sources} /></Panel>
           </div>
-          <Panel title="Most viewed">
+          <Panel title="Most Viewed">
             <RecapTable label="Most viewed" columns={mostViewedColumns} rows={data.most_viewed} rowKey={(row) => row.id} onOpen={openRecap} empty="No views yet." />
           </Panel>
-          <Panel title="Recent views">
+          <Panel title="Recent Views">
             <RecapTable label="Recent views" columns={recentColumns} rows={recent} rowKey={(row) => row.id} onOpen={(row) => openRecap(row.recap)} empty="No views yet." />
             {next && (
               <div className="flex justify-center pt-2">

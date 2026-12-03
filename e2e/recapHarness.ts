@@ -1,4 +1,4 @@
-import type { BrowserContext, Page, Route } from '@playwright/test'
+import { expect, type BrowserContext, type Page, type Route } from '@playwright/test'
 import type { CommunityRecap, PlayerRecap, RecapAnalytics, RecapPreferences, RecapStatus, RecapViewProgress } from '../app/utils/api'
 import { signedInStorage, sessionRoutes } from './mobile/fixtures/synthetic/session'
 import type { Person } from './mobile/fixtures/synthetic/people'
@@ -150,4 +150,21 @@ export async function serveRecapApi(target: BrowserContext | Page, setup: RecapA
             status = next
         },
     }
+}
+
+export async function stepToSlide(page: Page, key: string, timeout = 90_000): Promise<void> {
+    const slide = page.locator('[data-recap-story] [data-story-slide]')
+    await expect(slide).toHaveAttribute('data-story-slide', /.+/, { timeout: 20_000 })
+    const deadline = Date.now() + timeout
+    while (Date.now() < deadline) {
+        if (await slide.getAttribute('data-story-slide') === key) return
+        const index = await slide.getAttribute('data-story-index')
+        await page.keyboard.press('ArrowRight')
+        await expect(slide).not.toHaveAttribute('data-story-index', index ?? '', { timeout: 5_000 })
+    }
+    throw new Error(`the story never reached the ${key} slide`)
+}
+
+export function chooser(page: Page) {
+    return page.locator('[data-recap-story] [data-recap-chooser]')
 }

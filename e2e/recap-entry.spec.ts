@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { communityRecapFixture, recapFixture, recapStatusFixture } from '../app/utils/fixtures/recapFixtures'
 import { RECAP_BANNER_DISMISSED_KEY, RECAP_POPUP_SEEN_KEY } from '../app/components/recap/recapSeenKeys'
-import { serveRecapApi, type RecapApiSetup } from './recapHarness'
+import { chooser, serveRecapApi, type RecapApiSetup } from './recapHarness'
 
 const FEATURED = recapStatusFixture('status-featured')
 const OWN = recapFixture('full')
@@ -96,34 +96,41 @@ test.describe('nothing live', () => {
 })
 
 test.describe('a featured year', () => {
-    test('shows the sidebar item, which opens the story', async ({ context, page }) => {
+    test('shows the sidebar item, which opens the story chooser', async ({ context, page }) => {
         await serveRecapApi(context, VISITOR)
         await page.goto('/')
         await homeReady(page)
         await openSidebar(page)
         await expect(sidebarItem(page)).toBeVisible(FIRST_LOAD)
         await sidebarItem(page).click()
-        await expect(story(page)).toBeVisible(FIRST_LOAD)
+        await expect(chooser(page)).toBeVisible(FIRST_LOAD)
         await expect(page).toHaveURL(/\/recap$/)
     })
 
-    test('shows the banner with the community wording, which opens the story', async ({ context, page }) => {
+    test('shows the banner with the community wording, which opens the same chooser as the sidebar', async ({ context, page }) => {
         await optIn(context, [RECAP_BANNER_DISMISSED_KEY])
         await serveRecapApi(context, VISITOR)
         await page.goto('/')
         await expect(banner(page)).toBeVisible(FIRST_LOAD)
         await expect(banner(page)).toContainText('UTBT Recap 2026 is here')
         await banner(page).getByRole('link', { name: 'Open the Recap' }).click()
-        await expect(story(page)).toBeVisible(FIRST_LOAD)
-        await expect(page).toHaveURL(/\/recap\/2026$/)
+        await expect(chooser(page)).toBeVisible(FIRST_LOAD)
+        await expect(page).toHaveURL(/\/recap$/)
+        await expect(chooser(page).getByRole('button', { name: 'Log In to See Yours' })).toBeVisible()
+        await expect(chooser(page).getByRole('button', { name: 'Open the Community Recap' })).toBeVisible()
     })
 
-    test('speaks to a signed-in player with a recap in the banner', async ({ context, page }) => {
+    test('speaks to a signed-in player with a recap in the banner, and the chooser opens their story', async ({ context, page }) => {
         await optIn(context, [RECAP_BANNER_DISMISSED_KEY])
         await serveRecapApi(context, PLAYER)
         await page.goto('/')
-        await expect(banner(page)).toContainText('Your UTBT Recap 2026 is here', FIRST_LOAD)
-        await expect(banner(page).getByRole('link', { name: 'Open your Recap' })).toBeVisible()
+        await expect(banner(page)).toContainText('Your 2026 UTBT Recap is here', FIRST_LOAD)
+        await banner(page).getByRole('link', { name: 'Open Your Recap', exact: true }).click()
+        await expect(chooser(page)).toBeVisible(FIRST_LOAD)
+        await expect(page).toHaveURL(/\/recap$/)
+        await chooser(page).getByRole('button', { name: 'Open Your Recap', exact: true }).click()
+        await expect(page).toHaveURL(new RegExp(`/recap/2026/${OWN.player.id}$`), FIRST_LOAD)
+        await expect(story(page).locator('[data-story-slide]')).toHaveAttribute('data-story-slide', /.+/, FIRST_LOAD)
     })
 
     test('a dismissed banner stays gone after a reload', async ({ context, page }) => {
@@ -161,17 +168,18 @@ test.describe('the one-time popup', () => {
         await expect(popup(page)).toHaveCount(0)
     })
 
-    test('speaks to a signed-in player and opens their story', async ({ context, page }) => {
+    test('speaks to a signed-in player and opens the chooser', async ({ context, page }) => {
         await asAPerson(context)
         await optIn(context, [RECAP_POPUP_SEEN_KEY])
         await serveRecapApi(context, PLAYER)
         await page.goto('/')
         await expect(popup(page)).toBeVisible(FIRST_LOAD)
-        await expect(popup(page)).toContainText('Your UTBT Recap 2026 is here')
-        await popup(page).getByRole('link', { name: 'Open your Recap' }).click()
+        await expect(popup(page)).toContainText('Your 2026 UTBT Recap is here')
+        await popup(page).getByRole('link', { name: 'Open Your Recap', exact: true }).click()
         await expect(popup(page)).toHaveCount(0)
-        await expect(story(page)).toBeVisible(FIRST_LOAD)
-        await expect(page).toHaveURL(/\/recap\/2026$/)
+        await expect(chooser(page)).toBeVisible(FIRST_LOAD)
+        await expect(page).toHaveURL(/\/recap$/)
+        await expect(chooser(page).getByRole('button', { name: 'Open Your Recap', exact: true })).toBeVisible()
     })
 
     test('is never shown to an automated browser', async ({ context, page }) => {

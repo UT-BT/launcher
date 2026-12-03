@@ -28,7 +28,7 @@ export function RivalSlide({ slide }: SlideProps<RivalMain>) {
             </div>
             {maps.length > 0 && (
                 <div className="recap-rival-grounds" data-rival-grounds="" {...rise(6)}>
-                    <span className="story-micro">Where it happened</span>
+                    <span className="story-micro">Where It Happened</span>
                     <div className="recap-rival-ground-row">
                         {maps.map(ground => (
                             <span key={ground.map} className="story-card recap-rival-ground" data-rival-ground={ground.map}>

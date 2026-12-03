@@ -18,6 +18,8 @@ import { serveRecapApi } from './recapHarness'
 
 const HARNESS = `/@fs/${path.resolve(__dirname, 'recapFrameHarness.html').replace(/\\/g, '/').replace(/^\/+/, '')}`
 const PALETTE_EVENT = 'story-harness:palette'
+const VARIANT_EVENT = 'story-harness:variant'
+const SQUARE = { width: 1200, height: 1200 } as const
 
 const VIEWPORTS = [
     { width: 1440, height: 900 },
@@ -112,10 +114,35 @@ async function expectEverySlideFits(page: Page, story: string, last: string) {
     throw new Error(`${story} never reached ${last}`)
 }
 
-async function openHarness(page: Page, palette: PaletteKey = 'aurum') {
-    await page.goto(`${HARNESS}?palette=${palette}`)
+async function openHarness(page: Page, palette: PaletteKey = 'aurum', extra = '') {
+    await page.goto(`${HARNESS}?palette=${palette}${extra}`)
     await expect(page.locator('[data-slide-frame]')).toBeVisible(FIRST_LOAD)
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
+}
+
+function finishTransitions(page: Page) {
+    return page.evaluate(() => {
+        for (const animation of (document.querySelector('[data-recap-story]') as HTMLElement).getAnimations()) animation.finish()
+    })
+}
+
+function contentBelowTheFacts(page: Page): Promise<string[]> {
+    return page.evaluate(() => {
+        const frame = [...document.querySelectorAll<HTMLElement>('[data-slide-frame]')].find(candidate => !candidate.closest('[data-story-layer="leaving"]'))
+        if (!frame) return ['no slide frame']
+        const floor = [frame.querySelector<HTMLElement>('[data-slide-tiles]'), frame.querySelector<HTMLElement>('.story-joke')]
+            .filter((block): block is HTMLElement => !!block && getComputedStyle(block).display !== 'none')
+            .map(block => block.getBoundingClientRect().top)
+        const limit = floor.length ? Math.min(...floor) : frame.getBoundingClientRect().bottom
+        const problems: string[] = []
+        for (const node of frame.querySelectorAll<HTMLElement>('[data-slide-main] *')) {
+            const box = node.getBoundingClientRect()
+            if (box.width > 1 && box.height > 1 && box.top < limit && box.bottom > limit + 1) {
+                problems.push(`${node.tagName.toLowerCase()}.${node.getAttribute('class') ?? ''} reaches ${Math.round(box.bottom)}, past the facts at ${Math.round(limit)}`)
+            }
+        }
+        return problems.slice(0, 4)
+    })
 }
 
 for (const viewport of VIEWPORTS) {
@@ -165,12 +192,12 @@ for (const viewport of VIEWPORTS) {
 }
 
 test.describe('the story look on touch and desktop', () => {
-    test('desktop blurs the nebula, touch drops the blur, and no glass card blurs its backdrop', async ({ page, isMobile }) => {
+    test('no card blurs its backdrop and the backdrop shapes are crisp on touch and desktop', async ({ page, isMobile }) => {
         await openHarness(page)
         const touch = await page.evaluate(() => window.matchMedia('(hover: none)').matches)
         expect(touch).toBe(isMobile)
         for (const card of await page.locator('.story-card').all()) await expect(card).toHaveCSS('backdrop-filter', 'none')
-        await expect(page.locator('.story-blob').first()).toHaveCSS('filter', touch ? 'none' : 'blur(70px) saturate(1.35)')
+        for (const blob of await page.locator('.story-blob').all()) await expect(blob).toHaveCSS('filter', 'none')
     })
 })
 
@@ -178,119 +205,146 @@ test.describe('the story look', () => {
     test.use({ viewport: { width: 1440, height: 900 } })
     test.skip(({ isMobile }) => isMobile, 'the desktop project checks the look')
 
-    test('the backdrop is navy with drifting nebula blobs, a 64 px grid and a vignette', async ({ page }) => {
-        await openHarness(page)
+    test('the backdrop is the palette gradient with three gliding shapes, grain and a vignette', async ({ page }) => {
+        await openHarness(page, 'aurum')
+        await finishTransitions(page)
         const look = await page.evaluate(() => {
             const backdrop = document.querySelector('.story-backdrop') as HTMLElement
-            const probe = document.createElement('div')
-            probe.style.background = 'hsl(217 35% 3.9%)'
-            document.body.append(probe)
-            const navy = getComputedStyle(probe).backgroundColor
-            probe.remove()
+            const overlay = getComputedStyle(document.querySelector('[data-recap-story]') as HTMLElement)
+            const sample = (value: string) => {
+                const probe = document.createElement('span')
+                probe.style.color = value
+                document.body.append(probe)
+                const colour = getComputedStyle(probe).color
+                probe.remove()
+                return colour
+            }
+            const style = getComputedStyle(backdrop)
+            const grid = getComputedStyle(backdrop.querySelector('.story-grid') as HTMLElement)
             return {
-                navy,
-                background: getComputedStyle(backdrop).backgroundColor,
+                variant: backdrop.getAttribute('data-variant'),
+                image: style.backgroundImage,
+                bases: [sample(overlay.getPropertyValue('--story-base-1')), sample(overlay.getPropertyValue('--story-base-2'))],
+                shape: sample(overlay.getPropertyValue('--story-shape-1')),
                 blobs: [...backdrop.querySelectorAll('.story-blob')].map(blob => {
-                    const style = getComputedStyle(blob)
-                    return { name: style.animationName, iterations: style.animationIterationCount, state: style.animationPlayState, image: style.backgroundImage.startsWith('radial-gradient') }
+                    const blobStyle = getComputedStyle(blob)
+                    return { animation: blobStyle.animationName, transition: blobStyle.transitionProperty, duration: blobStyle.transitionDuration }
                 }),
-                grid: getComputedStyle(backdrop.querySelector('.story-grid') as HTMLElement).backgroundSize,
+                circle: getComputedStyle(backdrop.querySelector('.story-blob-1') as HTMLElement).backgroundColor,
+                grain: grid.backgroundImage.startsWith('url("data:image/svg+xml'),
+                blend: grid.mixBlendMode,
                 vignette: getComputedStyle(backdrop.querySelector('.story-vignette') as HTMLElement).boxShadow,
             }
         })
-        expect(look.background).toBe(look.navy)
+        expect(look.variant).toBe('0')
+        expect(look.image).toContain('linear-gradient')
+        for (const base of look.bases) expect(look.image).toContain(base)
+        expect(look.circle).toBe(look.shape)
         expect(look.blobs).toEqual([
-            { name: 'story-drift-1', iterations: 'infinite', state: 'running', image: true },
-            { name: 'story-drift-2', iterations: 'infinite', state: 'running', image: true },
-            { name: 'story-drift-1', iterations: 'infinite', state: 'running', image: true },
+            { animation: 'none', transition: 'transform', duration: '1.6s' },
+            { animation: 'none', transition: 'transform', duration: '1.6s' },
+            { animation: 'none', transition: 'transform', duration: '1.6s' },
         ])
-        expect(look.grid).toBe('64px 64px, 64px 64px')
+        expect(look.grain).toBe(true)
+        expect(look.blend).toBe('overlay')
         expect(look.vignette).toContain('inset')
     })
 
-    test('the drifting blobs pause while the window is hidden', async ({ page }) => {
+    test('the shapes glide to another layout when the slide changes', async ({ page }) => {
         await openHarness(page)
-        const setHidden = (hidden: boolean) => page.evaluate(value => {
-            Object.defineProperty(document, 'hidden', { configurable: true, get: () => value })
-            document.dispatchEvent(new Event('visibilitychange'))
-        }, hidden)
-        const blobs = page.locator('.story-blob')
-        await setHidden(true)
-        for (const blob of await blobs.all()) await expect(blob).toHaveCSS('animation-play-state', 'paused')
-        await setHidden(false)
-        for (const blob of await blobs.all()) await expect(blob).toHaveCSS('animation-play-state', 'running')
+        const transforms = () => page.evaluate(() => [...document.querySelectorAll('.story-blob')].map(blob => getComputedStyle(blob).transform))
+        const firstLayout = await transforms()
+        for (const variant of [1, 2, 3]) {
+            await page.evaluate(([event, detail]) => window.dispatchEvent(new CustomEvent(event as string, { detail })), [VARIANT_EVENT, variant])
+            await expect(page.locator('.story-backdrop')).toHaveAttribute('data-variant', String(variant))
+            await page.evaluate(() => { for (const blob of document.querySelectorAll('.story-blob')) for (const animation of blob.getAnimations()) animation.finish() })
+            expect(await transforms(), `layout ${variant}`).not.toEqual(firstLayout)
+        }
+        await page.evaluate(([event, detail]) => window.dispatchEvent(new CustomEvent(event as string, { detail })), [VARIANT_EVENT, 4])
+        await expect(page.locator('.story-backdrop')).toHaveAttribute('data-variant', '0')
     })
 
     test('every palette reaches the overlay through a 1.4 s crossfade and leaves the app theme alone', async ({ page }) => {
         await openHarness(page, 'aurum')
-        const read = () => page.evaluate(() => {
+        const story = (key: PaletteKey) => Object.keys(paletteProperties(key)).filter(name => name.startsWith('--story-')).sort()
+        const read = (names: string[]) => page.evaluate(properties => {
             const overlay = document.querySelector('[data-recap-story]') as HTMLElement
             const style = getComputedStyle(overlay)
             const root = getComputedStyle(document.documentElement)
             return {
-                overlay: ['--story-accent', '--story-glow', '--story-nebula-1', '--story-nebula-2', '--story-nebula-3'].map(name => style.getPropertyValue(name)),
+                overlay: properties.map(name => style.getPropertyValue(name)),
+                hairline: style.getPropertyValue('--hairline-rgb').trim(),
                 rootStory: root.getPropertyValue('--story-accent'),
                 rootAccent: root.getPropertyValue('--accent-300'),
             }
-        })
-        const canonical = (key: PaletteKey) => page.evaluate(properties => {
+        }, names)
+        const canonical = (key: PaletteKey, names: string[]) => page.evaluate(([properties, wanted]) => {
             const probe = document.createElement('div')
             for (const [name, value] of Object.entries(properties)) probe.style.setProperty(name, value)
             document.body.append(probe)
             const style = getComputedStyle(probe)
-            const values = Object.keys(properties).map(name => style.getPropertyValue(name))
+            const values = wanted.map(name => style.getPropertyValue(name))
             probe.remove()
             return values
-        }, paletteProperties(key))
-        const finishTransitions = () => page.evaluate(() => {
-            for (const animation of (document.querySelector('[data-recap-story]') as HTMLElement).getAnimations()) animation.finish()
-        })
+        }, [paletteProperties(key), names] as const)
         const choose = (key: PaletteKey) => page.evaluate(([event, detail]) => window.dispatchEvent(new CustomEvent(event, { detail })), [PALETTE_EVENT, key])
+        const names = story('aurum')
 
-        await finishTransitions()
-        const start = await read()
-        expect(start.overlay).toEqual(await canonical('aurum'))
-        expect(start.rootStory).toBe((await canonical('classic'))[0])
+        await finishTransitions(page)
+        const start = await read(names)
+        expect(start.overlay).toEqual(await canonical('aurum', names))
+        expect(start.hairline).toBe(paletteProperties('aurum')['--hairline-rgb'])
+        expect(start.rootStory).toBe((await canonical('classic', ['--story-accent']))[0])
 
         await choose('night')
         const transitions = () => page.evaluate(() => (document.querySelector('[data-recap-story]') as HTMLElement).getAnimations()
             .map(animation => ({ property: (animation as CSSTransition).transitionProperty, duration: animation.effect?.getTiming().duration }))
             .sort((a, b) => a.property.localeCompare(b.property)))
-        await expect.poll(transitions).toEqual(Object.keys(paletteProperties('night')).sort().map(property => ({ property, duration: 1400 })))
-        await expect.poll(async () => (await read()).overlay[0]).not.toBe(start.overlay[0])
-        expect((await read()).overlay[0]).not.toBe((await canonical('night'))[0])
+        await expect.poll(transitions).toEqual(story('night').map(property => ({ property, duration: 1400 })))
+        await expect.poll(async () => (await read(names)).overlay[0]).not.toBe(start.overlay[0])
+        expect((await read(names)).overlay[0]).not.toBe((await canonical('night', names))[0])
+        expect((await read(names)).hairline).toBe(paletteProperties('night')['--hairline-rgb'])
 
         for (const key of Object.keys(STORY_PALETTES) as PaletteKey[]) {
             await choose(key)
-            const expected = await canonical(key)
+            const expected = await canonical(key, names)
             await expect.poll(async () => {
-                await finishTransitions()
-                return (await read()).overlay
+                await finishTransitions(page)
+                return (await read(names)).overlay
             }, { message: key }).toEqual(expected)
+            expect((await read(names)).hairline, key).toBe(paletteProperties(key)['--hairline-rgb'])
         }
-        const end = await read()
+        const end = await read(names)
         expect(end.rootStory).toBe(start.rootStory)
         expect(end.rootAccent).toBe(start.rootAccent)
     })
 
-    test('the rows rise in with Barlow display type, and reduced motion turns every entrance into a fade', async ({ page }) => {
+    test('the headline opens alone, then the rows rise; numbers are solid Barlow and text follows the slide ink', async ({ page }) => {
         await openHarness(page)
+        const frame = page.locator('[data-slide-frame]')
         const label = page.locator('[data-slide-label]')
         const tile = page.locator('.story-fact').first()
         const lede = page.locator('.story-lede')
         const display = page.locator('.story-display')
+        await expect(frame).toHaveAttribute('data-staged', '')
+        await expect(lede).toHaveAttribute('data-flip', '')
+        await expect(lede).toHaveCSS('animation-name', 'story-lede-flip')
+        await expect(lede.locator('.story-word').first()).toHaveCSS('animation-name', 'story-word')
         await expect(label).toHaveCSS('animation-name', 'story-rise')
         await expect(tile).toHaveCSS('animation-name', 'story-rise')
-        await expect(lede).toHaveCSS('font-family', /Barlow Condensed/)
-        await expect(lede).toHaveCSS('font-style', 'italic')
+        const delays = await page.evaluate(() => ['[data-slide-label]', '.story-fact'].map(selector => parseFloat(getComputedStyle(document.querySelector(selector) as Element).animationDelay)))
+        for (const seconds of delays) expect(seconds).toBeGreaterThanOrEqual(1.25)
+        await expect(lede).toHaveCSS('font-family', /system-ui/)
+        await expect(lede).toHaveCSS('font-style', 'normal')
         await expect(lede).toHaveCSS('font-weight', '800')
+        await expect(display).toHaveCSS('font-family', /Barlow Condensed/)
         await expect(display).toHaveCSS('font-weight', '900')
         await expect(display).toHaveCSS('font-style', 'italic')
-        await expect(display).toHaveCSS('background-clip', 'text, text')
-        await expect(display).toHaveCSS('animation-name', 'story-shine')
-        await expect(tile.locator('.story-fact-value')).toHaveCSS('font-family', /mono/i)
+        await expect(display).not.toHaveCSS('text-shadow', 'none')
+        await expect(tile.locator('.story-fact-value')).toHaveCSS('font-family', /Barlow Condensed/)
         expect(await page.evaluate(() => document.fonts.check('italic 900 1em "Barlow Condensed"') && document.fonts.check('italic 800 1em "Barlow Condensed"'))).toBe(true)
 
+        await page.evaluate(() => { for (const animation of document.getAnimations()) animation.finish() })
         const colours = await page.evaluate(() => {
             const sample = (value: string) => {
                 const probe = document.createElement('span')
@@ -300,46 +354,120 @@ test.describe('the story look', () => {
                 probe.remove()
                 return colour
             }
-            const mark = (kind: string) => getComputedStyle(document.querySelector(`[data-mark="${kind}"]`) as HTMLElement).color
+            const colourOf = (selector: string) => getComputedStyle(document.querySelector(selector) as HTMLElement).color
             const overlay = getComputedStyle(document.querySelector('[data-recap-story]') as HTMLElement)
             return {
-                marks: [mark('playtime'), mark('caps'), mark('records'), mark('accent')],
-                expected: [sample('var(--color-amber-300)'), sample('var(--color-blue-300)'), sample('var(--color-yellow-300)'), sample(overlay.getPropertyValue('--story-accent'))],
-                bar: getComputedStyle(document.querySelector('[data-slide-label] .story-section') as HTMLElement, '::before').backgroundColor,
+                marks: ['playtime', 'caps', 'records', 'accent'].map(kind => colourOf(`[data-mark="${kind}"]`)),
+                accent: sample(overlay.getPropertyValue('--story-accent')),
+                ink: sample(overlay.getPropertyValue('--story-ink')),
+                text: [colourOf('.story-lede'), colourOf('.story-display'), colourOf('.story-fact-value')],
+                foreground: sample(overlay.getPropertyValue('--color-foreground')),
+                dot: getComputedStyle(document.querySelector('[data-slide-label] .story-section') as HTMLElement, '::before').backgroundColor,
             }
         })
-        expect(colours.marks).toEqual(colours.expected)
-        expect(colours.bar).toBe(colours.expected[3])
+        expect(colours.marks).toEqual([colours.accent, colours.accent, colours.accent, colours.accent])
+        expect(colours.dot).toBe(colours.accent)
+        expect(colours.text).toEqual([colours.ink, colours.ink, colours.ink])
+        expect(colours.foreground).toBe(colours.ink)
+    })
 
+    test('reduced motion drops the staging and turns every entrance into a plain fade', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await openHarness(page)
-        for (const row of [label, lede, tile, page.locator('.story-joke')]) await expect(row).toHaveCSS('animation-name', 'story-fade')
-        const killed = await page.evaluate(() => ['.story-display', '.harness-bar'].map(selector => parseFloat(getComputedStyle(document.querySelector(selector) as Element).animationDuration)))
+        await expect(page.locator('[data-slide-frame]')).not.toHaveAttribute('data-staged', /.*/)
+        await expect(page.locator('.story-lede')).not.toHaveAttribute('data-flip', /.*/)
+        for (const row of [page.locator('[data-slide-label]'), page.locator('.story-lede'), page.locator('.story-fact').first(), page.locator('.story-joke')]) {
+            await expect(row).toHaveCSS('animation-name', 'story-fade')
+        }
+        const killed = await page.evaluate(() => ['.harness-bar', '.story-blob-1'].map(selector => {
+            const style = getComputedStyle(document.querySelector(selector) as Element)
+            return Math.max(parseFloat(style.animationDuration) || 0, parseFloat(style.transitionDuration) || 0)
+        }))
         expect(killed.every(seconds => seconds < 0.001)).toBe(true)
     })
 
-    test('the story keeps its navy look in the Light theme without changing the app theme', async ({ context, page }) => {
+    test('the story keeps its own look in the Light theme without changing the app theme', async ({ context, page }) => {
         const recap = recapFixture('full')
         await page.addInitScript(() => localStorage.setItem('utbt:theme:v1', JSON.stringify({ id: 'light' })))
         await serveRecapApi(context, { status: ANONYMOUS, players: [recap] })
         await page.goto(`/recap/${recap.year}/${recap.player.id}`)
         await settledSlide(page, null)
+        await finishTransitions(page)
         const look = await page.evaluate(() => {
+            const sample = (value: string) => {
+                const probe = document.createElement('span')
+                probe.style.color = value
+                document.body.append(probe)
+                const colour = getComputedStyle(probe).color
+                probe.remove()
+                return colour
+            }
             const overlay = getComputedStyle(document.querySelector('[data-recap-story]') as HTMLElement)
             const root = getComputedStyle(document.documentElement)
             return {
                 theme: document.documentElement.getAttribute('data-theme'),
                 hairline: [overlay.getPropertyValue('--color-hairline'), root.getPropertyValue('--color-hairline')],
-                foreground: [overlay.getPropertyValue('--color-foreground'), root.getPropertyValue('--color-foreground')],
+                foreground: [sample(overlay.getPropertyValue('--color-foreground')), sample(root.getPropertyValue('--color-foreground'))],
+                ink: sample(overlay.getPropertyValue('--story-ink')),
                 amber: [overlay.getPropertyValue('--color-amber-300'), root.getPropertyValue('--color-amber-300')],
-                label: getComputedStyle(document.querySelector('[data-slide-label]') as HTMLElement).color,
+                frame: getComputedStyle(document.querySelector('[data-slide-frame]') as HTMLElement).color,
             }
         })
         expect(look.theme).toBe('light')
         expect(look.hairline[0]).toBe('rgb(255 255 255)')
         expect(look.hairline[1]).not.toBe(look.hairline[0])
+        expect(look.foreground[0]).toBe(look.ink)
         expect(look.foreground[1]).not.toBe(look.foreground[0])
         expect(look.amber).toEqual(['oklch(87.9% 0.169 91.605)', 'oklch(0.473 0.137 46.201)'])
-        expect(look.label).toBe('rgb(248, 250, 252)')
+        expect(look.frame).toBe(look.ink)
     })
+})
+
+test.describe(`content fits at an unusual ${SQUARE.width}×${SQUARE.height} window`, () => {
+    test.use({ viewport: SQUARE, contextOptions: { reducedMotion: 'reduce' } })
+    test.skip(({ isMobile }) => isMobile, 'the desktop project checks the square window')
+
+    test('a main block taller than its zone is scaled down to fit above the facts', async ({ page }) => {
+        await openHarness(page, 'aurum', '&overflow=1')
+        await expect(page.locator('[data-harness-tall]')).toBeVisible()
+        const scale = () => page.locator('.story-fit').evaluate(fit => new DOMMatrix(getComputedStyle(fit).transform).a)
+        await expect.poll(scale).toBeLessThan(0.99)
+        expect(await scale()).toBeGreaterThan(0.1)
+        expect(await contentBelowTheFacts(page)).toEqual([])
+        await expect(page.locator('.story-fact:visible')).toHaveCount(SQUARE.height >= SQUARE.width ? 2 : 4)
+    })
+
+    test('without overflow nothing is scaled', async ({ page }) => {
+        await openHarness(page)
+        await expect(page.locator('.story-fit')).toHaveCSS('transform', 'none')
+    })
+
+    for (const [kind, name] of [['player', 'full'], ['community', 'community-2026']] as const) {
+        test(`no slide of the ${name} story runs into its facts`, async ({ context, page }) => {
+            await page.clock.setFixedTime(TODAY)
+            if (kind === 'player') {
+                const recap = recapFixture(name as PlayerRecapFixtureName)
+                await serveRecapApi(context, { status: LIVE, players: [recap], viewer: ownerOf(recap) })
+                await page.goto(`/recap/${recap.year}/${recap.player.id}`)
+            } else {
+                const recap = communityRecapFixture(name as CommunityRecapFixtureName)
+                await serveRecapApi(context, { status: ANONYMOUS, community: [recap] })
+                await page.goto(`/recap/${recap.year}`)
+            }
+            const last = kind === 'player' ? 'summary' : 'community-summary'
+            const seen: string[] = []
+            let previous: string | null = null
+            while (seen.length < MAX_SLIDES) {
+                const key = await settledSlide(page, previous)
+                if (seen.length === 0) await pauseStory(page)
+                seen.push(key)
+                expect.soft(await contentBelowTheFacts(page), `${name}, slide ${key}`).toEqual([])
+                expect.soft(await overflowOf(page), `${name}, slide ${key}`).toEqual([])
+                if (key === last) return
+                previous = key
+                await stepForward(page)
+            }
+            throw new Error(`${name} never reached ${last}`)
+        })
+    }
 })

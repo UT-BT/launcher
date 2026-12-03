@@ -1,35 +1,32 @@
-.story-frame[data-slide-frame='nemesis'] .story-fact-value {
-  color: var(--color-red-400);
-}
-
 .nemesis-body {
-  --story-display-size: min(24vh, 13vw);
+  --story-display-size: min(26vh, 14vw);
 }
 
 @media (orientation: landscape) {
   .story-body.nemesis-body {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   }
 }
 
 .nemesis-shot-wrap {
   position: relative;
   justify-self: center;
-  width: min(100%, 46vh);
+  width: min(100%, 44vh);
   min-width: 0;
+  transform: rotate(2.5deg);
+  animation: nemesis-drop 0.9s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 0.1s);
 }
 
 .nemesis-shot {
   width: 100%;
-  border-radius: 18px;
-  border-color: color-mix(in srgb, var(--color-red-400) 35%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-red-400) 15%, transparent),
-    0 40px 100px -24px color-mix(in srgb, var(--story-nebula-2) 70%, transparent);
+  border-radius: 20px;
+  border: 0;
+  box-shadow: 16px 16px 0 var(--story-shape-1), 0 0 0 clamp(6px, 1vh, 10px) var(--story-ink);
 }
 
 .nemesis-shot > img {
-  filter: saturate(0.85) contrast(1.05);
+  filter: grayscale(1) contrast(1.25) brightness(0.95);
 }
 
 .nemesis-shot::before {
@@ -38,7 +35,8 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent 50%, color-mix(in srgb, var(--story-nebula-3) 65%, transparent));
+  background: var(--story-base-1);
+  mix-blend-mode: multiply;
 }
 
 .nemesis-shot[data-missing]::after {
@@ -47,58 +45,60 @@
 
 .nemesis-stamp {
   position: absolute;
-  left: 12px;
-  top: 12px;
+  left: 50%;
+  top: 50%;
   z-index: 2;
-  padding: 6px 10px 5px;
-  border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--color-red-400) 40%, transparent);
-  background: color-mix(in srgb, var(--story-navy) 80%, transparent);
+  padding: 0.12em 0.4em 0.06em;
+  border: 0.09em solid var(--story-ink);
+  border-radius: 0.14em;
   font-family: var(--story-font-display);
-  font-size: 22px;
+  font-size: clamp(36px, 7vh, 72px);
   font-style: italic;
   font-weight: 900;
   line-height: 1;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-red-200);
+  color: var(--story-ink);
+  transform: translate(-50%, -50%) rotate(-14deg);
+  animation: nemesis-stamp 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(var(--story-stage) + 0.85s);
 }
 
 .nemesis-list {
   display: grid;
-  gap: 10px;
-  padding: clamp(10px, 1.6vh, 16px) clamp(14px, 1.4vw, 20px);
+  gap: 12px;
+  padding-top: 6px;
 }
 
 .nemesis-row {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .nemesis-bar {
-  height: 6px;
+  height: 12px;
   overflow: hidden;
-  border-radius: 3px;
-  background: var(--story-glass-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--story-ink) 16%, transparent);
 }
 
 .nemesis-bar > i {
   display: block;
   width: 100%;
   height: 100%;
-  background: var(--color-red-400);
-  opacity: 0.75;
+  border-radius: inherit;
+  background: var(--story-ink);
   transform: scaleX(var(--nemesis-share, 0));
   transform-origin: 0 50%;
   animation: nemesis-grow 0.9s var(--story-ease-out) both;
-  animation-delay: calc(0.7s + var(--nemesis-order, 0) * 90ms);
+  animation-delay: calc(var(--story-stage) + 0.7s + var(--nemesis-order, 0) * 90ms);
 }
 
 .nemesis-row-deaths {
-  font-size: 13px;
-  color: var(--color-red-400);
+  font-size: clamp(16px, 2.4vh, 22px);
+  color: var(--story-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -113,16 +113,39 @@
   }
 }
 
+@keyframes nemesis-drop {
+  from {
+    opacity: 0;
+    transform: rotate(12deg) translateY(-40px) scale(1.1);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes nemesis-stamp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-14deg) scale(2.2);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-14deg) scale(1);
+  }
+}
+
 @media (orientation: portrait) {
   .nemesis-shot-wrap {
     justify-self: start;
-    width: min(58%, 24vh);
+    width: min(62%, 30vh);
+  }
+
+  .nemesis-shot {
+    box-shadow: 8px 8px 0 var(--story-shape-1), 0 0 0 5px var(--story-ink);
   }
 
   .nemesis-stamp {
-    left: 6px;
-    top: 6px;
-    padding: 3px 6px;
-    font-size: 12px;
+    font-size: clamp(22px, 5.4vw, 44px);
   }
 }

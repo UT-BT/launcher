@@ -9,9 +9,9 @@ export type SummaryCardFormat = Extract<RecapCardFormat, 'story' | 'square'>
 export const SUMMARY_CARD_FORMATS: readonly SummaryCardFormat[] = ['story', 'square']
 
 export type SummaryCta =
-    | { kind: 'own'; label: 'See your own Recap' }
-    | { kind: 'community'; label: 'See the community Recap' }
-    | { kind: 'login'; label: 'Log in to see yours' }
+    | { kind: 'own'; label: 'See Your Own Recap' }
+    | { kind: 'community'; label: 'See the Community Recap' }
+    | { kind: 'login'; label: 'Log In to See Yours' }
 
 export type SummaryYear = { year: number; current: boolean }
 
@@ -60,8 +60,8 @@ function viewsLabel(views: number | undefined): string | null {
 
 function summaryCta(ctx: StoryContext): SummaryCta | null {
     if (ctx.viewer === 'self') return null
-    if (ctx.viewer === 'anonymous') return { kind: 'login', label: 'Log in to see yours' }
-    return ctx.hasOwnRecap ? { kind: 'own', label: 'See your own Recap' } : { kind: 'community', label: 'See the community Recap' }
+    if (ctx.viewer === 'anonymous') return { kind: 'login', label: 'Log In to See Yours' }
+    return ctx.hasOwnRecap ? { kind: 'own', label: 'See Your Own Recap' } : { kind: 'community', label: 'See the Community Recap' }
 }
 
 function summaryLede(recap: PlayerRecap, ctx: StoryContext): LedePart[] {

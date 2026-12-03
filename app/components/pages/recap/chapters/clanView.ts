@@ -69,16 +69,16 @@ function shareOf(part: number, whole: number): string {
 function clanLede(clan: Chapter<'clan'>): LedePart[] {
     return [
         { text: clan.name, mark: 'accent' },
-        { text: ` finished #${formatCount(clan.rank)} of ${formatCount(clan.of)} ${clan.of === 1 ? 'clan' : 'clans'} on caps.` },
+        { text: ` finished #${formatCount(clan.rank)} of ${formatCount(clan.of)} ${clan.of === 1 ? 'clan' : 'clans'} in caps.` },
     ]
 }
 
 function clanTiles(clan: Chapter<'clan'>, share: ClanShare | null): FactTile[] {
     const candidates: (FactTile | null)[] = [
-        { label: 'Clan caps', value: formatCount(clan.caps), tone: 'caps' },
-        share ? { label: 'Your share', value: `${share.caps} of caps` } : null,
+        { label: 'Clan Caps', value: formatCount(clan.caps), tone: 'caps' },
+        share ? { label: 'Your Share', value: `${share.caps} of caps` } : null,
         clan.wrs > 0 ? { label: 'Clan WRs', value: formatCount(clan.wrs), tone: 'records' } : null,
-        clan.hours > 0 ? { label: 'Clan hours', value: formatHours(clan.hours), tone: 'playtime' } : null,
+        clan.hours > 0 ? { label: 'Clan Hours', value: formatHours(clan.hours), tone: 'playtime' } : null,
     ]
     return candidates.filter((tile): tile is FactTile => tile !== null)
 }
@@ -127,7 +127,7 @@ export function clanSlide(recap: PlayerRecap, ctx: StoryContext): StorySlide | n
         key: 'clan',
         palette: SLIDE_PALETTES.clan,
         durationMs: DENSE_DURATION_MS,
-        label: 'Your clan',
+        label: 'Your Clan',
         lede: clanLede(clan),
         main,
         tiles: clanTiles(clan, share),

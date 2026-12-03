@@ -56,19 +56,23 @@ const MEDAL_WORD: Record<CupMedal, string> = { gold: 'Gold', silver: 'Silver', b
 
 const MEDAL_TITLE: Record<CupMedal, string> = {
     gold: 'Champions',
-    silver: 'Silver medalists',
-    bronze: 'Bronze medalists',
+    silver: 'Silver Medalists',
+    bronze: 'Bronze Medalists',
 }
 
 const CREW_VERB: Record<NonNullable<Cup['crew_roles']>[number]['role'], string> = {
     caster: 'Cast',
     streamer: 'Streamed',
-    referee: 'Refereed',
+    referee: 'Adminned',
 }
 
 const ORDINAL_FINISH = /^\d+(st|nd|rd|th)$/
 
 const THIRD_PLACE_ROUND = /third/i
+
+function theEvent(name: string): string {
+    return /^the /i.test(name) ? name : `the ${name}`
+}
 
 function score(pair: readonly [number, number]): string {
     return `${formatCount(pair[0])}–${formatCount(pair[1])}`
@@ -81,7 +85,7 @@ function wdl(record: WDL): string {
 
 function groupTitle(finish: string | undefined): string | null {
     if (!finish) return null
-    if (ORDINAL_FINISH.test(finish)) return `${finish} place`
+    if (ORDINAL_FINISH.test(finish)) return `${finish} Place`
     return `Went ${finish.replace('-', '–')}`
 }
 
@@ -101,7 +105,7 @@ function cupSteps(cup: Cup): CupStep[] {
         return {
             round: step.label,
             title: step.opponent ?? groupTitle(step.finish),
-            score: groupMaps ? `${formatCount(groupMaps[0])}/${formatCount(groupMaps[1])}` : null,
+            score: groupMaps ? `${formatCount(groupMaps[0])}/${formatCount(groupMaps[1])} maps` : null,
             lost: false,
         }
     })
@@ -117,23 +121,23 @@ function predictionFacts(cup: Cup): CupPredictions | null {
     const standing = formatStanding(predictions.standing)
     const line = [
         bets,
-        standing && `${standing} on the leaderboard`,
-        bestCall && `best call: ${bestCall.label}, paid ${bestCall.payout}`,
+        standing && `${standing} on the Leaderboard`,
+        bestCall && `Best Prediction: ${bestCall.label}, paid ${bestCall.payout}`,
     ].filter(Boolean).join(' · ')
     return { bets, bestCall, standing, line }
 }
 
 function standingTiles(predictions: CupPredictions | null): FactTile[] {
-    return predictions?.standing ? [{ label: 'Predictor rank', value: predictions.standing }] : []
+    return predictions?.standing ? [{ label: 'Predictor Rank', value: predictions.standing }] : []
 }
 
 function playerLede(cup: Cup): LedePart[] {
     if (cup.medal) {
-        const rest = cup.medal === 'silver' && cup.one_map_from_gold ? ' One map from gold.' : null
+        const rest = cup.medal === 'silver' && cup.one_map_from_gold ? ' One game from gold.' : null
         const tail = rest ?? {
-            gold: ` Champions of ${cup.event.name}.`,
-            silver: ` Runners-up at ${cup.event.name}.`,
-            bronze: ` On the podium at ${cup.event.name}.`,
+            gold: ` Champions of ${theEvent(cup.event.name)}.`,
+            silver: ` Runners-up at ${theEvent(cup.event.name)}.`,
+            bronze: ` On the podium at ${theEvent(cup.event.name)}.`,
         }[cup.medal]
         return [{ text: `${MEDAL_WORD[cup.medal]}.`, mark: 'accent' }, { text: tail }]
     }
@@ -141,7 +145,7 @@ function playerLede(cup: Cup): LedePart[] {
     const team = cup.team?.name ?? 'Your team'
     return furthest
         ? [{ text: team, mark: 'accent' }, { text: ` reached the ${furthest.label}.` }]
-        : [{ text: team, mark: 'accent' }, { text: ` played ${cup.event.name}.` }]
+        : [{ text: team, mark: 'accent' }, { text: ` played ${theEvent(cup.event.name)}.` }]
 }
 
 function playerSlide(cup: Cup): Omit<StorySlide, 'key' | 'palette' | 'label' | 'joke'> {
@@ -158,9 +162,9 @@ function playerSlide(cup: Cup): Omit<StorySlide, 'key' | 'palette' | 'label' | '
     }
     const tiles: FactTile[] = [
         ...(record ? [{ label: 'Matches', value: wdl(record.matches) }] : []),
-        ...(cup.signature ? [{ label: 'Signature pick', value: displayMapName(cup.signature.map) }] : []),
-        ...(cup.most_banned ? [{ label: 'Vetoed the most', value: displayMapName(cup.most_banned.map) }] : []),
-        ...(cup.records_held ? [{ label: 'Cup records', value: formatCount(cup.records_held), tone: 'records' as const }] : []),
+        ...(cup.signature ? [{ label: 'Signature Pick', value: displayMapName(cup.signature.map) }] : []),
+        ...(cup.most_banned ? [{ label: 'Vetoed the Most', value: displayMapName(cup.most_banned.map) }] : []),
+        ...(cup.records_held ? [{ label: 'Cup Records', value: formatCount(cup.records_held), tone: 'records' as const }] : []),
     ]
     return { durationMs: DENSE_DURATION_MS, lede: playerLede(cup), main, tiles }
 }
@@ -179,10 +183,10 @@ function crewSlide(cup: Cup): Omit<StorySlide, 'key' | 'palette' | 'label' | 'jo
         }
         return {
             durationMs: DEFAULT_DURATION_MS,
-            lede: [{ text: 'Crew.', mark: 'accent' }, { text: ` You covered ${plural(covered, 'match', 'matches')} of ${cup.event.name}.` }],
+            lede: [{ text: 'Crew.', mark: 'accent' }, { text: ` You covered ${plural(covered, 'match', 'matches')} of ${theEvent(cup.event.name)}.` }],
             main,
             tiles: [
-                ...(cup.predictions ? [{ label: 'Bets placed', value: formatCount(cup.predictions.bets) }] : []),
+                ...(cup.predictions ? [{ label: 'Bets Placed', value: formatCount(cup.predictions.bets) }] : []),
                 ...standingTiles(predictions),
             ],
         }
@@ -192,7 +196,7 @@ function crewSlide(cup: Cup): Omit<StorySlide, 'key' | 'palette' | 'label' | 'jo
     const main: CupPredictorMain = { variant: 'predictor', bets, unit: bets === 1 ? 'bet' : 'bets', predictions }
     return {
         durationMs: DEFAULT_DURATION_MS,
-        lede: [{ text: 'Predictor.', mark: 'accent' }, { text: ` You called ${cup.event.name} from the stands.` }],
+        lede: [{ text: 'Predictor.', mark: 'accent' }, { text: ` You predicted ${theEvent(cup.event.name)} from Twitch chat.` }],
         main,
         tiles: standingTiles(predictions),
     }

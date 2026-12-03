@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { RecapStatus, RecapViewPatch, RecapViewStart, SlideKey } from '../app/utils/api'
 import { SLIDE_ORDER } from '../app/components/recap/tracker/trackerView'
 import { communityRecapFixture, recapFixture, recapStatusFixture } from '../app/utils/fixtures/recapFixtures'
-import { serveRecapApi, type RecapApiSetup, type RecapFakeApi } from './recapHarness'
+import { chooser, serveRecapApi, type RecapApiSetup, type RecapFakeApi } from './recapHarness'
 
 const OWN = recapFixture('full')
 const OTHER = recapFixture('full-pct')
@@ -61,7 +61,7 @@ test.describe('the saved time zone', () => {
 
     test('the first own open saves the browser zone before reading the recap', async ({ context, page }) => {
         const api = await serveRecapApi(context, signedIn(UNSAVED))
-        await page.goto('/recap')
+        await page.goto('/recap/2026')
         await expectStoryOpen(page)
         const calls = api.calls()
         const saves = calls.filter(call => call.method === 'PUT' && call.path === '/recap/me/preferences')
@@ -73,7 +73,7 @@ test.describe('the saved time zone', () => {
 
     test('an open with a stored zone saves none', async ({ context, page }) => {
         const api = await serveRecapApi(context, signedIn(STORED))
-        await page.goto('/recap')
+        await page.goto('/recap/2026')
         await expectStoryOpen(page)
         expect(api.callsTo('GET', OWN_READ).length).toBeGreaterThan(0)
         expect(api.callsTo('PUT', '/recap/me/preferences')).toHaveLength(0)
@@ -90,13 +90,25 @@ test.describe('the saved time zone', () => {
 test.describe('the view tracker', () => {
     test('a signed-in open of your own recap starts one view from self', async ({ context, page }) => {
         const api = await serveRecapApi(context, signedIn(STORED))
-        await page.goto('/recap')
+        await page.goto('/recap/2026')
         await expectStoryOpen(page)
         const starts = await viewStarts(api)
         await settle(page)
         expect(api.callsTo('POST', VIEWS)).toHaveLength(1)
         expect(starts[0]).toEqual({ source: 'self', slide_count: expect.any(Number) })
         expect(starts[0].slide_count).toBeGreaterThan(0)
+        expect(api.callsTo('POST', VIEWS)[0].path).toBe(`${OWN_READ}/views`)
+    })
+
+    test('the chooser starts no view, and picking your own starts one from self', async ({ context, page }) => {
+        const api = await serveRecapApi(context, signedIn(STORED))
+        await page.goto('/recap')
+        await expect(chooser(page)).toBeVisible(FIRST_LOAD)
+        await settle(page)
+        expect(api.callsTo('POST', VIEWS)).toHaveLength(0)
+        await chooser(page).getByRole('button', { name: 'Open Your Recap', exact: true }).click()
+        const starts = await viewStarts(api)
+        expect(starts).toEqual([{ source: 'self', slide_count: expect.any(Number) }])
         expect(api.callsTo('POST', VIEWS)[0].path).toBe(`${OWN_READ}/views`)
     })
 
@@ -110,7 +122,7 @@ test.describe('the view tracker', () => {
 
     test('stepping forward sends forward-only, batched progress and one finish', async ({ context, page }) => {
         const api = await serveRecapApi(context, signedIn(STORED))
-        await page.goto('/recap')
+        await page.goto('/recap/2026')
         await expectStoryOpen(page)
         const [{ slide_count: slideCount }] = await viewStarts(api)
         for (let index = 1; index < slideCount; index++) {
@@ -142,7 +154,7 @@ test.describe('the view tracker', () => {
             starts.push(route.request().postDataJSON())
             return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { success: true, data: { view: null } } })
         })
-        await page.goto('/recap')
+        await page.goto('/recap/2026')
         await expectStoryOpen(page)
         await expect.poll(() => starts.length, FIRST_LOAD).toBe(1)
         await step(page, 'Next')

@@ -3,7 +3,7 @@ import { expect, test, type BrowserContext, type Page, type Route } from '@playw
 import type { PlayerRecap, RecapStatus, RecapViewPatch, RecapViewStart } from '../app/utils/api'
 import { communityRecapFixture, recapFixture, recapStatusFixture } from '../app/utils/fixtures/recapFixtures'
 import type { Person } from './mobile/fixtures/synthetic/people'
-import { serveRecapApi, type RecapApiSetup, type RecapFakeApi } from './recapHarness'
+import { serveRecapApi, stepToSlide, type RecapApiSetup, type RecapFakeApi } from './recapHarness'
 
 const OWN = recapFixture('full')
 const OWN_2025: PlayerRecap = { ...recapFixture('full'), year: 2025 }
@@ -68,12 +68,7 @@ function summary(page: Page) {
 }
 
 async function reachSummary(page: Page) {
-    const slide = story(page).locator('[data-story-slide]')
-    await expect(slide).toHaveAttribute('data-story-slide', /.+/, FIRST_LOAD)
-    await expect(async () => {
-        if (await slide.getAttribute('data-story-slide') !== 'summary') await page.keyboard.press('ArrowRight')
-        await expect(slide).toHaveAttribute('data-story-slide', 'summary', { timeout: 500 })
-    }).toPass(FIRST_LOAD)
+    await stepToSlide(page, 'summary')
     await expect(summary(page)).toBeVisible()
 }
 
@@ -86,7 +81,7 @@ async function expectCardShown(page: Page, format: 'story' | 'square') {
 async function saveImage(page: Page): Promise<{ name: string; signature: string }> {
     const [download] = await Promise.all([
         page.waitForEvent('download'),
-        summary(page).getByRole('button', { name: 'Save image' }).click(),
+        summary(page).getByRole('button', { name: 'Save Image', exact: true }).click(),
     ])
     const bytes = await readFile(await download.path())
     return { name: download.suggestedFilename(), signature: bytes.subarray(0, 8).toString('hex') }
@@ -115,9 +110,9 @@ test.describe('the summary slide for the recap\'s player', () => {
         expect(cards.requests.filter(request => request.format === 'story')).toHaveLength(1)
         await expect(summary(page).getByText('Viewed 37 times')).toBeVisible()
         await expect(summary(page).getByRole('switch')).not.toBeChecked()
-        await expect(summary(page).getByText('Hidden from others')).toHaveCount(0)
-        await expect(summary(page).getByRole('link', { name: 'Recap views' })).toHaveCount(0)
-        await expect(summary(page).getByText(/^(See your own Recap|See the community Recap|Log in to see yours)$/)).toHaveCount(0)
+        await expect(summary(page).getByText('Hidden From Others', { exact: true })).toHaveCount(0)
+        await expect(summary(page).getByRole('link', { name: 'Recap Views', exact: true })).toHaveCount(0)
+        await expect(summary(page).getByText(/^(See Your Own Recap|See the Community Recap|Log In to See Yours)$/i)).toHaveCount(0)
         await expect(summary(page).getByRole('button', { name: '2026' })).toHaveAttribute('aria-current', 'page')
         await expect(summary(page).getByRole('navigation', { name: 'Other years' }).locator('button, a')).toHaveText(['2026', '2025', '2024', '2023'])
         await expect(summary(page).getByRole('link', { name: '2025' })).toHaveAttribute('href', `/recap/2025/${OWN.player.id}`)
@@ -146,9 +141,9 @@ test.describe('the summary slide for the recap\'s player', () => {
         await summary(page).getByRole('radio', { name: /Square/ }).click()
         await expect(summary(page).locator('[data-summary-card="square"]')).toHaveAttribute('data-state', 'failed')
 
-        await summary(page).getByRole('button', { name: 'Save image' }).click()
+        await summary(page).getByRole('button', { name: 'Save Image', exact: true }).click()
         await expect(summary(page).getByRole('alert')).toHaveText("Couldn't save the image. Try again.")
-        await expect(summary(page).getByRole('button', { name: 'Save image' })).toBeEnabled()
+        await expect(summary(page).getByRole('button', { name: 'Save Image', exact: true })).toBeEnabled()
         await expect(story(page).locator('[data-story-slide]')).toHaveAttribute('data-story-slide', 'summary')
         expect(patches(api).filter(patch => patch.card_download)).toEqual([])
 
@@ -161,8 +156,8 @@ test.describe('the summary slide for the recap\'s player', () => {
         const { api } = await open(context, page, SETUP, `/recap/2026/${OWN.player.id}`)
         await reachSummary(page)
 
-        await summary(page).getByRole('button', { name: 'Copy link' }).click()
-        await expect(summary(page).getByRole('button', { name: 'Link copied' })).toBeVisible()
+        await summary(page).getByRole('button', { name: 'Copy Link', exact: true }).click()
+        await expect(summary(page).getByRole('button', { name: 'Link Copied', exact: true })).toBeVisible()
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`https://utbt.net/recap/2026/${OWN.player.id}`)
         await expect.poll(() => patches(api).filter(patch => patch.link_copy).length, FIRST_LOAD).toBe(1)
     })
@@ -189,12 +184,12 @@ test.describe('the summary slide for the recap\'s player', () => {
 
         await summary(page).getByRole('switch').click()
         await expect(summary(page).getByRole('switch')).toBeChecked()
-        await expect(summary(page).getByText('Hidden from others')).toBeVisible()
+        await expect(summary(page).getByText('Hidden From Others', { exact: true })).toBeVisible()
         expect(api.callsTo('PUT', '/recap/me/preferences').map(call => call.body)).toEqual([{ hidden: true }])
 
         await summary(page).getByRole('switch').click()
         await expect(summary(page).getByRole('switch')).not.toBeChecked()
-        await expect(summary(page).getByText('Hidden from others')).toHaveCount(0)
+        await expect(summary(page).getByText('Hidden From Others', { exact: true })).toHaveCount(0)
         expect(api.callsTo('PUT', '/recap/me/preferences').map(call => call.body)).toEqual([{ hidden: true }, { hidden: false }])
     })
 
@@ -204,7 +199,7 @@ test.describe('the summary slide for the recap\'s player', () => {
         await reachSummary(page)
 
         await expect(summary(page).getByRole('switch')).toBeChecked()
-        await expect(summary(page).getByText('Hidden from others')).toBeVisible()
+        await expect(summary(page).getByText('Hidden From Others', { exact: true })).toBeVisible()
         await expect(summary(page).getByText(/^Viewed/)).toHaveCount(0)
     })
 
@@ -213,19 +208,19 @@ test.describe('the summary slide for the recap\'s player', () => {
         await open(context, page, { ...SETUP, status: owner }, `/recap/2026/${OWN.player.id}`)
         await reachSummary(page)
 
-        await summary(page).getByRole('link', { name: 'Recap views' }).click()
+        await summary(page).getByRole('link', { name: 'Recap Views', exact: true }).click()
         await expect(page).toHaveURL(/\/admin\/recap$/)
     })
 })
 
 test.describe('the summary slide for everyone else', () => {
-    test('another player\'s link ends with "See your own Recap", which opens yours', async ({ context, page }) => {
+    test('another player\'s link ends with "See Your Own Recap", which opens yours', async ({ context, page }) => {
         const { api } = await open(context, page, { status: LIVE, players: [OWN, OTHER], community: [COMMUNITY_2026], viewer: VIEWER }, `/recap/2026/${OTHER.player.id}`)
         await reachSummary(page)
 
         await expect(summary(page).getByRole('switch')).toHaveCount(0)
         await expect(summary(page).getByText(/^Viewed/)).toHaveCount(0)
-        await summary(page).getByRole('link', { name: 'See your own Recap' }).click()
+        await summary(page).getByRole('link', { name: 'See Your Own Recap', exact: true }).click()
         await expect(page).toHaveURL(/\/recap\/2026$/)
         await expect.poll(() => api.callsTo('GET', `/recap/2026/${OWN.player.id}`).length, FIRST_LOAD).toBeGreaterThan(0)
         await expect(story(page).locator('[data-story-slide]')).toHaveAttribute('data-story-slide', /.+/, FIRST_LOAD)
@@ -235,7 +230,7 @@ test.describe('the summary slide for everyone else', () => {
         const { api } = await open(context, page, { status: STRANGER_STATUS, players: [OTHER], community: [COMMUNITY_2026], viewer: STRANGER }, `/recap/2026/${OTHER.player.id}`)
         await reachSummary(page)
 
-        await summary(page).getByRole('link', { name: 'See the community Recap' }).click()
+        await summary(page).getByRole('link', { name: 'See the Community Recap', exact: true }).click()
         await expect(page).toHaveURL(/\/recap\/2026$/)
         await expect.poll(() => api.callsTo('GET', '/recap/2026').length, FIRST_LOAD).toBeGreaterThan(0)
     })
@@ -245,12 +240,12 @@ test.describe('the summary slide for everyone else', () => {
         const { cards } = await open(context, page, { status: { ...LIVE, me: null }, players: [OTHER], community: [COMMUNITY_2026] }, `/recap/2026/${OTHER.player.id}`)
         await reachSummary(page)
 
-        await expect(summary(page).getByRole('button', { name: 'Log in to see yours' })).toBeVisible()
+        await expect(summary(page).getByRole('button', { name: 'Log In to See Yours', exact: true })).toBeVisible()
         await expect(summary(page).getByRole('switch')).toHaveCount(0)
         await expectCardShown(page, 'story')
         expect(cards.requests.every(request => request.authorization === null)).toBe(true)
         expect(await saveImage(page)).toEqual({ name: 'utbt-recap-2026-glimmervole-story.png', signature: PNG_SIGNATURE })
-        await summary(page).getByRole('button', { name: 'Copy link' }).click()
+        await summary(page).getByRole('button', { name: 'Copy Link', exact: true }).click()
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`https://utbt.net/recap/2026/${OTHER.player.id}`)
     })
 })

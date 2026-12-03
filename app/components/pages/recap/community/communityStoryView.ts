@@ -63,8 +63,8 @@ export type CommunityFameList = { key: CommunityFameKey; title: string; tone?: F
 export type CommunityFameMain = { lists: CommunityFameList[] }
 
 export type CommunitySummaryCta =
-    | { kind: 'login'; label: 'Log in to see yours' }
-    | { kind: 'own'; label: 'See your own Recap' }
+    | { kind: 'login'; label: 'Log In to See Yours' }
+    | { kind: 'own'; label: 'See Your Own Recap' }
 
 export type CommunitySummaryMain = {
     year: number
@@ -95,11 +95,21 @@ export function isCommunityIntroDay(today: string, year: number, newestLiveYear:
     return Number(today.slice(5, 7)) === DECEMBER && year === newestLiveYear
 }
 
-function slide(key: CommunitySlideKey, recap: CommunityRecap, parts: Omit<StorySlide, 'key' | 'palette' | 'label' | 'durationMs'> & { durationMs?: number | null }): StorySlide {
+const SECTION_LABELS: Readonly<Record<Exclude<CommunitySlideKey, 'intro'>, (year: number) => string>> = {
+    'community-numbers': () => 'The Numbers',
+    'community-map': () => 'Map of the Year',
+    'community-new-maps': () => 'New Maps',
+    'community-day': () => 'Busiest Day',
+    'community-cup': () => 'World Cup',
+    'community-fame': () => 'Hall of Fame',
+    'community-summary': year => `That Was ${year}`,
+}
+
+function slide(key: Exclude<CommunitySlideKey, 'intro'>, recap: CommunityRecap, parts: Omit<StorySlide, 'key' | 'palette' | 'label' | 'durationMs'> & { durationMs?: number | null }): StorySlide {
     return {
         key,
         palette: SLIDE_PALETTES[key],
-        label: `UTBT Recap ${recap.year}`,
+        label: SECTION_LABELS[key](recap.year),
         durationMs: DEFAULT_DURATION_MS,
         ...parts,
     }
@@ -130,12 +140,12 @@ export function communityIntroSlide(recap: CommunityRecap, ctx: StoryContext): S
 function headlineFigures(recap: CommunityRecap): CommunityFigure[] {
     const { totals } = recap
     const figures: (CommunityFigure | null)[] = [
-        totals.hours === null ? null : { key: 'hours', label: 'Hours played', value: wholeHours(totals.hours), tone: 'playtime' },
+        totals.hours === null ? null : { key: 'hours', label: 'Hours Played', value: wholeHours(totals.hours), tone: 'playtime' },
         { key: 'caps', label: 'Caps', value: formatCount(totals.caps), tone: 'caps' },
-        totals.players > 0 ? { key: 'players', label: 'Players with a Recap', value: formatCount(totals.players) } : null,
-        totals.world_records > 0 ? { key: 'world_records', label: 'World records', value: formatCount(totals.world_records), tone: 'records' } : null,
-        totals.maps_added > 0 ? { key: 'maps_added', label: 'Maps added', value: formatCount(totals.maps_added) } : null,
-        totals.new_players > 0 ? { key: 'new_players', label: 'New players', value: formatCount(totals.new_players) } : null,
+        totals.players > 0 ? { key: 'players', label: 'Players With a Recap', value: formatCount(totals.players) } : null,
+        totals.world_records > 0 ? { key: 'world_records', label: 'World Records', value: formatCount(totals.world_records), tone: 'records' } : null,
+        totals.maps_added > 0 ? { key: 'maps_added', label: 'Maps Added', value: formatCount(totals.maps_added) } : null,
+        totals.new_players > 0 ? { key: 'new_players', label: 'New Players', value: formatCount(totals.new_players) } : null,
     ]
     return figures.filter(isPresent)
 }
@@ -152,7 +162,7 @@ export function communityNumbersSlide(recap: CommunityRecap, _ctx: StoryContext)
         { label: 'Deaths', value: formatCount(totals.deaths) },
         totals.dodges === null ? null : { label: 'Dodges', value: formatCount(totals.dodges) },
         totals.spectating_hours === null ? null : { label: 'Spectating', value: formatHours(totals.spectating_hours), tone: 'playtime' },
-        { label: 'Maps capped', value: formatCount(totals.maps_capped), tone: 'caps' },
+        { label: 'Maps Capped', value: formatCount(totals.maps_capped), tone: 'caps' },
     ]
     const main: CommunityNumbersMain = { year: recap.year, figures: headlineFigures(recap) }
     return slide('community-numbers', recap, {
@@ -175,13 +185,13 @@ export function communityMapSlide(recap: CommunityRecap, _ctx: StoryContext): St
         { label: 'Players', value: formatCount(top.players) },
         amount,
         hardest && hardest.caps > 0
-            ? { label: 'Hardest map', value: `${bareMapName(hardest.map)} · ${formatHours(hardest.hours / hardest.caps)} per cap` }
+            ? { label: 'Hardest Map', value: `${bareMapName(hardest.map)} · ${formatHours(hardest.hours / hardest.caps)} per cap` }
             : null,
-        beaten ? { label: 'Most-beaten record', value: `${bareMapName(beaten.map)} · ${counted(beaten.breaks, 'new record', 'new records')}`, tone: 'records' } : null,
+        beaten ? { label: 'Most-Beaten Record', value: `${bareMapName(beaten.map)} · ${counted(beaten.breaks, 'new record', 'new records')}`, tone: 'records' } : null,
     ]
     const main: CommunityMapMain = { map: top.map }
     return slide('community-map', recap, {
-        lede: [{ text: 'The map of ' }, { text: String(recap.year), mark: 'accent' }, { text: '.' }],
+        lede: [{ text: 'The Map of ' }, { text: String(recap.year), mark: 'accent' }, { text: '.' }],
         main,
         tiles: tiles.filter(isPresent),
         joke: pickJoke(COMMUNITY_MAP_JOKES, { hardest_map: hardest, most_beaten_wr: beaten }),
@@ -247,8 +257,8 @@ export function communityDaySlide(recap: CommunityRecap, _ctx: StoryContext): St
     }))
     const main: CommunityDayMain = { months, hours: hours !== null, busiest: day ? formatRecapDate(day.date) : null }
     const dayAmount: FactTile | null = !day ? null
-        : isPresent(day.hours) ? { label: 'That day', value: formatHours(day.hours), tone: 'playtime' }
-        : isPresent(day.caps) ? { label: 'That day', value: counted(day.caps, 'cap', 'caps'), tone: 'caps' }
+        : isPresent(day.hours) ? { label: 'That Day', value: formatHours(day.hours), tone: 'playtime' }
+        : isPresent(day.caps) ? { label: 'That Day', value: counted(day.caps, 'cap', 'caps'), tone: 'caps' }
         : null
     const tiles: (FactTile | null)[] = [dayAmount, day ? { label: 'Players', value: formatCount(day.players) } : null]
     return slide('community-day', recap, {
@@ -272,7 +282,7 @@ export function communityCupSlide(recap: CommunityRecap, _ctx: StoryContext): St
     return slide('community-cup', recap, {
         durationMs: DENSE_DURATION_MS,
         lede: champion.place === 1
-            ? [{ text: champion.name, mark: 'accent' }, { text: ` won ${cup.event.name}.` }]
+            ? [{ text: champion.name, mark: 'accent' }, { text: ` won the ${cup.event.name}.` }]
             : [{ text: cup.event.name }, { text: '.' }],
         main,
         tiles: [],
@@ -283,8 +293,8 @@ export function communityCupSlide(recap: CommunityRecap, _ctx: StoryContext): St
 const FAME_LISTS: readonly { key: CommunityFameKey; title: string; tone?: FactTile['tone']; format: (value: number) => string }[] = [
     { key: 'hours', title: 'Hours', tone: 'playtime', format: formatHours },
     { key: 'caps', title: 'Caps', tone: 'caps', format: formatCount },
-    { key: 'world_records', title: 'World records', tone: 'records', format: formatCount },
-    { key: 'maps', title: 'Maps capped', format: formatCount },
+    { key: 'world_records', title: 'World Records', tone: 'records', format: formatCount },
+    { key: 'maps', title: 'Maps Capped', format: formatCount },
 ]
 
 export function communityFameSlide(recap: CommunityRecap, _ctx: StoryContext): StorySlide | null {
@@ -300,7 +310,7 @@ export function communityFameSlide(recap: CommunityRecap, _ctx: StoryContext): S
     const main: CommunityFameMain = { lists }
     return slide('community-fame', recap, {
         durationMs: DENSE_DURATION_MS,
-        lede: [{ text: 'The hall of fame of ' }, { text: String(recap.year), mark: 'accent' }, { text: '.' }],
+        lede: [{ text: 'The ' }, { text: String(recap.year), mark: 'accent' }, { text: ' Hall of Fame.' }],
         main,
         tiles: [],
         joke: pickJoke(COMMUNITY_FAME_JOKES, { topMaps: recap.hall_of_fame.maps[0]?.value ?? null }),
@@ -313,8 +323,8 @@ function summaryTotals(recap: CommunityRecap): CommunityFigure[] {
         totals.hours === null ? null : { key: 'hours', label: 'Hours', value: wholeHours(totals.hours), tone: 'playtime' },
         { key: 'caps', label: 'Caps', value: formatCount(totals.caps), tone: 'caps' },
         { key: 'players', label: 'Players', value: formatCount(totals.players) },
-        { key: 'world_records', label: 'World records', value: formatCount(totals.world_records), tone: 'records' },
-        { key: 'maps_capped', label: 'Maps capped', value: formatCount(totals.maps_capped) },
+        { key: 'world_records', label: 'World Records', value: formatCount(totals.world_records), tone: 'records' },
+        { key: 'maps_capped', label: 'Maps Capped', value: formatCount(totals.maps_capped) },
     ]
     return figures.filter(isPresent).slice(0, SUMMARY_TOTALS)
 }
@@ -326,8 +336,8 @@ function summaryYears(recap: CommunityRecap): SummaryYear[] {
 }
 
 function summaryCta(ctx: StoryContext): CommunitySummaryCta | null {
-    if (ctx.viewer === 'anonymous') return { kind: 'login', label: 'Log in to see yours' }
-    return ctx.hasOwnRecap ? { kind: 'own', label: 'See your own Recap' } : null
+    if (ctx.viewer === 'anonymous') return { kind: 'login', label: 'Log In to See Yours' }
+    return ctx.hasOwnRecap ? { kind: 'own', label: 'See Your Own Recap' } : null
 }
 
 export function communitySummarySlide(recap: CommunityRecap, ctx: StoryContext): StorySlide {

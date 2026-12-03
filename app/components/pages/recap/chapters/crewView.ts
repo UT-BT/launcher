@@ -18,7 +18,7 @@ const CREW_SIZE = 5
 
 const HOURS = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
 
-const PARTNER_LABELS = ['Team-run partner', 'Next in line'] as const
+const PARTNER_LABELS = ['Team-Run Partner', 'Next in Line'] as const
 
 function plural(count: number, word: string): string {
     return `${formatCount(count)} ${word}${count === 1 ? '' : 's'}`
@@ -30,11 +30,11 @@ export function crewSlide(recap: PlayerRecap, ctx: StoryContext): StorySlide | n
     if (!crew || !first) return null
 
     const partnerTiles: FactTile[] = crew.partners.slice(0, PARTNER_LABELS.length).map((partner, position) => ({
-        label: `${PARTNER_LABELS[position]} · ${plural(partner.runs, 'run')}`,
-        value: partner.alias,
+        label: PARTNER_LABELS[position],
+        value: `${partner.alias} · ${plural(partner.runs, 'run')}`,
     }))
     const beatsShare = Math.floor(crew.together_beats_pct)
-    const metTile: FactTile[] = ctx.layout === 'portrait' ? [] : [{ label: 'Players met', value: formatCount(crew.met) }]
+    const metTile: FactTile[] = ctx.layout === 'portrait' ? [] : [{ label: 'Players Met', value: formatCount(crew.met) }]
 
     const main: CrewMain = {
         top: { id: first.id, alias: first.alias, hours: HOURS.format(first.hours) },
@@ -45,7 +45,7 @@ export function crewSlide(recap: PlayerRecap, ctx: StoryContext): StorySlide | n
             rank: position + 2,
         })),
         beats: beatsShare > 0
-            ? `That's more than ${formatCount(beatsShare)}% of players played all year, on their own.`
+            ? `That's more than ${formatCount(beatsShare)}% of players logged all year.`
             : null,
     }
 
@@ -53,7 +53,7 @@ export function crewSlide(recap: PlayerRecap, ctx: StoryContext): StorySlide | n
         key: 'crew',
         palette: SLIDE_PALETTES.crew,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'Your crew',
+        label: 'Your Crew',
         lede: [
             { text: 'You shared a server with ' },
             { text: plural(crew.met, 'player'), mark: 'accent' },

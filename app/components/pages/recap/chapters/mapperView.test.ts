@@ -38,7 +38,7 @@ describe('mapperSlide', () => {
 
     it('is an emerald slide that leads with the players who ran the maps', () => {
         const slide = slideOf(MAPPER)
-        expect(slide).toMatchObject({ key: 'mapper', palette: 'emerald', durationMs: 10_000, label: 'Your maps' })
+        expect(slide).toMatchObject({ key: 'mapper', palette: 'emerald', durationMs: 20_000, label: 'Your Maps' })
         expect(slide.lede).toEqual([{ text: '71 players', mark: 'accent' }, { text: ' ran your maps in 2026.' }])
     })
 
@@ -57,7 +57,7 @@ describe('mapperSlide', () => {
             name: 'TestVault',
             released: 'Feb 14',
             difficulty: '7.8',
-            othersHours: '64 h',
+            othersHours: '64h',
             players: '39',
             caps: '151',
             wrHolder: { id: '900000000000010011', alias: 'SableKite' },
@@ -93,7 +93,7 @@ describe('mapperSlide', () => {
         it('leaves out the tiles that compare maps', () => {
             expect(slideOf(ONE_MAP).tiles).toEqual([
                 { label: 'Released in 2026', value: '1 map' },
-                { label: 'Caps by others', value: '30', tone: 'caps' },
+                { label: 'Caps by Others', value: '30', tone: 'caps' },
             ])
         })
     })
@@ -116,20 +116,20 @@ describe('mapperSlide', () => {
         it('puts released, caps by others, most played and hardest in that order', () => {
             expect(slideOf(MAPPER).tiles).toEqual([
                 { label: 'Released in 2026', value: '3 maps' },
-                { label: 'Caps by others', value: '248', tone: 'caps' },
-                { label: 'Most played', value: 'TestVault · 64 h', tone: 'playtime' },
-                { label: 'Hardest', value: 'TestVault · 7.8' },
+                { label: 'Caps by Others', value: '248', tone: 'caps' },
+                { label: 'Most Played', value: 'TestVault · 64h', tone: 'playtime' },
+                { label: 'Hardest Map', value: 'TestVault · Difficulty 7.8' },
             ])
         })
 
         it('skips released when nothing came out this year, and hardest without difficulties', () => {
             const maps = (MAPPER.chapters.mapper as Mapper).maps.map(entry => ({ ...entry, difficulty: null }))
-            expect(slideOf(withMapper({ released: 0, maps })).tiles.map(tile => tile.label)).toEqual(['Caps by others', 'Most played'])
+            expect(slideOf(withMapper({ released: 0, maps })).tiles.map(tile => tile.label)).toEqual(['Caps by Others', 'Most Played'])
         })
 
         it('keeps the first two on phone', () => {
             const slide = buildStory(MAPPER, storyContext({ layout: 'portrait' })).find(candidate => candidate.key === 'mapper')
-            expect(slide?.tiles.map(tile => tile.label)).toEqual(['Released in 2026', 'Caps by others'])
+            expect(slide?.tiles.map(tile => tile.label)).toEqual(['Released in 2026', 'Caps by Others'])
         })
     })
 
@@ -142,9 +142,9 @@ describe('mapperSlide', () => {
         })
 
         it('starts from the stingy map', () => {
-            expect(slideOf(FULL).joke).toBe('13 players tried TestQuarrel. It let 1 cap through all year. Working as intended.')
+            expect(slideOf(FULL).joke).toBe('13 players tried TestQuarrel. Only 1 cap throughout the year. Working as intended.')
             const twice = withMapper({ maps: [map('TestKnot', { players: 16, caps: 2 })] })
-            expect(slideOf(twice).joke).toBe('16 players tried TestKnot. It let 2 caps through all year. Working as intended.')
+            expect(slideOf(twice).joke).toBe('16 players tried TestKnot. Only 2 caps throughout the year. Working as intended.')
         })
 
         it('says when a map let no cap through at all', () => {
@@ -158,9 +158,9 @@ describe('mapperSlide', () => {
 
         it('says nobody has run them yet', () => {
             const fresh = withMapper({ players: 0, others_hours: 0, maps: [map('TestFresh', { players: 0, caps: 0, others_hours: 0 })] })
-            expect(slideOf(fresh).joke).toBe('Nobody has run it yet. Somebody has to be first.')
+            expect(slideOf(fresh).joke).toBe('Nobody has run it yet. Who will be the first?')
             const two = withMapper({ players: 0, others_hours: 0, maps: [map('TestFresh', { players: 0, caps: 0 }), map('TestNewer', { players: 0, caps: 0 })] })
-            expect(slideOf(two).joke).toBe('Nobody has run them yet. Somebody has to be first.')
+            expect(slideOf(two).joke).toBe('Nobody has run them yet. Who will be the first?')
         })
 
         it('jokes about a one-map mapper', () => {
@@ -174,7 +174,7 @@ describe('mapperSlide', () => {
 
         it('jokes about old maps still being run', () => {
             const old = withMapper({ players: 20, others_hours: 12, released: 0, maps: [map('TestA', { players: 10, caps: 80 }), map('TestB', { players: 10, caps: 90 })] })
-            expect(slideOf(old).joke).toBe('Nothing new in 2026, and they still came back to run your old ones.')
+            expect(slideOf(old).joke).toBe('Nothing new in 2026, and they still came back to run your old ones. Maybe 2027?')
         })
 
         it('has no line otherwise', () => {

@@ -25,7 +25,7 @@ export function ArchetypeSlide({ slide }: SlideProps<ArchetypeMain>) {
             <p className="recap-arch-roast" data-arch-roast="" {...rise(4)}>{roast}</p>
             {traits.length > 0 && (
                 <div className="story-card story-edge recap-arch-traits" data-arch-traits="" {...rise(5)}>
-                    <span className="story-micro">Why</span>
+                    <span className="story-micro">Why This Type</span>
                     {traits.map((trait, position) => (
                         <div key={trait.key} className="recap-arch-trait" data-arch-trait={trait.key}>
                             <span className="recap-arch-trait-name">{trait.name}</span>

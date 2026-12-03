@@ -9,13 +9,15 @@ const FULL_WINDOW: RuleSkip[] = [
 
 const storyStarts = shows(page => page.locator('[data-recap-story] [data-slide-frame]').first())
 
+const chooserShows = shows(page => page.locator('[data-recap-story] [data-recap-chooser]'))
+
 export const recap: MobileRouteEntry = {
     view: 'recap',
     tier: 'public',
     path: '/recap',
     fixtures: 'recap',
     decorative: [],
-    ready: storyStarts,
+    ready: chooserShows,
     skip: FULL_WINDOW,
 }
 

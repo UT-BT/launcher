@@ -99,7 +99,7 @@ describe('communityStory', () => {
     it('keeps 4 tiles in landscape and the first 2 on phone', () => {
         const landscape = buildCommunityStory(RECAP_2026, VISITOR).find(slide => slide.key === 'community-numbers')
         const portrait = buildCommunityStory(RECAP_2026, { ...VISITOR, layout: 'portrait' }).find(slide => slide.key === 'community-numbers')
-        expect(tileLabels(landscape ?? null)).toEqual(['Deaths', 'Dodges', 'Spectating', 'Maps capped'])
+        expect(tileLabels(landscape ?? null)).toEqual(['Deaths', 'Dodges', 'Spectating', 'Maps Capped'])
         expect(tileLabels(portrait ?? null)).toEqual(['Deaths', 'Dodges'])
     })
 })
@@ -109,12 +109,12 @@ describe('community-numbers', () => {
         const slide = communityNumbersSlide(RECAP_2026, VISITOR)
         const main = slide?.main as CommunityNumbersMain
         expect(main.figures.map(figure => [figure.label, figure.value])).toEqual([
-            ['Hours played', '18,433'],
+            ['Hours Played', '18,433'],
             ['Caps', '128,904'],
-            ['Players with a Recap', '412'],
-            ['World records', '2,117'],
-            ['Maps added', '186'],
-            ['New players', '233'],
+            ['Players With a Recap', '412'],
+            ['World Records', '2,117'],
+            ['Maps Added', '186'],
+            ['New Players', '233'],
         ])
         expect(slide?.lede).toEqual([{ text: 'UTBT played ' }, { text: '18,433 hours', mark: 'playtime' }, { text: ' in 2026.' }])
     })
@@ -122,7 +122,7 @@ describe('community-numbers', () => {
     it('shows caps in a caps-only year and skips the hours and a zero count', () => {
         const slide = communityNumbersSlide(RECAP_2022, VISITOR)
         const main = slide?.main as CommunityNumbersMain
-        expect(main.figures.map(figure => figure.label)).toEqual(['Caps', 'Players with a Recap', 'World records', 'New players'])
+        expect(main.figures.map(figure => figure.label)).toEqual(['Caps', 'Players With a Recap', 'World Records', 'New Players'])
         expect(slide?.lede).toEqual([{ text: 'UTBT capped ' }, { text: '30,215 times', mark: 'caps' }, { text: ' in 2022.' }])
     })
 
@@ -130,15 +130,15 @@ describe('community-numbers', () => {
         expect(communityNumbersSlide(RECAP_2026, VISITOR)?.tiles).toEqual([
             { label: 'Deaths', value: '1,630,442' },
             { label: 'Dodges', value: '411,208' },
-            { label: 'Spectating', value: '9,921.4 h', tone: 'playtime' },
-            { label: 'Maps capped', value: '1,374', tone: 'caps' },
+            { label: 'Spectating', value: '9,921.4h', tone: 'playtime' },
+            { label: 'Maps Capped', value: '1,374', tone: 'caps' },
         ])
     })
 
     it('skips a null extra total, so the next one moves up', () => {
-        expect(tileLabels(communityNumbersSlide(RECAP_2022, VISITOR))).toEqual(['Deaths', 'Maps capped'])
+        expect(tileLabels(communityNumbersSlide(RECAP_2022, VISITOR))).toEqual(['Deaths', 'Maps Capped'])
         const noDodges = { ...RECAP_2026, totals: { ...RECAP_2026.totals, dodges: null } }
-        expect(tileLabels(communityNumbersSlide(noDodges, VISITOR))).toEqual(['Deaths', 'Spectating', 'Maps capped'])
+        expect(tileLabels(communityNumbersSlide(noDodges, VISITOR))).toEqual(['Deaths', 'Spectating', 'Maps Capped'])
     })
 
     it('jokes about deaths per cap', () => {
@@ -152,9 +152,9 @@ describe('community-map', () => {
         expect((slide?.main as CommunityMapMain).map).toBe('CTF-BT-TestCascade')
         expect(slide?.tiles).toEqual([
             { label: 'Players', value: '211' },
-            { label: 'Hours', value: '1,288.4 h', tone: 'playtime' },
-            { label: 'Hardest map', value: 'TestMarrow · 23.5 h per cap' },
-            { label: 'Most-beaten record', value: 'TestDrift · 23 new records', tone: 'records' },
+            { label: 'Hours', value: '1,288.4h', tone: 'playtime' },
+            { label: 'Hardest Map', value: 'TestMarrow · 23.5h per cap' },
+            { label: 'Most-Beaten Record', value: 'TestDrift · 23 new records', tone: 'records' },
         ])
     })
 
@@ -162,7 +162,7 @@ describe('community-map', () => {
         expect(communityMapSlide(RECAP_2022, VISITOR)?.tiles).toEqual([
             { label: 'Players', value: '77' },
             { label: 'Caps', value: '2,210', tone: 'caps' },
-            { label: 'Most-beaten record', value: 'TestEmber · 11 new records', tone: 'records' },
+            { label: 'Most-Beaten Record', value: 'TestEmber · 11 new records', tone: 'records' },
         ])
     })
 
@@ -172,8 +172,8 @@ describe('community-map', () => {
     })
 
     it('jokes about the hardest map, then about the most-beaten record', () => {
-        expect(communityMapSlide(RECAP_2026, VISITOR)?.joke).toBe('TestMarrow took 211 hours and let 9 caps through. Working as intended.')
-        expect(communityMapSlide(RECAP_2022, VISITOR)?.joke).toBe("TestEmber's record changed hands 11 times. Nobody kept it long.")
+        expect(communityMapSlide(RECAP_2026, VISITOR)?.joke).toBe('TestMarrow took 211 hours and only had 9 caps. Brutal.')
+        expect(communityMapSlide(RECAP_2022, VISITOR)?.joke).toBe("TestEmber's record changed hands 11 times. Slippery bugger.")
     })
 })
 
@@ -187,7 +187,7 @@ describe('community-new-maps', () => {
             ['CTF-BT-TestGrotto', '71 players', 'InkwellBadger'],
             ['CTF-BT-TestQuarrel', '52 players', 'NovaTrail'],
         ])
-        expect(main.mapper).toEqual({ person: { id: '900000000000010033', alias: 'InkwellBadger' }, hours: '422.9 h', maps: '9 maps' })
+        expect(main.mapper).toEqual({ person: { id: '900000000000010033', alias: 'InkwellBadger' }, hours: '422.9h', maps: '9 maps' })
     })
 
     it('leads with the count of new maps', () => {
@@ -206,14 +206,14 @@ describe('community-new-maps', () => {
     })
 
     it('jokes about the pace of new maps', () => {
-        expect(communityNewMapsSlide(RECAP_2026, VISITOR)?.joke).toBe('That is a new map every 2 days.')
+        expect(communityNewMapsSlide(RECAP_2026, VISITOR)?.joke).toBe("That's a new map every 2 days.")
     })
 
     it('says every day, not more than one a day, at exactly one new map a day', () => {
         const window = { start: '2026-01-01T00:00:00Z', end: '2026-01-11T00:00:00Z' }
         const atPace = { ...RECAP_2026, window, new_maps: { ...RECAP_2026.new_maps, count: 10 } }
         const pastPace = { ...atPace, new_maps: { ...RECAP_2026.new_maps, count: 11 } }
-        expect(communityNewMapsSlide(atPace, VISITOR)?.joke).toBe('That is a new map every day.')
+        expect(communityNewMapsSlide(atPace, VISITOR)?.joke).toBe("That's a new map every day.")
         expect(communityNewMapsSlide(pastPace, VISITOR)?.joke).toBe('More than one new map a day. The mappers never sleep.')
     })
 })
@@ -232,7 +232,7 @@ describe('community-day', () => {
 
     it('shows the busiest day\'s hours and players as tiles', () => {
         expect(communityDaySlide(RECAP_2026, VISITOR)?.tiles).toEqual([
-            { label: 'That day', value: '241.7 h', tone: 'playtime' },
+            { label: 'That Day', value: '241.7h', tone: 'playtime' },
             { label: 'Players', value: '96' },
         ])
     })
@@ -244,7 +244,7 @@ describe('community-day', () => {
         expect(main.months.every(month => month.hours === null && month.hoursShare === null)).toBe(true)
         expect(main.months[0].capsShare).toBe(0)
         expect(slide?.tiles).toEqual([
-            { label: 'That day', value: '702 caps', tone: 'caps' },
+            { label: 'That Day', value: '702 caps', tone: 'caps' },
             { label: 'Players', value: '41' },
         ])
     })
@@ -280,8 +280,8 @@ describe('community-cup', () => {
                 { place: 3, medal: 'bronze', name: 'Granite Owls' },
             ],
         })
-        expect(slide?.lede).toEqual([{ text: 'Quiet Storm', mark: 'accent' }, { text: ' won Test Cup 2026.' }])
-        expect(slide?.joke).toBe('6 players went home with a medal.')
+        expect(slide?.lede).toEqual([{ text: 'Quiet Storm', mark: 'accent' }, { text: ' won the Test Cup 2026.' }])
+        expect(slide?.joke).toBe('6 players went home with a title and medal.')
     })
 })
 
@@ -291,10 +291,10 @@ describe('community-fame', () => {
         expect(main.lists.map(list => [list.key, list.title, list.rows.length])).toEqual([
             ['hours', 'Hours', 3],
             ['caps', 'Caps', 3],
-            ['world_records', 'World records', 3],
-            ['maps', 'Maps capped', 3],
+            ['world_records', 'World Records', 3],
+            ['maps', 'Maps Capped', 3],
         ])
-        expect(main.lists[0].rows[0]).toEqual({ person: { id: '900000000000010003', alias: 'MossyGlider' }, value: '274.1 h' })
+        expect(main.lists[0].rows[0]).toEqual({ person: { id: '900000000000010003', alias: 'MossyGlider' }, value: '274.1h' })
         expect(main.lists[3].rows[0].value).toBe('402')
     })
 
@@ -316,7 +316,7 @@ describe('community-fame', () => {
 
     it('never names a player in its joke', () => {
         const joke = communityFameSlide(RECAP_2026, VISITOR)?.joke ?? ''
-        expect(joke).toBe('402 different maps capped by one player. Some people collect stamps.')
+        expect(joke).toBe('402 different maps capped by one player. Some people collect stamps, others collect maps.')
         for (const list of Object.values(RECAP_2026.hall_of_fame)) {
             for (const person of list) expect(joke).not.toContain(person.alias)
         }
@@ -335,7 +335,7 @@ describe('community-summary', () => {
             ['Hours', '18,433'],
             ['Caps', '128,904'],
             ['Players', '412'],
-            ['World records', '2,117'],
+            ['World Records', '2,117'],
         ])
         expect(main.link).toBe(`${SITE_ORIGIN}/recap/2026`)
         expect(main.years).toEqual([
@@ -345,12 +345,12 @@ describe('community-summary', () => {
             { year: 2023, current: false },
             { year: 2022, current: false },
         ])
-        expect(slide).toMatchObject({ key: 'community-summary', palette: 'brand', durationMs: null, label: 'UTBT Recap 2026', tiles: [], joke: null })
+        expect(slide).toMatchObject({ key: 'community-summary', palette: 'brand', durationMs: null, label: 'That Was 2026', tiles: [], joke: null })
         expect(slide.lede).toEqual([{ text: "That was UTBT's " }, { text: '2026', mark: 'accent' }, { text: '.' }])
     })
 
     it('shows caps instead of hours in a caps-only year', () => {
-        expect(summary(RECAP_2022, VISITOR).totals.map(total => total.label)).toEqual(['Caps', 'Players', 'World records', 'Maps capped'])
+        expect(summary(RECAP_2022, VISITOR).totals.map(total => total.label)).toEqual(['Caps', 'Players', 'World Records', 'Maps Capped'])
     })
 
     it('hides the year switcher when there is one year', () => {
@@ -358,8 +358,8 @@ describe('community-summary', () => {
     })
 
     it('asks a visitor to log in, a player with a Recap to see theirs, and anyone else nothing', () => {
-        expect(summary(RECAP_2026, VISITOR).cta).toEqual({ kind: 'login', label: 'Log in to see yours' })
-        expect(summary(RECAP_2026, storyContext({ viewer: 'other', hasOwnRecap: true })).cta).toEqual({ kind: 'own', label: 'See your own Recap' })
+        expect(summary(RECAP_2026, VISITOR).cta).toEqual({ kind: 'login', label: 'Log In to See Yours' })
+        expect(summary(RECAP_2026, storyContext({ viewer: 'other', hasOwnRecap: true })).cta).toEqual({ kind: 'own', label: 'See Your Own Recap' })
         expect(summary(RECAP_2026, storyContext({ viewer: 'other', hasOwnRecap: false })).cta).toBeNull()
     })
 })

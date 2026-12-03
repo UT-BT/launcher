@@ -30,7 +30,7 @@ const NEARLY = 0.8
 const ROUND_HERO_FROM = 100
 
 export function formatGrind(minutesPerCap: number): string {
-    if (minutesPerCap >= 60) return `${DECIMAL.format(minutesPerCap / 60)} h per cap`
+    if (minutesPerCap >= 60) return `${DECIMAL.format(minutesPerCap / 60)}h per cap`
     return `${formatCount(minutesPerCap)} min per cap`
 }
 
@@ -57,11 +57,11 @@ export function peakMonth(months: number[]): number {
 function tiles(time: NonNullable<PlayerRecap['chapters']['time']>): FactTile[] {
     const [home, second] = time.servers
     const candidates: (FactTile | null)[] = [
-        { label: 'Longest sitting', value: `${formatHours(time.longest.hours)} · ${formatRecapDate(time.longest.at.slice(0, 10))}`, tone: 'playtime' },
-        home ? { label: 'Home server', value: `${formatHours(home.hours)} · ${home.name}`, tone: 'playtime' } : null,
+        { label: 'Longest Session', value: `${formatHours(time.longest.hours)} · ${formatRecapDate(time.longest.at.slice(0, 10))}`, tone: 'playtime' },
+        home ? { label: 'Home Server', value: `${formatHours(home.hours)} · on ${home.name}`, tone: 'playtime' } : null,
         time.spectating_hours > 0 ? { label: 'Spectating', value: formatHours(time.spectating_hours) } : null,
-        time.grind_minutes_per_cap !== undefined ? { label: 'Grind', value: formatGrind(time.grind_minutes_per_cap), tone: 'playtime' } : null,
-        second ? { label: 'Second home', value: `${formatHours(second.hours)} · ${second.name}`, tone: 'playtime' } : null,
+        time.grind_minutes_per_cap !== undefined ? { label: 'Time per Cap', value: formatGrind(time.grind_minutes_per_cap), tone: 'playtime' } : null,
+        second ? { label: 'Second Home', value: `${formatHours(second.hours)} · on ${second.name}`, tone: 'playtime' } : null,
     ]
     return candidates.filter((tile): tile is FactTile => tile !== null)
 }
@@ -75,7 +75,7 @@ export function timeSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide | 
     const lede: LedePart[] = [
         { text: "That's " },
         { text: roughDuration(time.hours), mark: 'accent' },
-        { text: growth ? ` of BunnyTrack, ${DECIMAL.format(growth)}× your ${previousYear}.` : ' of BunnyTrack.' },
+        { text: growth ? ` of BunnyTrack, ${DECIMAL.format(growth)}× compared to ${previousYear}.` : ' of BunnyTrack.' },
     ]
     const main: TimeMain = {
         hours: heroHours(time.hours),
@@ -98,7 +98,7 @@ export function timeSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide | 
         key: 'time',
         palette: SLIDE_PALETTES.time,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'Time on the run',
+        label: 'Time Playing',
         lede,
         main,
         tiles: tiles(time),

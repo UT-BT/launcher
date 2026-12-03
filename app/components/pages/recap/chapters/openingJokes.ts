@@ -21,19 +21,19 @@ export function gapMonth(months: number[]): number | null {
 export const OPENING_JOKES: JokeTable<OpeningJokeData> = [
     {
         when: data => gapMonth(data.months) !== null,
-        line: data => `${MONTHS_LONG[gapMonth(data.months) ?? 0]}: zero ${data.unit}. We hope it was a good holiday.`,
+        line: data => `${MONTHS_LONG[gapMonth(data.months) ?? 0]}: zero ${data.unit}. Hope you enjoyed your holiday :)`,
     },
     {
         when: data => data.daysInWindow > 0 && data.daysPlayed / data.daysInWindow >= HABIT_SHARE,
-        line: data => `You showed up on ${formatCount(data.daysPlayed)} of ${formatCount(data.daysInWindow)} days. That's not a hobby, that's a habit.`,
+        line: data => `You showed up on ${formatCount(data.daysPlayed)} of ${formatCount(data.daysInWindow)} days. This is becoming an addiction :)`,
     },
     {
         when: data => data.unit === 'hours' && (data.busiest?.value ?? 0) >= LONG_DAY_HOURS,
-        line: data => `${data.busiest?.value} hours on ${formatRecapDate(data.busiest?.date ?? '')} alone. We hope you stretched.`,
+        line: data => `${data.busiest?.value} hours on ${formatRecapDate(data.busiest?.date ?? '')} alone! We hope you hydrated & stretched.`,
     },
     {
         when: data => data.unit === 'caps' && (data.busiest?.value ?? 0) >= BIG_CAPS_DAY,
-        line: data => `${formatCount(data.busiest?.value ?? 0)} caps on ${formatRecapDate(data.busiest?.date ?? '')} alone. Your keyboard deserves a rest.`,
+        line: data => `${formatCount(data.busiest?.value ?? 0)} caps on ${formatRecapDate(data.busiest?.date ?? '')} alone. Your keyboard deserves a rest, and so do you :)`,
     },
     {
         when: data => data.daysPlayed === 1,

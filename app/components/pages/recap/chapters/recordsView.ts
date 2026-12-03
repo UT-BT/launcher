@@ -51,12 +51,12 @@ function bestMonth(months: number[]): FactTile | null {
     const peak = Math.max(0, ...months)
     if (peak <= 0) return null
     const month = MONTHS[months.indexOf(peak)]
-    return month ? { label: 'Best month', value: `${formatCount(peak)} in ${month}`, tone: 'records' } : null
+    return month ? { label: 'Best Month', value: `${formatCount(peak)} in ${month}`, tone: 'records' } : null
 }
 
 function tiles(records: Records): FactTile[] {
     const candidates: (FactTile | null)[] = [
-        records.standing_held > 0 ? { label: 'Still yours', value: formatCount(records.standing_held), tone: 'records' } : null,
+        records.standing_held > 0 ? { label: 'Still Yours', value: formatCount(records.standing_held), tone: 'records' } : null,
         bestMonth(records.months),
     ]
     return candidates.filter((tile): tile is FactTile => tile !== null).slice(0, MAX_TILES.landscape)
@@ -66,15 +66,15 @@ function people(records: Records): RecordsPersonRow[] {
     const rows: RecordsPersonRow[] = []
     const taken = records.taken_from[0]
     if (taken && taken.n > 0) {
-        rows.push({ role: 'taken', label: 'Took the most from', person: { id: taken.id, alias: taken.alias }, value: counted(taken.n, 'WR', 'WRs') })
+        rows.push({ role: 'taken', label: 'Took the Most From', person: { id: taken.id, alias: taken.alias }, value: counted(taken.n, 'WR', 'WRs') })
     }
     const partner = records.partner
     if (partner && partner.n > 0) {
-        rows.push({ role: 'partner', label: 'Record partner', person: { id: partner.id, alias: partner.alias }, value: counted(partner.n, 'team WR', 'team WRs') })
+        rows.push({ role: 'partner', label: 'Record Partner', person: { id: partner.id, alias: partner.alias }, value: counted(partner.n, 'team WR', 'team WRs') })
     }
     const miss = records.closest_miss
     if (miss) {
-        rows.push({ role: 'miss', label: 'Closest miss', person: miss.holder, value: formatGap(miss.gap, 's'), detail: `on ${bareMapName(miss.map)}` })
+        rows.push({ role: 'miss', label: 'Closest Miss', person: miss.holder, value: formatGap(miss.gap, 's'), detail: `on ${bareMapName(miss.map)}` })
     }
     return rows
 }
@@ -103,7 +103,7 @@ export function recordsSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide
         key: 'records',
         palette: SLIDE_PALETTES.records,
         durationMs: DENSE_DURATION_MS,
-        label: 'World records',
+        label: 'World Records',
         lede: lede(records),
         main: main(records, recap.year),
         tiles: tiles(records),

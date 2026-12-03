@@ -100,11 +100,11 @@ function SummaryActions({ main, format, notify }: { main: SummaryMain; format: S
         <div className="recap-summary-actions">
             <button type="button" className="recap-summary-button" data-variant="solid" disabled={saving} onClick={() => void save()}>
                 <Download aria-hidden />
-                {saving ? 'Saving…' : 'Save image'}
+                {saving ? 'Saving…' : 'Save Image'}
             </button>
             <button type="button" className="recap-summary-button" onClick={() => void copyLink()}>
                 {copiedKey === 'link' ? <Check aria-hidden /> : <Link2 aria-hidden />}
-                {copiedKey === 'link' ? 'Link copied' : 'Copy link'}
+                {copiedKey === 'link' ? 'Link Copied' : 'Copy Link'}
             </button>
         </div>
     )
@@ -115,7 +115,7 @@ function YearSwitcher({ main }: { main: SummaryMain }) {
     if (main.years.length === 0) return null
     return (
         <nav aria-label="Other years" className="recap-summary-group">
-            <span className="story-micro">Other years</span>
+            <span className="story-micro">Other Years</span>
             <div className="recap-summary-years">
                 {main.years.map(({ year, current }) => current
                     ? (
@@ -166,11 +166,11 @@ function SelfExtras({ self, notify }: { self: SummarySelf; notify: Notify }) {
             {(self.views || hidden) && (
                 <div className="recap-summary-meta">
                     {self.views && <span className="story-micro" data-summary-views="">{self.views}</span>}
-                    {hidden && <span className="story-chip" data-summary-hidden="">Hidden from others</span>}
+                    {hidden && <span className="story-chip" data-summary-hidden="">Hidden From Others</span>}
                 </div>
             )}
             <label className="recap-summary-toggle">
-                <span>Hide from others</span>
+                <span>Hide From Others</span>
                 <Switch checked={hidden} disabled={pending !== null} onCheckedChange={next => void toggle(next)} />
             </label>
             {status?.owner && (
@@ -181,7 +181,7 @@ function SelfExtras({ self, notify }: { self: SummarySelf; notify: Notify }) {
                     className="recap-summary-link"
                 >
                     <BarChart3 aria-hidden />
-                    Recap views
+                    Recap Views
                 </NavLink>
             )}
         </div>

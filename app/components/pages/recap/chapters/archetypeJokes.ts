@@ -37,12 +37,12 @@ function glowUpTrip({ map, from, to }: { map: string; from: number; to: number }
 
 const PLAIN_GRINDER = 'You logged on, and then you kept logging on.'
 const RENT = 'The servers should start charging you rent.'
-const COLLECTOR = "You don't play maps, you collect them."
-const TO_DO = 'The map list is your to-do list.'
+const COLLECTOR = "You don't play maps, you own them."
+const TO_DO = 'The mapvote is your to-do list.'
 const SLEEP = 'Who needs sleep?'
 const COMPANY = 'You came for the runs and stayed for the company'
 const TOGETHER = 'Why cap alone when you can cap together?'
-const PLAYGROUND = 'You build the playground; everyone else just plays in it.'
+const PLAYGROUND = 'You build the playground. Everyone else just plays in it.'
 const PAST_YOU = 'Past you never stood a chance.'
 const WEEKDAYS = 'Weekdays are for resting up.'
 
@@ -95,7 +95,7 @@ export const ARCHETYPE_ROASTS: Readonly<Record<ArchetypeKey, Roast>> = {
         lines: [
             {
                 when: ({ chapters: { clock } }) => !!clock && clock.night_share >= SMALLEST_SHARE,
-                line: ({ chapters: { clock } }) => `${formatShare(clock!.night_share)} of your hours after midnight, and your busiest hour was ${formatHourOfDay(clock!.peak_hour)}. ${SLEEP}`,
+                line: ({ chapters: { clock } }) => `${formatShare(clock!.night_share)} of your hours came after midnight, and your busiest hour was ${formatHourOfDay(clock!.peak_hour)}. ${SLEEP}`,
             },
         ],
         plain: 'Your best runs happen while the rest of the world sleeps.',

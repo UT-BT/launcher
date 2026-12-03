@@ -21,7 +21,7 @@ export function NemesisSlide({ slide }: SlideProps<NemesisMain>) {
                     <span className="story-chip">{main.caps}</span>
                 </div>
                 {main.runnersUp.length > 0 && (
-                    <div className="story-card nemesis-list story-wide" data-nemesis-runners-up="" {...rise(4)}>
+                    <div className="nemesis-list story-wide" data-nemesis-runners-up="" {...rise(4)}>
                         <span className="story-micro">Also out to get you</span>
                         {main.runnersUp.map((runnerUp, position) => (
                             <div key={runnerUp.map} className="nemesis-row">

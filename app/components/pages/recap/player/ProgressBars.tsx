@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 
-const BAR: CSSProperties = { height: 3, background: 'rgb(255 255 255 / 0.25)' }
+const BAR: CSSProperties = { height: 4, background: 'color-mix(in srgb, var(--story-ink) 26%, transparent)' }
 
-const FILL = 'rgb(255 255 255 / 0.9)'
+const FILL = 'var(--story-ink)'
 
 function barState(index: number, current: number): 'done' | 'current' | 'todo' {
     if (index < current) return 'done'

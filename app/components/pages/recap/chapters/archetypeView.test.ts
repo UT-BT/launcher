@@ -55,8 +55,8 @@ describe('archetypeSlide', () => {
         const slide = slideOf(FULL)
         expect(slide.key).toBe('archetype')
         expect(slide.palette).toBe('amethyst')
-        expect(slide.label).toBe('Your player type')
-        expect(slide.durationMs).toBe(10_000)
+        expect(slide.label).toBe('Your Player Type')
+        expect(slide.durationMs).toBe(20_000)
         expect(slide.lede).toEqual([])
         expect(slide.tiles).toEqual([])
         expect(slide.joke).toBeNull()
@@ -108,13 +108,13 @@ describe('archetypeSlide', () => {
 describe('archetype roasts with full data', () => {
     it.each<[ArchetypeKey, string]>([
         ['grinder', '242 hours over 141 days. The servers should start charging you rent.'],
-        ['record_hunter', "90 world records this year. You don't play maps, you collect them."],
-        ['explorer', '163 maps capped, 58 of them for the first time. The map list is your to-do list.'],
+        ['record_hunter', "90 world records this year. You don't play maps, you own them."],
+        ['explorer', '163 maps capped, 58 of them for the first time. The mapvote is your to-do list.'],
         ['specialist', '40% of your hours went to just 3 maps. You could run TestCascade with your eyes closed.'],
-        ['night_owl', '5% of your hours after midnight, and your busiest hour was 20:00. Who needs sleep?'],
+        ['night_owl', '5% of your hours came after midnight, and your busiest hour was 20:00. Who needs sleep?'],
         ['social_butterfly', 'You came for the runs and stayed for the company: 84 people shared a server with you, and 131 of your hours were with PebbleDash.'],
         ['team_player', '412 team caps out of 1,734. Why cap alone when you can cap together?'],
-        ['architect', '46 players spent 58 hours on your maps. You build the playground; everyone else just plays in it.'],
+        ['architect', '46 players spent 58 hours on your maps. You build the playground. Everyone else just plays in it.'],
         ['glow_up', '74 old personal bests beaten, and TestHollow went from 01:36.204 to 01:01.877. Past you never stood a chance.'],
         ['weekend_warrior', '35% of your hours landed on a Saturday or Sunday. Weekdays are for resting up.'],
     ])('%s', (key, line) => {
@@ -130,14 +130,14 @@ describe('archetype roasts with their field missing', () => {
     it.each<[ArchetypeKey, PlayerRecap, string]>([
         ['grinder', without(FULL, 'time'), 'You logged on, and then you kept logging on.'],
         ['grinder', without(FULL, 'opening'), 'You logged on, and then you kept logging on.'],
-        ['record_hunter', without(FULL, 'records'), "You don't play maps, you collect them."],
-        ['explorer', without(FULL, 'maps'), 'The map list is your to-do list.'],
+        ['record_hunter', without(FULL, 'records'), "You don't play maps, you own them."],
+        ['explorer', without(FULL, 'maps'), 'The mapvote is your to-do list.'],
         ['specialist', without(FULL, 'maps'), 'You found your maps, and you stayed.'],
         ['specialist', without(FULL, 'time'), 'You found your maps, and you stayed.'],
         ['night_owl', without(FULL, 'clock'), 'Your best runs happen while the rest of the world sleeps.'],
         ['social_butterfly', without(FULL, 'crew'), 'You came for the runs and stayed for the company.'],
         ['team_player', without(FULL, 'runs'), 'Why cap alone when you can cap together?'],
-        ['architect', without(FULL, 'mapper'), 'You build the playground; everyone else just plays in it.'],
+        ['architect', without(FULL, 'mapper'), 'You build the playground. Everyone else just plays in it.'],
         ['glow_up', without(FULL, 'runs'), 'Past you never stood a chance.'],
         ['weekend_warrior', without(FULL, 'clock'), 'Weekdays are for resting up.'],
     ])('%s falls back to a plain line', (key, recap, line) => {
@@ -150,17 +150,17 @@ describe('archetype roasts with their field missing', () => {
 })
 
 describe('archetype roasts with partial data', () => {
-    it('says the explorer capped maps without first-time maps', () => {
-        expect(roast('explorer', withChapter(FULL, 'maps', { first_time: 0 }))).toBe('163 maps capped. The map list is your to-do list.')
+    it('says the explorer capped maps without for the first time maps', () => {
+        expect(roast('explorer', withChapter(FULL, 'maps', { first_time: 0 }))).toBe('163 maps capped. The mapvote is your to-do list.')
     })
 
     it('falls back for an explorer with no maps capped', () => {
-        expect(roast('explorer', withChapter(FULL, 'maps', { capped: 0, first_time: 0 }))).toBe('The map list is your to-do list.')
+        expect(roast('explorer', withChapter(FULL, 'maps', { capped: 0, first_time: 0 }))).toBe('The mapvote is your to-do list.')
     })
 
     it('says one world record in the singular, and falls back at zero', () => {
-        expect(roast('record_hunter', withChapter(FULL, 'records', { solo: 1, team: 0 }))).toBe("1 world record this year. You don't play maps, you collect them.")
-        expect(roast('record_hunter', withChapter(FULL, 'records', { solo: 0, team: 0 }))).toBe("You don't play maps, you collect them.")
+        expect(roast('record_hunter', withChapter(FULL, 'records', { solo: 1, team: 0 }))).toBe("1 world record this year. You don't play maps, you own them.")
+        expect(roast('record_hunter', withChapter(FULL, 'records', { solo: 0, team: 0 }))).toBe("You don't play maps, you own them.")
     })
 
     it('says one map for a specialist with a single map with hours', () => {
@@ -185,7 +185,7 @@ describe('archetype roasts with partial data', () => {
     })
 
     it('falls back for an architect nobody played yet', () => {
-        expect(roast('architect', withChapter(FULL, 'mapper', { players: 0, others_hours: 0 }))).toBe('You build the playground; everyone else just plays in it.')
+        expect(roast('architect', withChapter(FULL, 'mapper', { players: 0, others_hours: 0 }))).toBe('You build the playground. Everyone else just plays in it.')
     })
 
     it('counts the glow-up old PBs without a glow-up map, and the map without old PBs', () => {

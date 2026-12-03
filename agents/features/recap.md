@@ -50,8 +50,8 @@ Nothing appears while `status` is `null`.
 | Entry | Shows while | Opens | Source |
 |---|---|---|---|
 | Sidebar item "Recap" (`Gift`) | `status.featured` is set | `recap` | `sidebar` |
-| Home banner | `featured`, until dismissed | `recap-year` for the featured year | `banner` |
-| One-time popup | `featured`, once per account | `recap-year` for the featured year | `popup` |
+| Home banner | `featured`, until dismissed | `recap` (the chooser) | `banner` |
+| One-time popup | `featured`, once per account | `recap` (the chooser) | `popup` |
 | Profile chip "Recap" | `status.live` and `GET /recap/users/<id>` lists years | `recap-player`, newest year | `profile` |
 | Summary year switcher | the recap has other years | `recap-player` / `recap-year` | `switcher` |
 | A link or typed URL | always | as the path says | `self` for your own recap, else `link` |
@@ -59,9 +59,11 @@ Nothing appears while `status` is `null`.
 - **Sidebar.** `buildNavSections(userProfile, featuredYear)` appends the item to the Main section; it is the
   first server-gated nav item ([navigation.md](../navigation.md#the-sidebar-registry)). The bottom tabs
   read `BASE_NAV_SECTIONS` and never show it.
-- **Banner and popup** share copy from `recapEntryCopy.ts`: "Your UTBT Recap <year> is here" when
+- **Banner and popup** share copy from `recapEntryCopy.ts`: "Your <year> UTBT Recap is here" when
   `status.me.years` holds the featured year, the community wording otherwise. Both live in the
-  `recapEntryPoints` chunk, lazy-imported by `Home.tsx` (only while `featured`) and by `Main.tsx`.
+  `recapEntryPoints` chunk, lazy-imported by `Home.tsx` (only while `featured`) and by `Main.tsx`. The
+  banner is a full-width brand card (`recapBanner.css`: the brand gradient, a navy circle, a gold ring,
+  grain, the year in Barlow) with one solid call to action; on narrow screens it stacks.
 - **The popup is armed like the champions popup** ([events.md](events.md#champions-celebration)):
   `RecapPopupHost` mounts inside the same delayed `Suspense` as `CelebrationHost`, skips
   `isAutomatedBrowser()`, waits for the status to settle and for `userStateSettled()` (at most 4 s), then
@@ -84,9 +86,15 @@ Nothing appears while `status` is `null`.
   navigation and the user profile keep working, and it covers the rail, the mobile top bar and the bottom
   tabs. Close calls `back()` when there is history, otherwise `navigate('home')`.
 - **Route resolution** is pure (`storyRoute.ts::resolveStoryTarget`): wait while the status is unsettled;
-  Home when nothing is live or the year is not live; `/recap` takes the newest live year; `/recap/<year>`
-  opens the signed-in player's own recap when `status.me.years` has the year, else the community story;
+  Home when nothing is live or the year is not live; `/recap` is the chooser (`choose` target) for the
+  newest live year; `/recap/<year>` opens the signed-in player's own recap when `status.me.years` has the
+  year, else the community story, and always the community story with the nav param `community: true`;
   `/recap/<year>/<id>` opens that player's story.
+- **The chooser** (`RecapChooser.tsx`, `chooser.css`) is the landing for `/recap`, the sidebar, the banner
+  and the popup (and the link to post on Discord). Two cards: "Your Recap" (opens `recap-player` for the
+  signed-in id, keeping the entry `source`; disabled with "Log In to See Yours" when anonymous, or "No Recap
+  This Year" when `status.me` has no such year) and "The Community's Recap" (`recap-year` with
+  `community: true`). Closing a story goes back to the chooser.
 - **The load step** (`storyLoad.ts::loadStory`): a player 404 falls back to the community story with one
   neutral line, `NO_RECAP_LINE` ("There's no Recap to show here."), that never says why. `community.css`
   places that line at the bottom edge and shows it on the first slide only.
@@ -112,8 +120,8 @@ Nothing appears while `status` is `null`.
   chapter missing from the payload, or without its headline value, returns `null` and the slide drops out.
   Each view lists its tile candidates in priority order and skips absent ones, never showing an empty tile.
   `FactTile` has no sub-line, so a value carries its extra facts after " · " ("47 caps · Sep 12 · <map>").
-- **Durations** are `DEFAULT_DURATION_MS` (10 s); dense slides (records, the player cup, clan, the community
-  new maps, cup and fame) use `DENSE_DURATION_MS` (14 s). The intro and both summaries are `null`.
+- **Durations** are `DEFAULT_DURATION_MS` (20 s); dense slides (records, the player cup, clan, the community
+  new maps, cup and fame) use `DENSE_DURATION_MS` (28 s). The intro and both summaries are `null`.
 - **The intro rule.** The gift-box intro shows only in December of the viewer's local calendar
   (`ctx.today`) and only for the newest live year (`introView.ts::isIntroDay`). The community story keeps a
   local copy of the rule, pinned to the original by a parity test.
@@ -131,7 +139,7 @@ Nothing appears while `status` is `null`.
 
 | Key | Palette | Main block |
 |---|---|---|
-| `intro` | classic | logo, the gift `button` ("Unwrap"); the unwrap reveals the year, then moves on (3 s, 1.2 s under reduced motion) |
+| `intro` | classic | the drawn SVG gift `button` ("Unwrap"), "Your <year>, wrapped." ("UTBT's <year>, wrapped." for the community); the unwrap pops the lid, bursts confetti and rays, reveals the year, then moves on (3 s, 1.2 s under reduced motion) |
 | `opening` | classic | the first cap card (map, time, "Then N more"), the year calendar (split on phone) |
 | `time` | aurum | hours with standing and last-year chips, the monthly line |
 | `clock` | night | the 24 h dial, weekday bars, the zone line |
@@ -181,8 +189,15 @@ Nothing appears while `status` is `null`.
 - `SlideFrame` draws the anatomy every slide shares: section label, lede, main block, fact tiles and joke
   (`[data-slide-frame=<key>]`, `[data-slide-label]`, `[data-slide-main]`, `[data-slide-tiles]`). A chapter
   component returns only its main block. The frame's top padding clears the player's control row.
-- `StoryBackdrop` draws the navy backdrop (three drifting nebula blobs, a 64 px grid, a vignette) and writes
-  the current palette onto the overlay; the palette properties crossfade over 1.4 s.
+- `StoryBackdrop` draws the full-bleed palette backdrop (a base gradient, a tonal circle, a thin accent ring
+  and a faint band that glide to one of four layouts per slide, grain, a soft vignette) and writes the
+  current palette onto the overlay; the palette properties crossfade over 1.4 s.
+- **Staged headline.** Without reduced motion the lede opens alone, large and centred (FLIP from its final
+  box, word by word), then settles while the rest rises after `--story-stage`.
+- **Fit safety net.** `SlideFrame` wraps the main block in `.story-fit`; when its content is taller or wider
+  than the main zone (an unusual window shape), it is scaled down to fit and centred, so it never runs into
+  the facts. All centring in the story is `safe`, so overflow only goes down.
+- **Fact tiles** split a value on " · " into a big head and a small line (`story-fact-sub`).
 - Portrait is `(orientation: portrait)` (`useStoryLayout` reads it from the device environment): at most
   two tiles, `story-wide` blocks hidden, compact sizes. Short landscape (`max-height: 760px`) hides the joke
   and `story-roomy` blocks.
@@ -216,14 +231,16 @@ Nothing appears while `status` is `null`.
 ## The community story
 
 `communityStory(recap, ctx)` builds, each slide dropping out when its data is missing: the intro (same gift
-box, "For everyone on UTBT"), `community-numbers` (the totals grid; tiles Deaths, Dodges, Spectating, Maps
+box, tagged "UTBT Community"), `community-numbers` (the totals grid; tiles Deaths, Dodges, Spectating, Maps
 capped), `community-map` (map of the year; tiles Players, Hours or Caps, Hardest map, Most-beaten record),
 `community-new-maps` (top 5 by players and the top mapper), `community-day` (12 UTC months of hours and
 caps, the busiest day marked), `community-cup` (the podium), `community-fame` (four top-3 lists: hours,
 caps, world records, maps capped) and `community-summary`.
 
 - Caps-only years (`unit: 'caps'`) show caps where hours would be; null hours and zero counts are skipped.
-- The community summary is a client-drawn glass card with Copy link (`/recap/<year>`), the year switcher
+- Each community slide has its own section label (The Numbers, Map of the Year, New Maps, Busiest Day,
+  World Cup, Hall of Fame, That Was <year>).
+- The community summary is a client-drawn card with Copy link (`/recap/<year>`), the year switcher
   and the CTA ("Log in to see yours" for anonymous visitors, "See your own Recap" with a recap that year,
   none otherwise). It has no Save image, and the community story is never tracked.
 

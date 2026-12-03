@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { CommunityRecap, RecapStatus } from '../app/utils/api'
 import { communityRecapFixture, recapFixture, recapStatusFixture } from '../app/utils/fixtures/recapFixtures'
 import type { Person } from './mobile/fixtures/synthetic/people'
-import { serveRecapApi } from './recapHarness'
+import { chooser, serveRecapApi, stepToSlide } from './recapHarness'
 
 const COMMUNITY_2026 = communityRecapFixture('community-2026')
 const COMMUNITY_2022 = communityRecapFixture('community-2022')
@@ -64,11 +64,13 @@ async function walk(page: Page, first?: string): Promise<string[]> {
 
 async function reachSummary(page: Page) {
     await firstSlide(page)
-    await expect(async () => {
-        if (await currentKey(page) !== 'community-summary') await page.keyboard.press('ArrowRight')
-        await expect(stage(page)).toHaveAttribute('data-story-slide', 'community-summary', { timeout: 500 })
-    }).toPass(FIRST_LOAD)
+    await stepToSlide(page, 'community-summary')
     await expect(summary(page)).toBeVisible()
+}
+
+async function chooseCommunity(page: Page) {
+    await expect(chooser(page)).toBeVisible(FIRST_LOAD)
+    await chooser(page).getByRole('button', { name: 'Open the Community Recap' }).click()
 }
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
@@ -79,25 +81,29 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('the community story', () => {
-    test('a logged-out /recap plays every community slide and ends with "Log in to see yours"', async ({ context, page }) => {
+    test('a logged-out visitor who picks the community story on /recap plays every community slide and ends with "Log In to See Yours"', async ({ context, page }) => {
         const api = await serveRecapApi(context, { status: ANONYMOUS, community: [COMMUNITY_2026] })
         await page.goto('/recap')
+        await chooseCommunity(page)
 
         expect(await walk(page)).toEqual(SLIDES_2026)
-        await expect(summary(page).getByRole('button', { name: 'Log in to see yours' })).toBeVisible()
-        await expect(summary(page).getByRole('button', { name: /Save image/ })).toHaveCount(0)
+        await expect(summary(page).getByRole('button', { name: 'Log In to See Yours', exact: true })).toBeVisible()
+        await expect(summary(page).getByRole('button', { name: /Save Image/i })).toHaveCount(0)
         await expect(summary(page).locator('[data-community-card]')).toContainText('18,433')
         await expect(story(page).locator('[data-recap-notice]')).toHaveCount(0)
         expect(api.callsTo('POST', /\/views$/)).toEqual([])
     })
 
-    test('in December it opens on the gift box addressed to everyone', async ({ context, page }) => {
+    test('in December it opens on the gift box addressed to the UTBT community', async ({ context, page }) => {
         await page.clock.setFixedTime(DECEMBER)
         await serveRecapApi(context, { status: ANONYMOUS, community: [COMMUNITY_2026] })
         await page.goto('/recap')
+        await chooseCommunity(page)
 
         expect(await firstSlide(page)).toBe('intro')
-        await expect(current(page)).toContainText('everyone on UTBT')
+        await expect(current(page).locator('.recap-intro-to')).toHaveText('UTBT Community')
+        await expect(current(page).locator('.recap-intro-title')).toHaveText("UTBT's 2026, wrapped.")
+        await expect(current(page).locator('.recap-gift')).toBeVisible()
     })
 
     test('a caps-only year without a cup shows caps and skips the hours, new maps and cup', async ({ context, page }) => {
@@ -141,23 +147,25 @@ test.describe('the community story', () => {
         await reachSummary(page)
 
         const years = summary(page).getByRole('navigation', { name: 'Other years' })
+        await expect(summary(page).getByText('Other Years', { exact: true })).toBeVisible()
         await expect(years.getByRole('button', { name: '2026' })).toHaveAttribute('aria-current', 'page')
         await expect(years.getByRole('link', { name: '2022' })).toHaveAttribute('href', '/recap/2022')
         await years.getByRole('link', { name: '2022' }).click()
         await expect(page).toHaveURL(/\/recap\/2022$/)
         await expect.poll(() => api.callsTo('GET', '/recap/2022').length, FIRST_LOAD).toBeGreaterThan(0)
         await reachSummary(page)
-        await expect(current(page).locator('[data-slide-label]')).toHaveText('UTBT Recap 2022')
+        await expect(current(page).locator('[data-slide-label]')).toHaveText('That Was 2022')
     })
 
     test('Copy link copies the year\'s link', async ({ context, page }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write'])
         await serveRecapApi(context, { status: ANONYMOUS, community: [COMMUNITY_2026] })
         await page.goto('/recap')
+        await chooseCommunity(page)
         await reachSummary(page)
 
-        await summary(page).getByRole('button', { name: 'Copy link' }).click()
-        await expect(summary(page).getByRole('button', { name: 'Link copied' })).toBeVisible()
+        await summary(page).getByRole('button', { name: 'Copy Link', exact: true }).click()
+        await expect(summary(page).getByRole('button', { name: 'Link Copied', exact: true })).toBeVisible()
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://utbt.net/recap/2026')
     })
 
@@ -166,8 +174,8 @@ test.describe('the community story', () => {
         await page.goto(`/recap/2026/${HIDDEN.player.id}`)
         await reachSummary(page)
 
-        await expect(summary(page).getByRole('button', { name: 'Log in to see yours' })).toHaveCount(0)
-        await summary(page).getByRole('link', { name: 'See your own Recap' }).click()
+        await expect(summary(page).getByRole('button', { name: 'Log In to See Yours', exact: true })).toHaveCount(0)
+        await summary(page).getByRole('link', { name: 'See Your Own Recap', exact: true }).click()
         await expect(page).toHaveURL(/\/recap\/2026$/)
         await expect.poll(() => api.callsTo('GET', `/recap/2026/${OWN.player.id}`).length, FIRST_LOAD).toBeGreaterThan(0)
     })
@@ -177,7 +185,7 @@ test.describe('the community story', () => {
         await page.goto('/recap/2026')
         await reachSummary(page)
 
-        await expect(summary(page).getByRole('button', { name: 'Copy link' })).toBeVisible()
-        await expect(summary(page).getByText(/^(See your own Recap|Log in to see yours)$/)).toHaveCount(0)
+        await expect(summary(page).getByRole('button', { name: 'Copy Link', exact: true })).toBeVisible()
+        await expect(summary(page).getByText(/^(See Your Own Recap|Log In to See Yours)$/i)).toHaveCount(0)
     })
 })

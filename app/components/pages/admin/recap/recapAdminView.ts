@@ -13,16 +13,16 @@ export const SLIDE_LABELS: Record<SlideKey, string> = {
   opening: 'Opening',
   time: 'Time',
   clock: 'Clock',
-  maps: 'Top maps',
+  maps: 'Top Maps',
   runs: 'Runs',
-  records: 'World records',
+  records: 'World Records',
   nemesis: 'Nemesis',
   crew: 'Crew',
   rival: 'Rival',
   cup: 'Cup',
   clan: 'Clan',
-  mapper: 'Your maps',
-  archetype: 'Player type',
+  mapper: 'Your Maps',
+  archetype: 'Player Type',
   note: 'Note',
   summary: 'Summary',
 }
@@ -30,11 +30,11 @@ export const SLIDE_LABELS: Record<SlideKey, string> = {
 export const SOURCE_LABELS: Record<ViewSource, string> = {
   popup: 'Popup',
   sidebar: 'Sidebar',
-  banner: 'Home banner',
+  banner: 'Home Banner',
   profile: 'Profile',
-  switcher: 'Year switch',
+  switcher: 'Year Switch',
   link: 'Link',
-  self: 'Own recap',
+  self: 'Own Recap',
 }
 
 export function slideLabel(slide: SlideKey | null): string {

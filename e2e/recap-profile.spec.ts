@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { recapFixture, recapStatusFixture } from '../app/utils/fixtures/recapFixtures'
-import { serveRecapApi, type RecapApiSetup } from './recapHarness'
+import { serveRecapApi, stepToSlide, type RecapApiSetup } from './recapHarness'
 
 const OWN = recapFixture('full')
 const OTHER = recapFixture('full-pct')
@@ -23,7 +23,7 @@ function chip(page: Page) {
 }
 
 function hideSwitch(page: Page) {
-    return page.getByRole('switch', { name: /Hide my Recap/ })
+    return page.getByRole('switch', { name: /Hide My Recap/ })
 }
 
 async function openPrivacy(page: Page) {
@@ -46,11 +46,7 @@ test.describe('the profile chip', () => {
 
         await chip(page).click()
         await expect(page).toHaveURL(new RegExp(`/recap/2026/${OTHER.player.id}$`))
-        await expect(async () => {
-            const current = await page.locator('[data-recap-story] [data-story-slide]').getAttribute('data-story-slide', { timeout: 1_000 })
-            if (current !== 'summary') await page.keyboard.press('ArrowRight')
-            expect(current).toBe('summary')
-        }).toPass(FIRST_LOAD)
+        await stepToSlide(page, 'summary')
         await expect(page.locator('[data-recap-story]')).toContainText(OTHER.player.alias)
         expect(api.callsTo('GET', `/recap/2026/${OTHER.player.id}`).length).toBeGreaterThan(0)
         expect(api.callsTo('GET', `/recap/2025/${OTHER.player.id}`)).toHaveLength(0)

@@ -9,9 +9,9 @@ export interface RecapEntryCopy {
 export function recapEntryCopy(status: RecapStatus | null, year: number): RecapEntryCopy {
     if (status?.me?.years.includes(year)) {
         return {
-            title: `Your UTBT Recap ${year} is here`,
-            line: `Your ${year} on UTBT in a few slides: your caps, your maps, your records.`,
-            open: 'Open your Recap',
+            title: `Your ${year} UTBT Recap is here`,
+            line: `See your ${year} on UTBT in a few slides: your caps, your maps, your records.`,
+            open: 'Open Your Recap',
         }
     }
     return {
@@ -22,10 +22,10 @@ export function recapEntryCopy(status: RecapStatus | null, year: number): RecapE
 }
 
 export interface RecapEntryTarget {
-    view: 'recap-year'
-    params: { year: number; source: Extract<ViewSource, 'banner' | 'popup'> }
+    view: 'recap'
+    params: { source: Extract<ViewSource, 'banner' | 'popup'> }
 }
 
-export function recapEntryTarget(year: number, source: RecapEntryTarget['params']['source']): RecapEntryTarget {
-    return { view: 'recap-year', params: { year, source } }
+export function recapEntryTarget(source: RecapEntryTarget['params']['source']): RecapEntryTarget {
+    return { view: 'recap', params: { source } }
 }

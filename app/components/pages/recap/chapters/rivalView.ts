@@ -38,7 +38,7 @@ export function rivalSlide(recap: PlayerRecap, ctx: StoryContext): StorySlide | 
         key: 'rival',
         palette: SLIDE_PALETTES.rival,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'Your rival',
+        label: 'Your Rival',
         lede: [
             { text: 'You and ' },
             { text: rival.person.alias, mark: 'accent' },

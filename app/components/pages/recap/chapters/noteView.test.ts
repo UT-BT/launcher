@@ -32,7 +32,7 @@ describe('noteSlide', () => {
         const slide = slideOf(FULL)
         expect(slide.key).toBe('note')
         expect(slide.palette).toBe('black')
-        expect(slide.durationMs).toBe(10_000)
+        expect(slide.durationMs).toBe(20_000)
         expect(slide.lede).toEqual([])
         expect(slide.tiles).toEqual([])
         expect(slide.joke).toBeNull()
@@ -40,9 +40,9 @@ describe('noteSlide', () => {
 
     it('is signed by the alias the payload names, in the label and the signature', () => {
         const slide = slideOf(withNote('Good runs.'))
-        expect(slide.label).toBe('A note from QuillWarden')
+        expect(slide.label).toBe('A Note From QuillWarden')
         expect(slide.main.by).toEqual(SIGNER)
-        expect(slideOf(FULL).label).toBe('A note from LanternKeeper')
+        expect(slideOf(FULL).label).toBe('A Note From LanternKeeper')
     })
 
     it('keeps the line breaks, including blank lines, and trims the ends', () => {

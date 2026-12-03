@@ -56,7 +56,7 @@ describe('nemesisSlide', () => {
 
     it('is the red slide with the default duration', () => {
         const slide = slideOf(BASE)
-        expect(slide).toMatchObject({ key: 'nemesis', palette: 'red', durationMs: 10_000, label: 'Your nemesis' })
+        expect(slide).toMatchObject({ key: 'nemesis', palette: 'red', durationMs: 20_000, label: 'Your Nemesis' })
     })
 
     it('ledes with the map and how often it killed the player', () => {
@@ -92,69 +92,69 @@ describe('nemesisSlide', () => {
     it('orders the tiles per cap, worst run, unbeaten map, cup bans, all deaths', () => {
         const slide = slideOf({ ...BASE, cup_bans: 3, unbeaten: { map: 'CTF-BT-SynthDune', hours: 14.2 } })
         expect(slide.tiles).toEqual([
-            { label: 'Per cap', value: '145 deaths' },
-            { label: 'Worst single run', value: '201 deaths · SynthSpire · Mar 5' },
-            { label: 'Unbeaten map', value: '14.2 h on SynthDune, no cap' },
-            { label: 'Cup bans', value: '3×' },
+            { label: 'Deaths per Cap', value: '145 deaths' },
+            { label: 'Worst Single Run', value: '201 deaths · on SynthSpire (Mar 5)' },
+            { label: 'Unbeaten Map', value: 'SynthDune · 14.2h with no cap' },
+            { label: 'Cup Bans', value: 'Banned 3 times' },
         ])
     })
 
     it('drops the unbeaten map tile cleanly when it is absent', () => {
-        expect(tileLabels({ ...BASE, cup_bans: 3 })).toEqual(['Per cap', 'Worst single run', 'Cup bans', 'All deaths'])
-        expect(slideOf(BASE).tiles.at(-1)).toEqual({ label: 'All deaths', value: '5,210' })
+        expect(tileLabels({ ...BASE, cup_bans: 3 })).toEqual(['Deaths per Cap', 'Worst Single Run', 'Cup Bans', 'All Deaths'])
+        expect(slideOf(BASE).tiles.at(-1)).toEqual({ label: 'All Deaths', value: '5,210' })
     })
 
     it('names the map of the worst run, which can differ from the nemesis', () => {
         const elsewhere = { ...BASE, worst: { ...BASE.worst, map: 'CTF-BT-SynthQuay' } }
-        expect(slideOf(elsewhere).tiles[1]).toEqual({ label: 'Worst single run', value: '201 deaths · SynthQuay · Mar 5' })
+        expect(slideOf(elsewhere).tiles[1]).toEqual({ label: 'Worst Single Run', value: '201 deaths · on SynthQuay (Mar 5)' })
     })
 
     it('keeps a decimal when the nemesis averages under one death per cap', () => {
-        expect(slideOf({ ...BASE, deaths: 30, caps: 100, runners_up: [] }).tiles[0]).toEqual({ label: 'Per cap', value: '0.3 deaths' })
-        expect(slideOf({ ...BASE, deaths: 30, caps: 30, runners_up: [] }).tiles[0]).toEqual({ label: 'Per cap', value: '1 death' })
-        expect(slideOf({ ...BASE, deaths: 1, caps: 30, runners_up: [] }).tiles[0]).toEqual({ label: 'Per cap', value: 'under 0.1 deaths' })
+        expect(slideOf({ ...BASE, deaths: 30, caps: 100, runners_up: [] }).tiles[0]).toEqual({ label: 'Deaths per Cap', value: '0.3 deaths' })
+        expect(slideOf({ ...BASE, deaths: 30, caps: 30, runners_up: [] }).tiles[0]).toEqual({ label: 'Deaths per Cap', value: '1 death' })
+        expect(slideOf({ ...BASE, deaths: 1, caps: 30, runners_up: [] }).tiles[0]).toEqual({ label: 'Deaths per Cap', value: 'under 0.1 deaths' })
     })
 
     it('leaves out cup bans when the player never banned it', () => {
-        expect(tileLabels({ ...BASE, cup_bans: 0 })).not.toContain('Cup bans')
+        expect(tileLabels({ ...BASE, cup_bans: 0 })).not.toContain('Cup Bans')
     })
 
     it('leaves out per cap when no cap carries a death count', () => {
-        expect(tileLabels({ ...BASE, caps: 0 })[0]).toBe('Worst single run')
+        expect(tileLabels({ ...BASE, caps: 0 })[0]).toBe('Worst Single Run')
     })
 
     it('dates the worst run in the recap owner zone', () => {
         const late = { ...BASE, worst: { ...BASE.worst, at: '2026-03-04T21:30:00+00:00' } }
         const recap = withNemesis(late, 'America/Los_Angeles')
-        expect(nemesisSlide(recap, storyContext())?.tiles[1].value).toBe('201 deaths · SynthSpire · Mar 4')
+        expect(nemesisSlide(recap, storyContext())?.tiles[1].value).toBe('201 deaths · on SynthSpire (Mar 4)')
     })
 
     it('keeps the first two tiles on phone, with and without the unbeaten map', () => {
         const unbeaten = { ...BASE, unbeaten: { map: 'CTF-BT-SynthDune', hours: 3 } }
         const recap = withNemesis(unbeaten)
         const phone = buildStory(recap, storyContext({ layout: 'portrait' })).find(slide => slide.key === 'nemesis')
-        expect(phone?.tiles.map(tile => tile.label)).toEqual(['Per cap', 'Worst single run'])
+        expect(phone?.tiles.map(tile => tile.label)).toEqual(['Deaths per Cap', 'Worst Single Run'])
         const without = buildStory(withNemesis(BASE), storyContext({ layout: 'portrait' })).find(slide => slide.key === 'nemesis')
-        expect(without?.tiles.map(tile => tile.label)).toEqual(['Per cap', 'Worst single run'])
+        expect(without?.tiles.map(tile => tile.label)).toEqual(['Deaths per Cap', 'Worst Single Run'])
     })
 
     it('brings the unbeaten map onto the phone when per cap drops out', () => {
         const capless = { ...BASE, caps: 0, unbeaten: { map: 'CTF-BT-SynthDune', hours: 3 } }
         const phone = buildStory(withNemesis(capless), storyContext({ layout: 'portrait' })).find(slide => slide.key === 'nemesis')
-        expect(phone?.tiles.map(tile => tile.label)).toEqual(['Worst single run', 'Unbeaten map'])
+        expect(phone?.tiles.map(tile => tile.label)).toEqual(['Worst Single Run', 'Unbeaten Map'])
         const without = buildStory(withNemesis({ ...BASE, caps: 0 }), storyContext({ layout: 'portrait' })).find(slide => slide.key === 'nemesis')
-        expect(without?.tiles.map(tile => tile.label)).toEqual(['Worst single run', 'All deaths'])
+        expect(without?.tiles.map(tile => tile.label)).toEqual(['Worst Single Run', 'All Deaths'])
     })
 
     it('renders the full fixture', () => {
         const slide = nemesisSlide(recapFixture('full'), storyContext())
-        expect(slide?.tiles.map(tile => tile.label)).toEqual(['Per cap', 'Worst single run', 'Unbeaten map', 'Cup bans'])
+        expect(slide?.tiles.map(tile => tile.label)).toEqual(['Deaths per Cap', 'Worst Single Run', 'Unbeaten Map', 'Cup Bans'])
     })
 })
 
 describe('nemesis jokes', () => {
     it('starts from the hours-rank line', () => {
-        expect(slideOf({ ...BASE, hours_rank: 2 }).joke).toBe("It's also your #2 map by hours. You keep going back.")
+        expect(slideOf({ ...BASE, hours_rank: 2 }).joke).toBe("It's also your #2 map by hours. You keep going back for more.")
     })
 
     it('lets a nemesis with few deaths off lightly, before anything else', () => {
@@ -163,18 +163,18 @@ describe('nemesis jokes', () => {
     })
 
     it('keeps the hours-rank line to a top-three map', () => {
-        expect(slideOf({ ...BASE, hours_rank: 3 }).joke).toBe("It's also your #3 map by hours. You keep going back.")
+        expect(slideOf({ ...BASE, hours_rank: 3 }).joke).toBe("It's also your #3 map by hours. You keep going back for more.")
         expect(slideOf({ ...BASE, hours_rank: 4 }).joke).toBeNull()
     })
 
     it('says the unbeaten map is winning when the nemesis is not a top-three map by hours', () => {
         expect(slideOf({ ...BASE, hours_rank: 4, unbeaten: { map: 'CTF-BT-SynthDune', hours: 14.2 } }).joke)
-            .toBe("14.2 h on SynthDune and it still hasn't let you cap. Round one to the map.")
+            .toBe("14.2h on SynthDune and you still haven't capped? 1–0 to SynthDune.")
     })
 
     it('says the unbeaten map is winning when there is no hours rank', () => {
         expect(slideOf({ ...BASE, unbeaten: { map: 'CTF-BT-SynthDune', hours: 14.2 } }).joke)
-            .toBe("14.2 h on SynthDune and it still hasn't let you cap. Round one to the map.")
+            .toBe("14.2h on SynthDune and you still haven't capped? 1–0 to SynthDune.")
     })
 
     it('counts as few deaths up to the threshold and no further', () => {

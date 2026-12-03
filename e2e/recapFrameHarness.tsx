@@ -9,10 +9,14 @@ import { StoryBackdrop } from '../app/components/pages/recap/visual/StoryBackdro
 import '../app/styles/index.css'
 
 const PALETTE_EVENT = 'story-harness:palette'
+const VARIANT_EVENT = 'story-harness:variant'
+const QUERY = new URLSearchParams(window.location.search)
+const OVERFLOW = QUERY.get('overflow') === '1'
 
 const HARNESS_CSS = `
 .harness-chart { display: grid; gap: 10px; padding: clamp(12px, 1.8vh, 20px) clamp(14px, 1.5vw, 22px) clamp(10px, 1.3vh, 14px); }
 .harness-chart svg { display: block; width: 100%; height: auto; max-height: 30vh; }
+.harness-tall { height: 120vh; border-radius: 16px; background: color-mix(in srgb, var(--story-ink) 10%, transparent); }
 .harness-bar { fill: var(--story-accent); transform-box: fill-box; transform-origin: 50% 100%; animation: harness-grow 0.9s ease-out both; }
 @keyframes harness-grow { from { transform: scaleY(0); } }
 @media (orientation: portrait) { .harness-chart svg { max-height: 19vh; } }
@@ -75,24 +79,32 @@ function TallMain() {
                 </div>
                 <MonthChart />
             </div>
+            {OVERFLOW && <div className="harness-tall" data-harness-tall="" />}
         </div>
     )
 }
 
 function Harness({ initial }: { initial: PaletteKey }) {
     const [palette, setPalette] = useState(initial)
+    const [variant, setVariant] = useState(0)
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     useEffect(() => {
         const onPalette = (event: Event) => setPalette((event as CustomEvent<PaletteKey>).detail)
+        const onVariant = (event: Event) => setVariant((event as CustomEvent<number>).detail)
         window.addEventListener(PALETTE_EVENT, onPalette)
-        return () => window.removeEventListener(PALETTE_EVENT, onPalette)
+        window.addEventListener(VARIANT_EVENT, onVariant)
+        return () => {
+            window.removeEventListener(PALETTE_EVENT, onPalette)
+            window.removeEventListener(VARIANT_EVENT, onVariant)
+        }
     }, [])
 
     return (
-        <div data-recap-story="" style={{ position: 'fixed', inset: 0, overflow: 'hidden', color: 'hsl(210 40% 96%)' }}>
-            <StoryBackdrop palette={palette} />
+        <div data-recap-story="" style={{ position: 'fixed', inset: 0, overflow: 'hidden', color: 'var(--story-ink)' }}>
+            <StoryBackdrop palette={palette} variant={variant} />
             <div style={{ position: 'absolute', inset: 0 }}>
-                <SlideFrame slide={{ ...SLIDE, palette }}>
+                <SlideFrame slide={{ ...SLIDE, palette }} reducedMotion={reducedMotion}>
                     <TallMain />
                 </SlideFrame>
             </div>
@@ -104,5 +116,5 @@ const style = document.createElement('style')
 style.textContent = HARNESS_CSS
 document.head.append(style)
 
-const initial = (new URLSearchParams(window.location.search).get('palette') ?? SLIDE.palette) as PaletteKey
+const initial = (QUERY.get('palette') ?? SLIDE.palette) as PaletteKey
 createRoot(document.getElementById('app') as HTMLElement).render(<Harness initial={initial} />)

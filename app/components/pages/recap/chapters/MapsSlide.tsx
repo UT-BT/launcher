@@ -57,22 +57,25 @@ export function MapsSlide({ slide }: SlideProps<MapsMain>) {
     return (
         <div className="story-body story-maps-body">
             <div className="story-maps-first" {...rise(RISE_ORDER.main)}>
-                <MapShot key={first.map} card={first} size="hero">
+                <span className="story-maps-print">
+                    <MapShot key={first.map} card={first} size="hero" />
                     <span className="story-maps-rank">#1</span>
-                </MapShot>
+                </span>
                 <div className="story-maps-first-text">
                     <MapName card={first} />
                     <MapMeta card={first} />
                 </div>
             </div>
             {rest.length > 0 && (
-                <div className="story-card story-maps-list">
+                <div className="story-maps-list">
                     {rest.map((card, position) => (
                         <div key={card.map} className="story-maps-row" {...rise(RISE_ORDER.main + 1 + position)}>
                             <span className="story-maps-n">{position + 2}</span>
                             <MapShot key={card.map} card={card} size="card" />
-                            <MapName card={card} />
-                            <MapMeta card={card} />
+                            <span className="story-maps-rowtext">
+                                <MapName card={card} />
+                                <MapMeta card={card} />
+                            </span>
                         </div>
                     ))}
                 </div>

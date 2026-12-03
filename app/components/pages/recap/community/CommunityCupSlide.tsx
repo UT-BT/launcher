@@ -29,13 +29,14 @@ export function CommunityCupSlide({ slide }: SlideProps<CommunityCupMain>) {
             <div className="community-cup-champion" data-podium-place={first.place} {...rise(RISE_ORDER.main)}>
                 <Medal entry={first} className="community-cup-medal" />
                 <span className="community-cup-team">
-                    <span className="community-cup-event">{event}</span>
+                    <span className="story-chip">{first.place === 1 ? 'Champions' : event}</span>
                     <span className="community-cup-name">{first.name}</span>
+                    {first.place === 1 && <span className="community-cup-event">{event}</span>}
                     <Members entry={first} />
                 </span>
             </div>
             {rest.length > 0 && (
-                <ol className="story-card story-edge community-cup-rest" {...rise(RISE_ORDER.main + 1)}>
+                <ol className="community-cup-rest" {...rise(RISE_ORDER.main + 1)}>
                     {rest.map(entry => (
                         <li key={entry.place} className="community-cup-place" data-podium-place={entry.place}>
                             <Medal entry={entry} className="community-cup-medal-small" />

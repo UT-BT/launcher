@@ -52,10 +52,10 @@ function card(map: TopMap, unit: RecapUnit): MapsCard {
 
 function lede(maps: Chapter<'maps'>, first: MapsCard, unit: RecapUnit): LedePart[] {
     const count = unit === 'caps'
-        ? `${formatCount(maps.capped)} maps capped`
-        : `${formatCount(Math.max(maps.played, maps.capped))} maps`
+        ? `You capped ${formatCount(maps.capped)} maps and kept coming back to `
+        : `You played ${formatCount(Math.max(maps.played, maps.capped))} maps, but you kept coming back to `
     return [
-        { text: `${count}, and you kept coming back to ` },
+        { text: count },
         { text: first.name, mark: 'accent' },
         { text: '.' },
     ]
@@ -65,33 +65,31 @@ function mapsCapped(maps: Chapter<'maps'>): string {
     const capped = maps.played > maps.capped
         ? `${formatCount(maps.capped)} of ${formatCount(maps.played)} played`
         : formatCount(maps.capped)
-    return maps.first_time > 0 ? `${capped} · ${formatCount(maps.first_time)} first-time` : capped
+    return maps.first_time > 0 ? `${capped} · ${formatCount(maps.first_time)} for the first time` : capped
 }
 
 function tiles(maps: Chapter<'maps'>, unit: RecapUnit): FactTile[] {
     const candidates: (FactTile | null)[] = [
-        { label: 'Maps capped', value: mapsCapped(maps), tone: 'caps' },
+        { label: 'Maps Capped', value: mapsCapped(maps), tone: 'caps' },
         maps.hardest_new ? {
-            label: 'Hardest new conquest',
-            value: [
-                bareMapName(maps.hardest_new.map),
-                `difficulty ${formatDifficulty(maps.hardest_new.difficulty)}`,
-                `${plural(formatCount(maps.hardest_new.cappers_ever), maps.hardest_new.cappers_ever, 'capper')} ever`,
-            ].join(' · '),
+            label: 'Hardest New Cap',
+            value: `${bareMapName(maps.hardest_new.map)} · Difficulty ${formatDifficulty(maps.hardest_new.difficulty)}. ${maps.hardest_new.cappers_ever === 1
+                ? 'Only 1 player has ever capped it'
+                : `Only ${formatCount(maps.hardest_new.cappers_ever)} players have ever capped it`}`,
         } : null,
         maps.hardest_earned && unit === 'hours' && maps.hardest_earned.hours > 0 ? {
-            label: 'Hardest-earned cap',
+            label: 'Hardest Earned Cap',
             value: `${bareMapName(maps.hardest_earned.map)} · ${formatHours(maps.hardest_earned.hours)} for ${plural(formatCount(maps.hardest_earned.caps), maps.hardest_earned.caps, 'cap')}`,
             tone: 'playtime',
         } : null,
         maps.new_releases && maps.new_releases.total > 0 ? {
-            label: 'New releases capped',
+            label: 'New Releases Capped',
             value: `${formatCount(maps.new_releases.capped)} of ${formatCount(maps.new_releases.total)} new maps · ${formatShare(maps.new_releases.capped / maps.new_releases.total)}`,
             tone: 'caps',
         } : null,
         maps.difficulty && unit === 'hours' && maps.difficulty.most_played_hours > 0 ? {
-            label: 'Difficulty',
-            value: `${formatDifficulty(maps.difficulty.average)} average · ${formatDifficulty(maps.difficulty.most_played)} for ${formatHours(maps.difficulty.most_played_hours)}`,
+            label: 'Average Difficulty',
+            value: `${formatDifficulty(maps.difficulty.average)} · Most played: Difficulty ${formatDifficulty(maps.difficulty.most_played)} (${formatHours(maps.difficulty.most_played_hours)})`,
         } : null,
     ]
     return candidates.filter((tile): tile is FactTile => tile !== null)
@@ -108,7 +106,7 @@ export function mapsSlide(recap: PlayerRecap, ctx: StoryContext): StorySlide | n
         key: 'maps',
         palette: SLIDE_PALETTES.maps,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'Your top maps',
+        label: 'Your Top Maps',
         lede: lede(maps, cards[0], unit),
         main,
         tiles: tiles(maps, unit).slice(0, MAX_TILES[ctx.layout]),

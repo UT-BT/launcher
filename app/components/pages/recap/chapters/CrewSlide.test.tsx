@@ -41,7 +41,7 @@ describe('CrewSlide', () => {
     it('lists the next four as ranked mates with their hours', () => {
         expect(markup.match(/data-crew-mate=/g)).toHaveLength(4)
         expect(markup).toContain('#5')
-        expect(markup).toContain('40.1 h')
+        expect(markup).toContain('40.1h')
     })
 
     it('marks the together-beats sub-line as wide, so the phone layout hides it', () => {

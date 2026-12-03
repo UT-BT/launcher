@@ -16,6 +16,7 @@ export interface NavParams {
     compare?: string
     year?: number
     source?: ViewSource
+    community?: boolean
     adminPage?: string
 }
 

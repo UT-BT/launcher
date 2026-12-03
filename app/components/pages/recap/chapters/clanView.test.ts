@@ -36,10 +36,10 @@ describe('clanSlide', () => {
 
     it('is a dense teal slide that leads with the clan rank among clans', () => {
         const slide = slideOf(FULL)
-        expect(slide).toMatchObject({ key: 'clan', palette: 'teal', durationMs: 14_000, label: 'Your clan' })
+        expect(slide).toMatchObject({ key: 'clan', palette: 'teal', durationMs: 28_000, label: 'Your Clan' })
         expect(slide.lede).toEqual([
             { text: 'Gilded Hares', mark: 'accent' },
-            { text: ' finished #2 of 14 clans on caps.' },
+            { text: ' finished #2 of 14 clans in caps.' },
         ])
         expect(slide.main).toMatchObject({ id: CLAN.id, name: 'Gilded Hares', tag: 'GLD', rank: '#2 of 14' })
     })
@@ -47,16 +47,16 @@ describe('clanSlide', () => {
     it('shows the rank as the payload gives it, even near the bottom of the field', () => {
         const slide = slideOf(withClan({ rank: 13, of: 14 }))
         expect(slide.main.rank).toBe('#13 of 14')
-        expect(slide.lede[1].text).toBe(' finished #13 of 14 clans on caps.')
-        expect(slideOf(withClan({ rank: 1, of: 1 })).lede[1].text).toBe(' finished #1 of 1 clan on caps.')
+        expect(slide.lede[1].text).toBe(' finished #13 of 14 clans in caps.')
+        expect(slideOf(withClan({ rank: 1, of: 1 })).lede[1].text).toBe(' finished #1 of 1 clan in caps.')
     })
 
     it('lists the members by caps with the player highlighted and bars against the top capper', () => {
         const { roster, more } = slideOf(FULL).main
         expect(roster.map(row => row.alias)).toEqual(['MossyGlider', 'NovaTrail', 'QuartzHopper', 'TidalWisp', 'FrostFennec'])
         expect(roster.filter(row => row.me).map(row => row.id)).toEqual([ME.id])
-        expect(roster[0]).toMatchObject({ caps: '1,988', hours: '274.1 h', wrs: '38', bar: 1, me: false, founder: true })
-        expect(roster[1]).toMatchObject({ caps: '1,734', hours: '241.6 h', wrs: '61', me: true, founder: false })
+        expect(roster[0]).toMatchObject({ caps: '1,988', hours: '274.1h', wrs: '38', bar: 1, me: false, founder: true })
+        expect(roster[1]).toMatchObject({ caps: '1,734', hours: '241.6h', wrs: '61', me: true, founder: false })
         expect(roster[1].bar).toBeCloseTo(1734 / 1988)
         expect(more).toBe(0)
     })
@@ -102,7 +102,7 @@ describe('clanSlide', () => {
             const slide = slideOf(solo)
             expect(slide.main.roster).toHaveLength(1)
             expect(slide.main.share).toBeNull()
-            expect(slide.tiles.map(tile => tile.label)).toEqual(['Clan caps', 'Clan WRs', 'Clan hours'])
+            expect(slide.tiles.map(tile => tile.label)).toEqual(['Clan Caps', 'Clan WRs', 'Clan Hours'])
         })
 
         it('jokes about the clan of one', () => {
@@ -146,20 +146,20 @@ describe('clanSlide', () => {
     describe('tiles', () => {
         it('puts clan caps, your share, clan WRs and clan hours in that order', () => {
             expect(slideOf(FULL).tiles).toEqual([
-                { label: 'Clan caps', value: '6,412', tone: 'caps' },
-                { label: 'Your share', value: '27% of caps' },
+                { label: 'Clan Caps', value: '6,412', tone: 'caps' },
+                { label: 'Your Share', value: '27% of caps' },
                 { label: 'Clan WRs', value: '117', tone: 'records' },
-                { label: 'Clan hours', value: '903.5 h', tone: 'playtime' },
+                { label: 'Clan Hours', value: '903.5h', tone: 'playtime' },
             ])
         })
 
         it('skips a clan without WRs', () => {
-            expect(slideOf(withClan({ wrs: 0 })).tiles.map(tile => tile.label)).toEqual(['Clan caps', 'Your share', 'Clan hours'])
+            expect(slideOf(withClan({ wrs: 0 })).tiles.map(tile => tile.label)).toEqual(['Clan Caps', 'Your Share', 'Clan Hours'])
         })
 
         it('keeps the first two on phone', () => {
             const slide = buildStory(FULL, storyContext({ layout: 'portrait' })).find(candidate => candidate.key === 'clan')
-            expect(slide?.tiles.map(tile => tile.label)).toEqual(['Clan caps', 'Your share'])
+            expect(slide?.tiles.map(tile => tile.label)).toEqual(['Clan Caps', 'Your Share'])
         })
     })
 
@@ -167,17 +167,17 @@ describe('clanSlide', () => {
         const founder = { id: ME.id, alias: ME.alias }
 
         it('says the founder was carried by another top capper', () => {
-            expect(slideOf(withClan({ founder })).joke).toBe('You founded it. MossyGlider carried it: 1,988 caps.')
+            expect(slideOf(withClan({ founder })).joke).toBe('You founded it, but MossyGlider carried it with 1,988 caps.')
         })
 
         it('says the player founded it and carried it', () => {
             const recap = withClan({ founder, top: { ...founder, caps: 1734 } })
-            expect(slideOf(recap).joke).toBe('You founded it, then carried it: 1,734 caps. Leading from the front.')
+            expect(slideOf(recap).joke).toBe('You founded it, then carried it with 1,734 caps. Leading from the front.')
         })
 
         it('says the player carried someone else\'s clan', () => {
             const recap = withClan({ top: { ...founder, caps: 1 } })
-            expect(slideOf(recap).joke).toBe('MossyGlider founded it. You carried it: 1 cap.')
+            expect(slideOf(recap).joke).toBe('MossyGlider founded it, but you carried it with 1 cap.')
         })
 
         it('has no line when the player is neither founder nor top capper', () => {

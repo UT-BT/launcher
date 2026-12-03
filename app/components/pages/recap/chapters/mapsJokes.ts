@@ -17,22 +17,22 @@ export const MAPS_JOKES: JokeTable<MapsJokeData> = [
     },
     {
         when: ({ maps }) => !!maps.difficulty && maps.difficulty.average >= HIGH_DIFFICULTY,
-        line: ({ maps }) => `Average difficulty ${formatDifficulty(maps.difficulty!.average)}. You don't do easy.`,
+        line: ({ maps }) => `Average difficulty ${formatDifficulty(maps.difficulty!.average)}. You seem to like to torture yourself.`,
     },
     {
         when: ({ maps }) => !!maps.hardest_earned && maps.hardest_earned.caps > 0
             && maps.hardest_earned.hours / maps.hardest_earned.caps >= BIG_EFFORT_HOURS_PER_CAP,
         line: ({ maps }) => {
             const earned = maps.hardest_earned!
-            return `${formatHours(earned.hours)} on ${bareMapName(earned.map)} for ${plural(formatCount(earned.caps), earned.caps, 'cap')}. Worth every minute.`
+            return `${formatHours(earned.hours)} on ${bareMapName(earned.map)} for ${plural(formatCount(earned.caps), earned.caps, 'cap')}. Worth.`
         },
     },
     {
         when: ({ unit, first }) => unit === 'caps' && first.caps > 0,
-        line: ({ first }) => `${plural(formatCount(first.caps), first.caps, 'cap')} on ${bareMapName(first.map)} alone. Nobody timed it, and that's still a lot.`,
+        line: ({ first }) => `${plural(formatCount(first.caps), first.caps, 'cap')} on ${bareMapName(first.map)} alone. That's a lot.`,
     },
     {
         when: ({ unit, first }) => unit === 'hours' && first.hours >= RENT_HOURS,
-        line: ({ first }) => `${formatHours(first.hours)} on ${bareMapName(first.map)}. At this point it should pay you rent.`,
+        line: ({ first }) => `${formatHours(first.hours)} on ${bareMapName(first.map)}. At this point you should be paying it rent.`,
     },
 ]

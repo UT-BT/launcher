@@ -20,10 +20,10 @@ describe('storyFormat', () => {
     })
 
     it('shows hours with at most one decimal', () => {
-        expect(formatHours(241.6)).toBe('241.6 h')
-        expect(formatHours(12)).toBe('12 h')
-        expect(formatHours(18432.74)).toBe('18,432.7 h')
-        expect(formatHours(0)).toBe('0 h')
+        expect(formatHours(241.6)).toBe('241.6h')
+        expect(formatHours(12)).toBe('12h')
+        expect(formatHours(18432.74)).toBe('18,432.7h')
+        expect(formatHours(0)).toBe('0h')
     })
 
     it('shows cap times as the rest of the launcher does', () => {
@@ -33,7 +33,7 @@ describe('storyFormat', () => {
 
     it('shows a rank in the top ten, a percentile in the top half, and nothing below', () => {
         expect(formatStanding({ rank: 4, of: 187 })).toBe('#4 of 187')
-        expect(formatStanding({ top_pct: 21 })).toBe('top 21%')
+        expect(formatStanding({ top_pct: 21 })).toBe('Top 21%')
         expect(formatStanding(null)).toBeNull()
     })
 

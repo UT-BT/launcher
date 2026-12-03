@@ -42,8 +42,8 @@ describe('rivalSlide', () => {
         const slide = slideOf(FULL)
         expect(slide.key).toBe('rival')
         expect(slide.palette).toBe('brand')
-        expect(slide.label).toBe('Your rival')
-        expect(slide.durationMs).toBe(10_000)
+        expect(slide.label).toBe('Your Rival')
+        expect(slide.durationMs).toBe(20_000)
         expect(slide.lede).toEqual([
             { text: 'You and ' },
             { text: 'VelvetComet', mark: 'accent' },
@@ -92,12 +92,12 @@ describe('rivalSlide', () => {
         const slide = slideOf(recapFixture('caps-only-2023'))
         expect(slide.main.me.score).toBe('4')
         expect(slide.main.them.score).toBe('3')
-        expect(slide.joke).toBe("You lead 4–3. They'll be back.")
+        expect(slide.joke).toBe("You lead 4–3. Better step it up in 2024, they'll be back for sure.")
     })
 
     it('trails with the next year in the line', () => {
-        expect(slideOf(withRival({ took: 2, lost: 11 })).joke).toBe("They lead 11–2. There's always 2027.")
-        expect(slideOf(withRival({ took: 2, lost: 11 }, { ...FULL, year: 2024 })).joke).toBe("They lead 11–2. There's always 2025.")
+        expect(slideOf(withRival({ took: 2, lost: 11 })).joke).toBe("They lead 11–2. I guess there's always 2027.")
+        expect(slideOf(withRival({ took: 2, lost: 11 }, { ...FULL, year: 2024 })).joke).toBe("They lead 11–2. I guess there's always 2025.")
     })
 })
 
@@ -108,11 +108,11 @@ describe('RIVAL_JOKES', () => {
     }
 
     it("starts from the trailing line", () => {
-        expect(joke(2, 11)).toBe("They lead 11–2. There's always 2027.")
+        expect(joke(2, 11)).toBe("They lead 11–2. I guess there's always 2027.")
     })
 
     it('has its own line when the player leads', () => {
-        expect(joke(9, 7)).toBe("You lead 9–7. They'll be back.")
+        expect(joke(9, 7)).toBe("You lead 9–7. Better step it up in 2027, they'll be back for sure.")
     })
 
     it('has its own line for a tie', () => {
@@ -120,8 +120,8 @@ describe('RIVAL_JOKES', () => {
     })
 
     it('has its own line for a clean sweep either way', () => {
-        expect(joke(3, 0)).toBe('3–0, and not one came back. Enjoy it while it lasts.')
-        expect(joke(0, 3)).toBe("They lead 3–0. There's always 2027.")
+        expect(joke(3, 0)).toBe('3–0, and not one taken back. Pure domination.')
+        expect(joke(0, 3)).toBe("They lead 3–0. I guess there's always 2027.")
     })
 
     it('always has a line, since every score leads, trails or ties', () => {

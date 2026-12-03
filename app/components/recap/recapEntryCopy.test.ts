@@ -5,8 +5,8 @@ import { recapEntryCopy, recapEntryTarget } from './recapEntryCopy'
 describe('recapEntryCopy', () => {
     it('speaks to a signed-in player who has a recap for the year', () => {
         const copy = recapEntryCopy(recapStatusFixture('status-featured'), 2026)
-        expect(copy.title).toBe('Your UTBT Recap 2026 is here')
-        expect(copy.open).toBe('Open your Recap')
+        expect(copy.title).toBe('Your 2026 UTBT Recap is here')
+        expect(copy.open).toBe('Open Your Recap')
     })
 
     it('uses the community wording for a player without a recap for the year', () => {
@@ -30,8 +30,8 @@ describe('recapEntryCopy', () => {
 })
 
 describe('recapEntryTarget', () => {
-    it('opens the featured year and names the entry point it came from', () => {
-        expect(recapEntryTarget(2026, 'banner')).toEqual({ view: 'recap-year', params: { year: 2026, source: 'banner' } })
-        expect(recapEntryTarget(2026, 'popup')).toEqual({ view: 'recap-year', params: { year: 2026, source: 'popup' } })
+    it('opens the story chooser, like the sidebar, and names the entry point it came from', () => {
+        expect(recapEntryTarget('banner')).toEqual({ view: 'recap', params: { source: 'banner' } })
+        expect(recapEntryTarget('popup')).toEqual({ view: 'recap', params: { source: 'popup' } })
     })
 })

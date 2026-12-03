@@ -19,7 +19,7 @@ export const CLOCK_JOKES: JokeTable<ClockJokeData> = [
     },
     {
         when: data => data.bestWeekday === MONDAY,
-        line: () => 'Your biggest day is Monday. Bold choice.',
+        line: () => 'Your biggest day is Monday. A nice way to start your week.',
     },
     {
         when: data => data.bestWeekday === FRIDAY,
@@ -31,15 +31,15 @@ export const CLOCK_JOKES: JokeTable<ClockJokeData> = [
     },
     {
         when: data => data.bestWeekday === SUNDAY,
-        line: () => 'Sunday is your day. Rest is for other people.',
+        line: () => 'Sunday is your day. Rest is for the weak.',
     },
     {
         when: data => data.nightShare >= NIGHT_OWL_SHARE,
-        line: data => `${formatShare(data.nightShare)} of your hours after midnight. Sleep is optional.`,
+        line: data => `${formatShare(data.nightShare)} of your hours came after midnight. Sleep is optional for you.`,
     },
     {
         when: data => data.peakHour >= EARLY_FROM && data.peakHour <= EARLY_UNTIL,
-        line: data => `Peak hour ${formatHourOfDay(data.peakHour)}. Bunnies before breakfast.`,
+        line: data => `Peak hour ${formatHourOfDay(data.peakHour)}. Records before breakfast, nice.`,
     },
     {
         when: data => data.hours < SHORT_HOURS,

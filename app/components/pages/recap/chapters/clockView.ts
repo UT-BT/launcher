@@ -30,7 +30,7 @@ export function bestWeekday(weekday: number[]): number {
 }
 
 export function zoneLine(timeZone: PlayerRecap['time_zone']): string {
-    return `Times in ${formatZoneLabel(timeZone)}`
+    return `All times in ${formatZoneLabel(timeZone)}`
 }
 
 export function clockSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide | null {
@@ -48,9 +48,9 @@ export function clockSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide |
         zone: zoneLine(recap.time_zone),
     }
     const tiles: FactTile[] = [
-        { label: 'Peak hour', value: peakLabel },
-        { label: 'After midnight', value: formatShare(clock.night_share) },
-        { label: 'Best day', value: WEEKDAYS_LONG[best] },
+        { label: 'Peak Hour', value: peakLabel },
+        { label: 'After Midnight', value: formatShare(clock.night_share) },
+        { label: 'Best Day', value: WEEKDAYS_LONG[best] },
         { label: 'Weekends', value: formatShare(clock.weekend_share) },
     ]
     const jokeData: ClockJokeData = {
@@ -64,7 +64,7 @@ export function clockSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide |
         key: 'clock',
         palette: SLIDE_PALETTES.clock,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'When you play',
+        label: 'When You Play',
         lede: [{ text: 'You come alive at ' }, { text: peakLabel, mark: 'accent' }, { text: '.' }],
         main,
         tiles,

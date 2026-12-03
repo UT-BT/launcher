@@ -54,7 +54,7 @@ describe('recordsSlide', () => {
     })
 
     it('is the gold slide with the dense duration', () => {
-        expect(slideOf(BASE)).toMatchObject({ key: 'records', palette: 'gold', durationMs: 14_000, label: 'World records' })
+        expect(slideOf(BASE)).toMatchObject({ key: 'records', palette: 'gold', durationMs: 28_000, label: 'World Records' })
     })
 
     it('ledes with the total in the records colour and the maps', () => {
@@ -106,8 +106,8 @@ describe('recordsSlide', () => {
 
     it('names who they took the most records from, and the partner, as persons', () => {
         expect(mainOf({ ...BASE, partner: { ...PARTNER, n: 6 } }).people).toEqual([
-            { role: 'taken', label: 'Took the most from', person: RIVAL, value: '5 WRs' },
-            { role: 'partner', label: 'Record partner', person: PARTNER, value: '6 team WRs' },
+            { role: 'taken', label: 'Took the Most From', person: RIVAL, value: '5 WRs' },
+            { role: 'partner', label: 'Record Partner', person: PARTNER, value: '6 team WRs' },
         ])
     })
 
@@ -119,14 +119,14 @@ describe('recordsSlide', () => {
     it('shows the closest miss with the gap, map and holder', () => {
         const miss = { map: 'CTF-BT-SynthMoor', gap: 0.007, holder: HOLDER }
         expect(mainOf({ ...BARE, closest_miss: miss }).people).toEqual([
-            { role: 'miss', label: 'Closest miss', person: HOLDER, value: '0.007 s', detail: 'on SynthMoor' },
+            { role: 'miss', label: 'Closest Miss', person: HOLDER, value: '0.007 s', detail: 'on SynthMoor' },
         ])
     })
 
     it('orders the tiles still yours, then best month', () => {
         expect(slideOf(BASE).tiles).toEqual([
-            { label: 'Still yours', value: '11', tone: 'records' },
-            { label: 'Best month', value: '5 in May', tone: 'records' },
+            { label: 'Still Yours', value: '11', tone: 'records' },
+            { label: 'Best Month', value: '5 in May', tone: 'records' },
         ])
     })
 
@@ -136,7 +136,7 @@ describe('recordsSlide', () => {
 
     it('keeps the first tile on phone first', () => {
         const phone = buildStory(withRecords(BASE), storyContext({ layout: 'portrait' })).find(slide => slide.key === 'records')
-        expect(phone?.tiles.map(tile => tile.label)).toEqual(['Still yours', 'Best month'])
+        expect(phone?.tiles.map(tile => tile.label)).toEqual(['Still Yours', 'Best Month'])
     })
 
     it('renders the full fixture', () => {
@@ -159,14 +159,14 @@ describe('gap formatting', () => {
 
     it('drops the seconds unit from the joke for a gap of a minute or more', () => {
         const miss = { map: 'CTF-BT-SynthMoor', gap: 75.25, holder: HOLDER }
-        expect(slideOf({ ...BASE, closest_miss: miss }).joke).toBe('01:15.250 behind SynthLynx on SynthMoor. Ouch.')
+        expect(slideOf({ ...BASE, closest_miss: miss }).joke).toBe("01:15.250 behind SynthLynx on SynthMoor. That's gotta hurt.")
     })
 })
 
 describe('records jokes', () => {
     it("starts from the closest-miss line, built from the payload", () => {
         const miss = { map: 'CTF-BT-SynthMoor', gap: 0.007, holder: HOLDER }
-        expect(slideOf({ ...BASE, closest_miss: miss }).joke).toBe('0.007 seconds behind SynthLynx on SynthMoor. Ouch.')
+        expect(slideOf({ ...BASE, closest_miss: miss }).joke).toBe("0.007 seconds behind SynthLynx on SynthMoor. That's gotta hurt.")
     })
 
     it('celebrates an ongoing reign without a closest miss', () => {
@@ -195,11 +195,11 @@ describe('records jokes', () => {
     })
 
     it('falls back to the partner without a miss or a reign', () => {
-        expect(slideOf({ ...BASE, partner: { ...PARTNER, n: 6 } }).joke).toBe('6 team WRs with SynthHeron. Some duos just work.')
+        expect(slideOf({ ...BASE, partner: { ...PARTNER, n: 6 } }).joke).toBe('6 team WRs with SynthHeron. Some duos are just better.')
     })
 
     it('needs at least two team WRs for the partner line', () => {
-        expect(slideOf({ ...BASE, partner: { ...PARTNER, n: 2 } }).joke).toBe('2 team WRs with SynthHeron. Some duos just work.')
+        expect(slideOf({ ...BASE, partner: { ...PARTNER, n: 2 } }).joke).toBe('2 team WRs with SynthHeron. Some duos are just better.')
         expect(slideOf({ ...BASE, partner: { ...PARTNER, n: 1 } }).joke).toBe('11 of them are still yours. Guard them well.')
     })
 

@@ -32,13 +32,13 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 function standingLine(standing: Standing): string | null {
     const text = formatStanding(standing)
     if (!text || !standing) return null
-    return 'rank' in standing ? `${text} players` : `${text} of players`
+    return 'rank' in standing ? `${text} Players` : `${text} of Players`
 }
 
 function teamLede(caps: number, team: number): string {
     if (team <= 0) return caps === 1 ? ', and it was solo.' : ', every one of them solo.'
     if (team >= caps) return caps === 1 ? ', and it was with a teammate.' : ', every one of them with a teammate.'
-    return `, and ${formatCount(team)} of them with a teammate.`
+    return `, ${formatCount(team)} of them with a teammate.`
 }
 
 function lede(runs: Chapter<'runs'>): LedePart[] {
@@ -59,27 +59,30 @@ function months(values: number[]): { bars: RunsMonth[]; peak: RunsMain['peak'] }
 
 function streakLine(streak: Chapter<'runs'>['streak']): string | null {
     if (!streak) return null
-    return `${formatCount(streak.days)}-day streak · ${formatRecapDate(streak.from)} – ${formatRecapDate(streak.to)}`
+    const from = formatRecapDate(streak.from)
+    const to = formatRecapDate(streak.to)
+    const range = streak.from.slice(0, 7) === streak.to.slice(0, 7) ? `${from}–${to.split(' ').pop()}` : `${from}–${to}`
+    return `${formatCount(streak.days)}-Day Streak (${range})`
 }
 
 function tiles(runs: Chapter<'runs'>): FactTile[] {
     const candidates: (FactTile | null)[] = [
         {
-            label: 'Best day',
+            label: 'Best Day',
             value: `${plural(formatCount(runs.best_day.caps), runs.best_day.caps, 'cap')} · ${formatRecapDate(runs.best_day.date)} · ${bareMapName(runs.best_day.map)}`,
             tone: 'caps',
         },
         {
-            label: 'Most capped',
-            value: `${plural(formatCount(runs.most_capped.caps), runs.most_capped.caps, 'cap')} · ${bareMapName(runs.most_capped.map)}`,
+            label: 'Most Capped',
+            value: `${plural(formatCount(runs.most_capped.caps), runs.most_capped.caps, 'cap')} · on ${bareMapName(runs.most_capped.map)}`,
             tone: 'caps',
         },
         runs.glow_up ? {
-            label: 'Biggest glow-up',
+            label: 'Biggest Glow-Up',
             value: `${formatCapTime(runs.glow_up.from)} → ${formatCapTime(runs.glow_up.to)} · ${bareMapName(runs.glow_up.map)}`,
         } : null,
         runs.dodges === undefined ? null : { label: 'Dodges', value: formatCount(runs.dodges) },
-        runs.old_pbs_beaten > 0 ? { label: 'Old PBs beaten', value: formatCount(runs.old_pbs_beaten) } : null,
+        runs.old_pbs_beaten > 0 ? { label: 'Old PBs Beaten', value: formatCount(runs.old_pbs_beaten) } : null,
     ]
     return candidates.filter((tile): tile is FactTile => tile !== null)
 }
@@ -98,7 +101,7 @@ export function runsSlide(recap: PlayerRecap, ctx: StoryContext): StorySlide | n
         caps: formatCount(runs.caps),
         unitLabel: runs.caps === 1 ? 'Cap' : 'Caps',
         standing: standingLine(runs.standing),
-        pbsSet: runs.pbs_set > 0 ? plural(formatCount(runs.pbs_set), runs.pbs_set, 'new PB') : null,
+        pbsSet: runs.pbs_set > 0 ? plural(formatCount(runs.pbs_set), runs.pbs_set, 'New PB') : null,
         streak: streakLine(runs.streak),
         split: { solo, team, soloLabel: formatCount(solo), teamLabel: formatCount(team) },
         months: monthly.bars,
@@ -108,7 +111,7 @@ export function runsSlide(recap: PlayerRecap, ctx: StoryContext): StorySlide | n
         key: 'runs',
         palette: SLIDE_PALETTES.runs,
         durationMs: DEFAULT_DURATION_MS,
-        label: 'Runs',
+        label: 'Your Runs',
         lede: lede(runs),
         main,
         tiles: tiles(runs).slice(0, MAX_TILES[ctx.layout]),

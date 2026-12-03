@@ -348,7 +348,7 @@ test.describe('the story player', () => {
 test.describe('the story page controls', () => {
     async function openOwnStory(page: Page) {
         await page.clock.install({ time: START })
-        await page.goto('/recap')
+        await page.goto('/recap/2026')
         await expect(stage(page)).toBeVisible(FIRST_LOAD)
     }
 
@@ -402,7 +402,7 @@ test.describe('the December intro', () => {
 
     async function openInDecember(page: Page) {
         await page.clock.install({ time: DECEMBER })
-        await page.goto('/recap')
+        await page.goto('/recap/2026')
         await expect(stage(page)).toHaveAttribute('data-story-slide', 'intro', FIRST_LOAD)
         await page.clock.pauseAt(new Date(DECEMBER.getTime() + 60_000))
     }
@@ -419,8 +419,9 @@ test.describe('the December intro', () => {
         await expect(bars(page).first()).toHaveAttribute('data-story-bar', 'current')
         await expect(story(page).getByText(OWN.player.alias)).toBeVisible()
         await gift(page).click()
-        await expect(story(page).getByText('Your year on UTBT')).toBeVisible()
-        await expect(story(page).getByText('2026', { exact: true })).toBeVisible()
+        await expect(story(page).getByText('Your Year on UTBT', { exact: true })).toBeVisible()
+        await expect(story(page).locator('.recap-gift')).toBeAttached()
+        await expect(story(page).locator('.recap-intro-year .story-display')).toHaveText('2026')
         await expectSlide(page, 'intro')
         await page.clock.runFor(3_100)
         await expectSlide(page, 'opening')
@@ -461,7 +462,7 @@ test.describe('the December intro', () => {
     test('outside December the story opens on the first chapter', async ({ context, page }) => {
         await serveRecapApi(context, SIGNED_IN)
         await page.clock.install({ time: START })
-        await page.goto('/recap')
+        await page.goto('/recap/2026')
         await expect(stage(page)).toHaveAttribute('data-story-slide', 'opening', FIRST_LOAD)
         await expect(gift(page)).toHaveCount(0)
     })
