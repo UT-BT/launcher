@@ -1,0 +1,160 @@
+.story-body.recap-mapper-body {
+  grid-template-columns: minmax(0, 0.55fr) minmax(0, 2fr);
+}
+
+.recap-mapper-stat {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  max-width: 300px;
+  min-width: 0;
+  --story-display-size: clamp(64px, 15vh, 150px);
+}
+
+.recap-mapper-caption {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--story-muted);
+}
+
+.recap-mapper-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--cards, 3), minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 16px);
+  min-width: 0;
+  max-width: calc(var(--cards, 3) * 320px);
+}
+
+.recap-mapper-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: clamp(10px, 1.4vh, 14px);
+}
+
+.recap-mapper-shot {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  border-color: var(--story-hair-strong);
+}
+
+.recap-mapper-text {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.recap-mapper-name {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.recap-mapper-prefix {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--story-faint);
+}
+
+.recap-mapper-bare {
+  font-family: var(--story-font-display);
+  font-size: clamp(16px, 2.6vh, 24px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.recap-mapper-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 10px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.recap-mapper-facts dt {
+  color: var(--story-muted);
+}
+
+.recap-mapper-facts dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  font-family: var(--story-font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.recap-mapper-wr {
+  display: flex;
+  justify-content: flex-end;
+  font-family: inherit;
+}
+
+@media (orientation: landscape) and (max-height: 760px) {
+  .recap-mapper-shot {
+    aspect-ratio: 2;
+  }
+
+  .recap-mapper-facts {
+    gap: 5px 10px;
+  }
+}
+
+@media (orientation: portrait) {
+  .story-body.recap-mapper-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recap-mapper-stat {
+    max-width: none;
+    gap: 4px;
+    --story-display-size-portrait: clamp(56px, 9vh, 84px);
+  }
+
+  .recap-mapper-stat .story-numrow {
+    flex-wrap: nowrap;
+  }
+
+  .recap-mapper-caption {
+    font-size: 13px;
+  }
+
+  .recap-mapper-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    max-width: none;
+  }
+
+  .recap-mapper-card {
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    padding: 8px 10px;
+  }
+
+  .recap-mapper-shot {
+    aspect-ratio: 1;
+  }
+
+  .recap-mapper-text {
+    gap: 6px;
+  }
+
+  .recap-mapper-facts {
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 4px 10px;
+  }
+}
