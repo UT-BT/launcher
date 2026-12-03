@@ -1,0 +1,152 @@
+.recap-arch {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: clamp(10px, 2vh, 20px);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  text-align: center;
+}
+
+.recap-arch-badge {
+  display: block;
+  width: clamp(120px, 24vh, 230px);
+  height: auto;
+  filter: drop-shadow(0 0 40px color-mix(in srgb, var(--story-nebula-1) 55%, transparent));
+}
+
+.story-frame .recap-arch-badge[data-rise] {
+  animation-name: recap-arch-badge;
+  animation-duration: 1.2s;
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation-delay: 0.2s;
+}
+
+@keyframes recap-arch-badge {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.recap-arch-name {
+  max-width: 100%;
+  margin: 0;
+  padding-right: 0.06em;
+  font-family: var(--story-font-display);
+  font-size: clamp(44px, 10vh, 108px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.88;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  background: linear-gradient(180deg, var(--story-fg) 30%, var(--story-accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.recap-arch-roast {
+  max-width: 46ch;
+  margin: 0;
+  font-size: clamp(14px, 2vh, 18px);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--story-muted);
+  text-wrap: balance;
+}
+
+.recap-arch-traits {
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  width: min(100%, 560px);
+  padding: clamp(10px, 1.6vh, 16px) clamp(14px, 1.6vw, 22px);
+  text-align: start;
+}
+
+.recap-arch-trait {
+  display: grid;
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.recap-arch-trait-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recap-arch-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--story-glass-strong);
+}
+
+.recap-arch-bar i {
+  display: block;
+  width: calc(var(--arch-share, 0) * 100%);
+  height: 100%;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--story-nebula-2), var(--story-accent));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--story-accent) 60%, transparent);
+  animation: recap-arch-grow 1s var(--story-ease-out) both;
+  animation-delay: calc(1s + var(--arch-order, 0) * 120ms);
+}
+
+[data-arch-trait] + [data-arch-trait] .recap-arch-bar i {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+@keyframes recap-arch-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.recap-arch-trait-pct {
+  font-size: 12px;
+  color: var(--story-muted);
+}
+
+@media (orientation: portrait) {
+  .recap-arch {
+    gap: 10px;
+  }
+
+  .recap-arch-badge {
+    width: 104px;
+  }
+
+  .recap-arch-name {
+    font-size: 44px;
+  }
+
+  .recap-arch-roast {
+    font-size: 14px;
+  }
+
+  .recap-arch-traits {
+    gap: 9px;
+    padding: 10px 12px;
+  }
+
+  .recap-arch-trait {
+    grid-template-columns: minmax(0, 8em) minmax(0, 1fr) auto;
+    gap: 8px;
+    font-size: 12px;
+  }
+}

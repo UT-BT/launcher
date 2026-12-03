@@ -1,8 +1,31 @@
-import type { PlayerRecap } from '@/app/utils/api'
-import type { StoryContext, StorySlide } from '../storyTypes'
+import type { Person, PlayerRecap } from '@/app/utils/api'
+import { DEFAULT_DURATION_MS, SLIDE_PALETTES, type StoryContext, type StorySlide } from '../storyTypes'
 
-export type NoteMain = never
+export type NoteMain = {
+    lines: string[]
+    by: Person
+}
 
-export function noteSlide(_recap: PlayerRecap, _ctx: StoryContext): StorySlide | null {
-    return null
+const LINE_BREAK = /\r\n|\r|\n/
+
+export function noteSlide(recap: PlayerRecap, _ctx: StoryContext): StorySlide | null {
+    const note = recap.chapters.note
+    const text = note?.text.trim()
+    if (!note || !text) return null
+
+    const main: NoteMain = {
+        lines: text.split(LINE_BREAK),
+        by: { id: note.by.id, alias: note.by.alias },
+    }
+
+    return {
+        key: 'note',
+        palette: SLIDE_PALETTES.note,
+        durationMs: DEFAULT_DURATION_MS,
+        label: `A note from ${note.by.alias}`,
+        lede: [],
+        main,
+        tiles: [],
+        joke: null,
+    }
 }
