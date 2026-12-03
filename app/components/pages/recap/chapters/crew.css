@@ -1,0 +1,201 @@
+.recap-ring {
+  --recap-av: 48px;
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  padding: 3px;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, var(--story-accent), var(--story-nebula-1), var(--story-nebula-2), var(--story-nebula-1), var(--story-accent));
+  box-shadow: 0 0 36px color-mix(in srgb, var(--story-nebula-1) 40%, transparent);
+}
+
+.recap-ring img {
+  display: block;
+  width: var(--recap-av);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px solid var(--story-navy);
+  border-radius: 50%;
+}
+
+.recap-alias {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.recap-alias span {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+
+.recap-crew-body {
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+}
+
+.recap-crew-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 32px);
+  min-width: 0;
+}
+
+.recap-crew-top-ring {
+  --recap-av: clamp(104px, 20vh, 200px);
+}
+
+.recap-crew-who {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+.recap-crew-name {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  margin: 6px 0 10px;
+  font-family: var(--story-font-display);
+  font-size: clamp(36px, 7vh, 74px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.recap-crew-together {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  --story-display-size: clamp(52px, 11vh, 110px);
+  --story-display-size-portrait: 54px;
+}
+
+.recap-crew-together-unit {
+  padding-bottom: 0.15em;
+  font-family: var(--story-font-display);
+  font-size: clamp(16px, 2.8vh, 26px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--story-accent);
+}
+
+.recap-crew-sub {
+  max-width: 36ch;
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--story-muted);
+}
+
+.recap-crew-others {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 12px);
+  min-width: 0;
+}
+
+.recap-crew-mate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(10px, 1.5vh, 15px) clamp(12px, 1.2vw, 16px);
+}
+
+.recap-crew-mate-ring {
+  padding: 2px;
+  box-shadow: none;
+  --recap-av: clamp(36px, 5.6vh, 50px);
+}
+
+.recap-crew-mate-ring img {
+  border-width: 2px;
+}
+
+.recap-crew-mate-text {
+  display: block;
+  min-width: 0;
+}
+
+.recap-crew-mate-name {
+  font-size: clamp(13px, 1.9vh, 17px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.recap-crew-mate-hours {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--story-muted);
+}
+
+.recap-crew-mate-rank {
+  font-family: var(--story-font-display);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  color: rgb(var(--hairline-rgb) / 0.3);
+}
+
+@media (orientation: portrait) {
+  .recap-crew-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recap-crew-top {
+    gap: 14px;
+  }
+
+  .recap-crew-top-ring {
+    --recap-av: 84px;
+  }
+
+  .recap-crew-name {
+    margin: 2px 0 4px;
+    font-size: 36px;
+  }
+
+  .recap-crew-together-unit {
+    font-size: 15px;
+  }
+
+  .recap-crew-others {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .recap-crew-mate {
+    gap: 10px;
+    padding: 7px 12px;
+  }
+
+  .recap-crew-mate-ring {
+    --recap-av: 30px;
+  }
+
+  .recap-crew-mate-text {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .recap-crew-mate-name {
+    flex: 0 1 auto;
+  }
+
+  .recap-crew-mate-hours {
+    flex: none;
+  }
+
+  .recap-crew-mate-rank {
+    font-size: 16px;
+  }
+}
