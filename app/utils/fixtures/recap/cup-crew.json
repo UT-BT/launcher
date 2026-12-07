@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "year": 2026,
+  "window": {
+    "start": "2026-01-01T00:00:00+00:00",
+    "end": "2026-12-14T00:00:00+00:00"
+  },
+  "computed_at": "2026-12-15T03:00:00+00:00",
+  "tier": "full",
+  "unit": "hours",
+  "player": {
+    "id": "900000000000010035",
+    "alias": "EchoMarten"
+  },
+  "years": [
+    2025,
+    2026
+  ],
+  "time_zone": {
+    "name": "Europe/Warsaw",
+    "source": "saved"
+  },
+  "viewer": {
+    "is_owner": false
+  },
+  "chapters": {
+    "time": {
+      "hours": 18.4,
+      "standing": null,
+      "months": [
+        0,
+        0,
+        1.2,
+        0.8,
+        2.6,
+        3.1,
+        1.9,
+        2.2,
+        2.4,
+        1.8,
+        1.6,
+        0.8
+      ],
+      "longest": {
+        "hours": 2.1,
+        "map": "CTF-BT-TestFurnace",
+        "at": "2026-06-06"
+      },
+      "servers": [
+        {
+          "name": "Test Public EU",
+          "hours": 12.1
+        },
+        {
+          "name": "Test Cup Server",
+          "hours": 6.3
+        }
+      ],
+      "spectating_hours": 41.7,
+      "grind_minutes_per_cap": 37
+    },
+    "runs": {
+      "caps": 29,
+      "standing": null,
+      "team": 4,
+      "months": [
+        0,
+        0,
+        2,
+        1,
+        4,
+        5,
+        3,
+        4,
+        4,
+        3,
+        2,
+        1
+      ],
+      "best_day": {
+        "date": "2026-06-06",
+        "caps": 5,
+        "map": "CTF-BT-TestFurnace"
+      },
+      "run_hours": 0.7,
+      "pbs_set": 11,
+      "old_pbs_beaten": 2,
+      "most_capped": {
+        "map": "CTF-BT-TestFurnace",
+        "caps": 9
+      },
+      "dodges": 0
+    },
+    "cup": {
+      "event": {
+        "slug": "test-cup-2026",
+        "name": "Test Cup 2026"
+      },
+      "role": "crew",
+      "crew_roles": [
+        {
+          "role": "caster",
+          "matches": 9
+        },
+        {
+          "role": "streamer",
+          "matches": 6
+        },
+        {
+          "role": "referee",
+          "matches": 4
+        }
+      ],
+      "predictions": {
+        "bets": 31,
+        "best_call": {
+          "label": "Granite Owls to win their quarter-final",
+          "payout": 1250
+        },
+        "standing": {
+          "top_pct": 12
+        }
+      }
+    },
+    "archetype": {
+      "key": "team_player",
+      "traits": [
+        {
+          "key": "team_player",
+          "top_pct": 30
+        },
+        {
+          "key": "weekend_warrior",
+          "top_pct": 41
+        }
+      ]
+    }
+  },
+  "summary": {
+    "hours": 18.4,
+    "caps": 29,
+    "top_maps": [
+      "CTF-BT-TestFurnace"
+    ],
+    "crew": [],
+    "cup": "Caster",
+    "archetype": "team_player"
+  },
+  "cards": {
+    "story": "https://api.utbt.net/recap/2026/900000000000010035/card.png?format=story&v=b1c2d3e4",
+    "square": "https://api.utbt.net/recap/2026/900000000000010035/card.png?format=square&v=b1c2d3e4",
+    "wide": "https://api.utbt.net/recap/2026/900000000000010035/card.png?format=wide&v=b1c2d3e4"
+  }
+}

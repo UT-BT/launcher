@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "year": 2022,
+  "window": {
+    "start": "2022-01-01T00:00:00+00:00",
+    "end": "2023-01-01T00:00:00+00:00"
+  },
+  "computed_at": "2026-12-15T03:00:00+00:00",
+  "years": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "unit": "caps",
+  "totals": {
+    "hours": null,
+    "caps": 30215,
+    "players": 148,
+    "world_records": 1460,
+    "maps_added": 0,
+    "new_players": 97,
+    "dodges": null,
+    "deaths": 401222,
+    "spectating_hours": null,
+    "maps_capped": 822
+  },
+  "months": {
+    "caps": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5120,
+      4988,
+      5402,
+      5011,
+      4877,
+      4817
+    ],
+    "hours": null
+  },
+  "map_of_the_year": {
+    "map": "CTF-BT-TestEmber",
+    "players": 77,
+    "caps": 2210
+  },
+  "new_maps": {
+    "count": 0,
+    "top": []
+  },
+  "busiest_day": {
+    "date": "2022-07-16",
+    "players": 41,
+    "caps": 702
+  },
+  "most_beaten_wr": {
+    "map": "CTF-BT-TestEmber",
+    "breaks": 11
+  },
+  "hall_of_fame": {
+    "hours": [],
+    "caps": [
+      {
+        "id": "900000000000010010",
+        "alias": "RustyPylon",
+        "value": 3104
+      },
+      {
+        "id": "900000000000010034",
+        "alias": "CopperLynx",
+        "value": 2877
+      },
+      {
+        "id": "900000000000010011",
+        "alias": "SableKite",
+        "value": 2210
+      }
+    ],
+    "world_records": [
+      {
+        "id": "900000000000010010",
+        "alias": "RustyPylon",
+        "value": 118
+      },
+      {
+        "id": "900000000000010011",
+        "alias": "SableKite",
+        "value": 96
+      },
+      {
+        "id": "900000000000010034",
+        "alias": "CopperLynx",
+        "value": 40
+      }
+    ],
+    "maps": [
+      {
+        "id": "900000000000010011",
+        "alias": "SableKite",
+        "value": 311
+      },
+      {
+        "id": "900000000000010010",
+        "alias": "RustyPylon",
+        "value": 288
+      },
+      {
+        "id": "900000000000010034",
+        "alias": "CopperLynx",
+        "value": 204
+      }
+    ]
+  }
+}

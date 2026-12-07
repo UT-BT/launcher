@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="badge-architect-edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5d0fe"/>
+      <stop offset=".5" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="badge-architect-ink" gradientUnits="userSpaceOnUse" x1="26" y1="22" x2="74" y2="82">
+      <stop offset="0" stop-color="#f5d0fe"/>
+      <stop offset=".5" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <radialGradient id="badge-architect-face" cx=".5" cy=".3" r=".8">
+      <stop offset="0" stop-color="#c084fc" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#0a0618" stop-opacity=".9"/>
+    </radialGradient>
+  </defs>
+  <path d="M50 4 L90 27 V73 L50 96 L10 73 V27 Z" fill="url(#badge-architect-face)" stroke="url(#badge-architect-edge)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M50 12 L83 31 V69 L50 88 L17 69 V31 Z" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>
+  <g fill="url(#badge-architect-ink)" stroke="url(#badge-architect-ink)" stroke-width="0">
+    <path d="M28 30 H72 M28 41 H72 M28 52 H72 M28 63 H72 M28 74 H72 M28 30 V74 M39 30 V74 M50 30 V74 M61 30 V74 M72 30 V74" fill="none" stroke-width="1.1" opacity=".5"/>
+    <path d="M56 70 C58 60 66 56 64 45" fill="none" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 4"/>
+    <circle cx="64" cy="41" r="3.4"/>
+    <path fill-rule="evenodd" d="M26 78 V36 L68 78 Z M31.5 72.5 H54.5 L31.5 49.5 Z"/>
+    <path d="M26 43 H29.5 M26 49 H28.2 M26 55 H29.5 M26 61 H28.2 M26 67 H29.5" fill="none" stroke="#170b2b" stroke-width="1.2"/>
+  </g>
+</svg>

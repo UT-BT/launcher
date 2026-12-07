@@ -3,7 +3,7 @@ import { resolve } from 'path'
 import { describe, expect, it } from 'vitest'
 import { canonicalPath, pathToNav, viewToPath } from './routes'
 import { titleForRoute } from './titles'
-import type { NavParams } from './NavigationContext'
+import { paramsEqual, type NavParams } from './NavigationContext'
 import { STREAM_SCENES, parseStreamScenePath } from '../stream/streamScenes'
 import { ADMIN_SECTIONS } from '../pages/admin/registry'
 
@@ -32,7 +32,10 @@ const SAMPLES: Record<string, string> = {
     eventSlug: '2v2-cup-2026',
     matchId: '77',
     eventTeamId: '0afeb020-f471-4988-9201-2676902cc2b3',
+    year: '2026',
 }
+
+const NUMERIC_PARAMS = new Set(['newsId', 'year'])
 
 const QUERIES: Record<string, string> = {
     'run-compare': 'runs=762aae22-12a2-4be2-9045-db197d676953,258021df-51b1-4ed3-99cc-62d4e75892a7&t=12.500',
@@ -42,7 +45,7 @@ function paramsFor(route: ContractRoute): NavParams {
     const result: NavParams = {}
     for (const key of route.params ?? []) {
         const raw = SAMPLES[key]
-        ;(result as Record<string, unknown>)[key] = key === 'newsId' ? Number(raw) : raw
+        ;(result as Record<string, unknown>)[key] = NUMERIC_PARAMS.has(key) ? Number(raw) : raw
     }
     if (QUERIES[route.view]) result.compare = QUERIES[route.view]
     return result
@@ -189,6 +192,52 @@ describe('the compare route', () => {
     })
 })
 
+describe('the story routes', () => {
+    it('opens the newest year for a bare path or a year that is not four digits', () => {
+        expect(pathToNav('/recap', '')).toEqual({ view: 'recap', params: {} })
+        expect(pathToNav('/recap/26', '')).toEqual({ view: 'recap', params: {} })
+        expect(pathToNav('/recap/next', '')).toEqual({ view: 'recap', params: {} })
+    })
+
+    it('reads the year as a number and the player id as text', () => {
+        expect(pathToNav('/recap/2023', '')).toEqual({ view: 'recap-year', params: { year: 2023 } })
+        expect(pathToNav('/recap/2023/900000000000000001', '')).toEqual({
+            view: 'recap-player',
+            params: { year: 2023, playerId: '900000000000000001' },
+        })
+    })
+
+    it('stays on the year for a longer path', () => {
+        expect(pathToNav('/recap/2023/900000000000000001/extra', '')).toEqual({ view: 'recap-year', params: { year: 2023 } })
+    })
+
+    it('keeps the entry source out of the address', () => {
+        expect(viewToPath('recap-player', { year: 2026, playerId: '900000000000000001', source: 'profile' })).toBe('/recap/2026/900000000000000001')
+        expect(viewToPath('recap', { source: 'sidebar' })).toBe('/recap')
+    })
+
+    it('treats another year or another source as a different place', () => {
+        expect(paramsEqual({ year: 2025 }, { year: 2026 })).toBe(false)
+        expect(paramsEqual({ year: 2026, source: 'popup' }, { year: 2026, source: 'banner' })).toBe(false)
+        expect(paramsEqual({ year: 2026, source: 'popup' }, { year: 2026, source: 'popup' })).toBe(true)
+    })
+})
+
+describe('the owner pages under /admin', () => {
+    it('opens an owner page from its own path and builds the same path back', () => {
+        expect(pathToNav('/admin/recap', '')).toEqual({ view: 'admin', params: { adminPage: 'recap' } })
+        expect(viewToPath('admin', { adminPage: 'recap' })).toBe('/admin/recap')
+    })
+
+    it('leaves the bare admin path on the section hub', () => {
+        expect(pathToNav('/admin', '')).toEqual({ view: 'admin', params: {} })
+    })
+
+    it('treats the owner page and the section hub as different places', () => {
+        expect(paramsEqual({ adminPage: 'recap' }, {})).toBe(false)
+    })
+})
+
 describe('the stream sub-route', () => {
     it('is never resolved as match-pickban by pathToNav, since it is handled before the app shell mounts', () => {
         expect(pathToNav('/events/cup/matches/77/stream', '').view).not.toBe('match-pickban')
@@ -256,6 +305,7 @@ describe('robots.txt', () => {
         '/stream/cup/42/scoreboard',
         '/events/2v2-cup-2026/matches/77/stream',
         '/events/2v2-cup-2026/matches/77/stream?sound=0&volume=70',
+        '/admin/recap',
     ])('keeps crawlers off %s', path => {
         expect(crawlable(path)).toBe(false)
     })

@@ -133,6 +133,11 @@ section covers editing it.
 
 ## Crests
 
+`TeamAvatar` also draws the clan crest on the Recap story's clan slide
+([recap.md](recap.md#slides)). The story payload's clan carries no avatar flag or version, so
+that slide passes `has_avatar: true, avatar_updated: null`: a clan without a crest costs one
+404 before the initials show.
+
 - The owner uploads, replaces or removes the crest from the header card (`uploadTeamAvatar`,
   multipart field `file`; `deleteTeamAvatar`). Both return the fresh team, whose
   `avatar_updated` busts the cached image.

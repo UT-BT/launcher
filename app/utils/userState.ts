@@ -14,6 +14,8 @@ const SYNCED_KEYS = new Set([
     'utbt:hemisphere:v1',
     'utbt:seasonalEffects:v1',
     'utbt:celebrationsSeen:v1',
+    'utbt:recapPopupSeen:v1',
+    'utbt:recapBannerDismissed:v1',
 ])
 
 export function isSyncedKey(key: string): boolean {

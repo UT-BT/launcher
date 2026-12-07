@@ -1,0 +1,22 @@
+{
+  "live": true,
+  "years": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "featured": null,
+  "owner": false,
+  "me": {
+    "years": [
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "hidden": false,
+    "time_zone": "Europe/Berlin"
+  }
+}

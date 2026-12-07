@@ -1,6 +1,5 @@
+import { SITE_ORIGIN } from '@/app/utils/siteOrigin'
 import { viewToPath } from './routes'
-
-const SITE_ORIGIN = (import.meta.env.VITE_SITE_ORIGIN || 'https://utbt.net').replace(/\/$/, '')
 
 export interface MatchLinks {
     playerLink: string

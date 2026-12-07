@@ -1,5 +1,5 @@
 import type { ElementType } from 'react'
-import { Home, Server, Map as MapIcon, Trophy, Globe, Users, Users2, Flag, Award, ShieldAlert, Newspaper, Swords } from 'lucide-react'
+import { Home, Server, Map as MapIcon, Trophy, Globe, Users, Users2, Flag, Award, ShieldAlert, Newspaper, Swords, Gift } from 'lucide-react'
 import type { NavParams } from './NavigationContext'
 import { isStaff } from '@/app/utils/roles'
 import type { UserProfile } from '@/app/utils/api'
@@ -19,6 +19,7 @@ export interface NavItem {
     shortLabel?: string
     icon: ElementType
     eventLink?: EventLink
+    params?: NavParams
 }
 
 export interface NavDestination {
@@ -71,10 +72,19 @@ export const BASE_NAV_SECTIONS: NavSection[] = [
     },
 ]
 
-export function buildNavSections(userProfile?: UserProfile): NavSection[] {
-    if (!isStaff(userProfile)) return BASE_NAV_SECTIONS
+const RECAP_ITEM: NavItem = { id: 'recap', label: 'Recap', icon: Gift, params: { source: 'sidebar' } }
+
+function withFeaturedRecap(featuredYear: number | null): NavSection[] {
+    if (featuredYear === null) return BASE_NAV_SECTIONS
+    const [main, ...rest] = BASE_NAV_SECTIONS
+    return [{ ...main, items: [...main.items, RECAP_ITEM] }, ...rest]
+}
+
+export function buildNavSections(userProfile?: UserProfile, featuredYear: number | null = null): NavSection[] {
+    const sections = withFeaturedRecap(featuredYear)
+    if (!isStaff(userProfile)) return sections
     return [
-        ...BASE_NAV_SECTIONS,
+        ...sections,
         { title: 'Staff', items: [{ id: 'admin', label: 'Admin', icon: ShieldAlert }] },
     ]
 }
@@ -85,7 +95,7 @@ export function navItemCaption(item: NavItem): string {
 
 export function navItemDestination(item: NavItem): NavDestination {
     if (item.eventLink) return { view: 'event-detail', params: { eventSlug: item.eventLink.slug } }
-    return { view: item.id, params: {} }
+    return { view: item.id, params: item.params ?? {} }
 }
 
 export function eventSlugOfView(view: string, params: NavParams): string | null {

@@ -127,6 +127,11 @@ points, rank, tab counts) and then, once it has landed, the activity buckets and
 count. Each tab card fetches its own rows. `isSelf` (the viewer's id equals the profile id)
 unlocks favourite toggling, Change Title and the screenshot actions on Maps Authored.
 
+The hero's pill row ends with the Recap chip (`app/components/recap/RecapProfileChip.tsx`, an
+`accent` `MetaPill` with the player's Recap years, newest first). It asks `GET /recap/users/<id>`
+only once the Recap status has settled as live, renders nothing on a 404, an error or an empty
+list, and opens the newest year with `source: 'profile'` ([recap.md](recap.md#entry-points-and-sources)).
+
 | Tab (`PlayerDetailTab`) | Card | Read | Paging |
 |---|---|---|---|
 | `caps` All Caps | `RecentCapsCard` | `fetchCapsForUser` | server |

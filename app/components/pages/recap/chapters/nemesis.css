@@ -1,0 +1,151 @@
+.nemesis-body {
+  --story-display-size: min(26vh, 14vw);
+}
+
+@media (orientation: landscape) {
+  .story-body.nemesis-body {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+
+.nemesis-shot-wrap {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 44vh);
+  min-width: 0;
+  transform: rotate(2.5deg);
+  animation: nemesis-drop 0.9s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 0.1s);
+}
+
+.nemesis-shot {
+  width: 100%;
+  border-radius: 20px;
+  border: 0;
+  box-shadow: 16px 16px 0 var(--story-shape-1), 0 0 0 clamp(6px, 1vh, 10px) var(--story-ink);
+}
+
+.nemesis-shot > img {
+  filter: grayscale(1) contrast(1.25) brightness(0.95);
+}
+
+.nemesis-shot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--story-base-1);
+  mix-blend-mode: multiply;
+}
+
+.nemesis-shot[data-missing]::after {
+  font-size: clamp(40px, 11vh, 110px);
+}
+
+.nemesis-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  padding: 0.12em 0.4em 0.06em;
+  border: 0.09em solid var(--story-ink);
+  border-radius: 0.14em;
+  font-family: var(--story-font-display);
+  font-size: clamp(36px, 7vh, 72px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--story-ink);
+  transform: translate(-50%, -50%) rotate(-14deg);
+  animation: nemesis-stamp 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(var(--story-stage) + 0.85s);
+}
+
+.nemesis-list {
+  display: grid;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.nemesis-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.nemesis-bar {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--story-ink) 16%, transparent);
+}
+
+.nemesis-bar > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--story-ink);
+  transform: scaleX(var(--nemesis-share, 0));
+  transform-origin: 0 50%;
+  animation: nemesis-grow 0.9s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 0.7s + var(--nemesis-order, 0) * 90ms);
+}
+
+.nemesis-row-deaths {
+  font-size: clamp(16px, 2.4vh, 22px);
+  color: var(--story-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nemesis-bar > i {
+    animation-delay: 0s;
+  }
+}
+
+@keyframes nemesis-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes nemesis-drop {
+  from {
+    opacity: 0;
+    transform: rotate(12deg) translateY(-40px) scale(1.1);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes nemesis-stamp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-14deg) scale(2.2);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-14deg) scale(1);
+  }
+}
+
+@media (orientation: portrait) {
+  .nemesis-shot-wrap {
+    justify-self: start;
+    width: min(62%, 30vh);
+  }
+
+  .nemesis-shot {
+    box-shadow: 8px 8px 0 var(--story-shape-1), 0 0 0 5px var(--story-ink);
+  }
+
+  .nemesis-stamp {
+    font-size: clamp(22px, 5.4vw, 44px);
+  }
+}

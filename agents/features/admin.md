@@ -14,13 +14,15 @@ Paths starting `admin/` are under `app/components/pages/`.
 | `admin/registry.tsx`, `admin/types.ts` | `ADMIN_GROUPS`, `ADMIN_SECTIONS`, the `AdminSectionId` union and `AdminSectionProps`; `registry.test.ts` pins groups, order and roles |
 | `admin/AdminLayout.tsx`, `admin/AdminGuard.tsx` | the grouped section nav (a `<select>` below `lg`); the Restricted card |
 | `admin/components/` | the kit every section is built from: `SectionShell`, `TableControls` + `useAdminTable`, `AdminCardFace`, `controls.tsx`, `useAdminFilterPresets`, `AuthorPicker`, `TagEditor` |
-| `admin/sections/` | one `<Name>Section.tsx` per section, its modals, and pure helpers with tests (`streamerRoster.ts`, `mapVideoFile.ts`) |
+| `admin/sections/` | one `<Name>Section.tsx` per section, its modals, and pure helpers with tests (`streamerRoster.ts`, `mapVideoFile.ts`, `featuredTags.ts`) |
 | `admin/sections/mapUploads/` | Map Uploads ([map-uploads.md](map-uploads.md)) |
 | `admin/sections/serverSettings/` | the Server Settings dialog, its fetchers and its pure state ([Server settings](#server-settings)) |
+| `admin/recap/` | the Recap owner page ([Owner pages](#owner-pages)): `RecapAdminPage.tsx` (lazy), pure `recapAdminView.ts` + test, `recapAdminApi.ts` |
 | `app/utils/roles.ts` | `ROLE`, `isStaff` and the role allow-lists |
 | `app/utils/api.ts`, `app/utils/chartBuckets.ts` | the admin fetchers, each next to its domain; the Overview chart's ranges and buckets |
-| `e2e/admin-streamers.spec.ts`, `e2e/admin-maps-video.spec.ts`, `e2e/admin-server-operations.spec.ts` | Playwright with a mocked staff session |
+| `e2e/admin-streamers.spec.ts`, `e2e/admin-maps-video.spec.ts`, `e2e/admin-featured-tags.spec.ts`, `e2e/admin-server-operations.spec.ts` | Playwright with a mocked staff session |
 | `e2e/mobile/admin-cards.spec.ts` | the phone cards of the tiered admin tables ([Tables on phones](#tables-on-phones)) |
+| `e2e/recap-admin.spec.ts` | the Recap owner page on a stubbed API, owner and non-owner |
 
 ## Access
 
@@ -35,6 +37,32 @@ Paths starting `admin/` are under `app/components/pages/`.
   switch each other through the `onNavigate(sectionId)` prop, in place, with no new
   history entry. How the Admin nav item and the page itself are gated:
   [navigation.md](../navigation.md).
+
+## Owner pages
+
+An owner page is a page under `/admin` that only the feature owner opens, gated by a flag the
+server sends rather than by the staff role. The Recap analytics page is the one owner page
+([recap.md](recap.md#the-owner-page)).
+
+- **Registered beside the sections, never among them.** `ADMIN_OWNER_PAGES` in `registry.tsx`
+  holds `{id, allowed(status), Component}` (`AdminOwnerPage` in `types.ts`); the Recap page is
+  `allowed: status?.owner === true`. `findOwnerPage(id)` looks one up. Owner pages are not in
+  `ADMIN_SECTIONS`, so `visibleSections` never lists them, the section nav never shows them (to
+  the owner either), and the "every admin section is crawled" contract rule doesn't apply.
+- **Route.** `/admin/<id>` is the `admin` view with `params.adminPage` (no contract view of its own,
+  so the route contract and the server's route table stay unchanged;
+  [navigation.md](../navigation.md#routes-and-url-sync-web-build)). Link to it with
+  `navigate('admin', { adminPage: 'recap' })` or a `NavLink`. An unknown `adminPage` opens the hub.
+- **Gate.** `AdminPage.tsx` renders a known owner page alone, without the section nav. While the
+  status read is in flight it shows "Loading..."; then `AdminGuard` shows the page or the usual
+  Restricted card. The owner flag alone decides: an owner who isn't staff gets in, and staff
+  without it get Restricted. As with sections, the server authorises every call; the flag only
+  decides what to show.
+- **The Recap page's tables** (most viewed, recent views) are tiered `DataTable`s with
+  `AdminCardFace` phone cards: face viewer, recap of and Open for recent views; player, views and
+  Open for most viewed. A tap on a card opens that recap.
+- **No mobile manifest entry yet.** The `admin` fixture set serves no owner status, so
+  `/admin/recap` is exercised by `recap-admin.spec.ts` on `mobile-chromium` instead of the crawl.
 
 ## API slice
 
@@ -172,6 +200,30 @@ The map-author fetchers back `MapAuthorsModal`, opened from Maps Management.
   behind a `ConfirmDialog`.
 - A video does not affect the mapvote, so a change reloads the row through `onReload`, not
   `onSaved`, and raises no "regenerate mapvote" banner.
+
+## Featured Tags
+
+The tags the in-game mapvote lists first, in this order, for events and seasons. Section id
+`featured-tags` in Game Content, after Map Uploads; Moderators and Admins only.
+
+| Route | Function | Contract |
+|---|---|---|
+| `GET /admin/mapvote/featured` | `fetchMapvoteFeatured` | `{ tags, available }`. `tags` is the featured list in display order. `available` is every tag an active map carries, sorted case-insensitively; only these can be saved |
+| `PUT /admin/mapvote/featured`, body `{ tags }` | `saveMapvoteFeatured(token, tags)` | Replaces the whole list (empty clears it) and answers `{ tags }`, the saved list, trimmed. 400 with a message for a body that is not a list, an empty name, a name over 200 characters, more than `FEATURED_TAGS_MAX` (128) tags, a repeated tag, or a tag no active map carries ("No active map carries these tags: X.") |
+
+- A save reaches players' mapvote within about a minute, and at once when someone opens
+  the mapvote. It needs no regenerate, so it raises no "regenerate mapvote" banner.
+- `FeaturedTagsSection` (`admin/sections/`) edits a draft of the loaded list: rows reorder
+  by a drag on the handle (pointer events on the window, `touch-none` on the handle, as
+  Seeding does) or ArrowUp/ArrowDown on the focused handle, and each row has a remove
+  button. Save is enabled only while the draft differs from the loaded list, order
+  included; Discard goes back to it. A save replaces both with the answer.
+- Adding is a type-ahead over `available` minus the featured tags, matched
+  case-insensitively, prefix matches first, keeping each tag's exact name. There is no
+  "add new tag" row: Enter or Add takes the tag the query names, or the only match.
+- A featured tag missing from `available` (its maps were deactivated) gets an amber
+  "No active map" chip, since saving the list with it is refused.
+- Pure helpers and their tests: `sections/featuredTags.ts`.
 
 ## Server operations (Moderators and Admins)
 

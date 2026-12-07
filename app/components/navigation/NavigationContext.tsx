@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { ViewSource } from '@/app/utils/api'
 
 export interface NavParams {
     mapName?: string
@@ -13,6 +14,10 @@ export interface NavParams {
     eventTeamId?: string
     mapsNewOnly?: boolean
     compare?: string
+    year?: number
+    source?: ViewSource
+    community?: boolean
+    adminPage?: string
 }
 
 export interface NavEntry {
@@ -57,6 +62,9 @@ export function paramsEqual(a: NavParams, b: NavParams): boolean {
         && a.eventTeamId === b.eventTeamId
         && !!a.mapsNewOnly === !!b.mapsNewOnly
         && (a.compare ?? '') === (b.compare ?? '')
+        && a.year === b.year
+        && a.source === b.source
+        && a.adminPage === b.adminPage
 }
 
 export function withReplacedParams(entries: NavEntry[], id: number, params: NavParams): NavEntry[] {

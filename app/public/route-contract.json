@@ -21,6 +21,9 @@
     { "path": "/news", "view": "news", "kind": "list.news" },
     { "path": "/news/:newsId", "view": "news-detail", "kind": "news", "params": ["newsId"] },
     { "path": "/admin", "view": "admin", "kind": "admin" },
-    { "path": "/compare", "view": "run-compare", "kind": "compare" }
+    { "path": "/compare", "view": "run-compare", "kind": "compare" },
+    { "path": "/recap", "view": "recap", "kind": "recap" },
+    { "path": "/recap/:year", "view": "recap-year", "kind": "recap-year", "params": ["year"] },
+    { "path": "/recap/:year/:playerId", "view": "recap-player", "kind": "recap-player", "params": ["year", "playerId"] }
   ]
 }

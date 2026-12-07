@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="badge-weekend_warrior-edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5d0fe"/>
+      <stop offset=".5" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="badge-weekend_warrior-ink" gradientUnits="userSpaceOnUse" x1="26" y1="22" x2="74" y2="82">
+      <stop offset="0" stop-color="#f5d0fe"/>
+      <stop offset=".5" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <radialGradient id="badge-weekend_warrior-face" cx=".5" cy=".3" r=".8">
+      <stop offset="0" stop-color="#c084fc" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#0a0618" stop-opacity=".9"/>
+    </radialGradient>
+    <mask id="badge-weekend_warrior-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff"/>
+      <rect x="38" y="40" width="24" height="22" rx="2.5" fill="none" stroke="#000" stroke-width="2.4"/>
+      <rect x="38" y="40" width="24" height="6.5" fill="#000"/>
+      <path d="M44 36.5 V43 M56 36.5 V43" stroke="#000" stroke-width="4.6" stroke-linecap="round"/>
+      <path d="M44 36.5 V43 M56 36.5 V43" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M42.5 51 h2.6 M48.7 51 h2.6 M42.5 56.5 h2.6 M48.7 56.5 h2.6" stroke="#000" stroke-width="2.6"/>
+      <rect x="54.4" y="49.2" width="5" height="9.2" rx="1" fill="#000"/>
+    </mask>
+  </defs>
+  <path d="M50 4 L90 27 V73 L50 96 L10 73 V27 Z" fill="url(#badge-weekend_warrior-face)" stroke="url(#badge-weekend_warrior-edge)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M50 12 L83 31 V69 L50 88 L17 69 V31 Z" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>
+  <g fill="url(#badge-weekend_warrior-ink)" stroke="url(#badge-weekend_warrior-ink)" stroke-width="0">
+    <path mask="url(#badge-weekend_warrior-cut)" d="M50 23 L72.5 30.5 V50 C72.5 64 63.5 74.5 50 81.5 C36.5 74.5 27.5 64 27.5 50 V30.5 Z"/>
+    <path d="M50 27.6 L68.3 33.7 V50 C68.3 61.6 61 70.4 50 76.6 C39 70.4 31.7 61.6 31.7 50 V33.7 Z" fill="none" stroke="#170b2b" stroke-width="1.2"/>
+  </g>
+</svg>

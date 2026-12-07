@@ -2,6 +2,7 @@ import { resolve } from 'path'
 import { defineConfig, devices } from '@playwright/test'
 import { DESKTOP_SEEN_STORAGE_KEY } from './app/components/desktopPromo/desktopPromoStorage'
 import { SEASONAL_NOTICE_STORAGE_KEY } from './app/components/pages/home/seasonalNoticeStorage'
+import { RECAP_BANNER_DISMISSED_KEY, RECAP_POPUP_SEEN_KEY } from './app/components/recap/recapSeenKeys'
 
 const port = process.env.E2E_PORT ?? '5175'
 const origin = `http://127.0.0.1:${port}`
@@ -13,6 +14,7 @@ const BUILD_SERVER = `${API_ENV} vite build --config vite.config.web.ts --outDir
 const BROADCAST_SPECS = /\.broadcast\.spec\.ts$/
 const MOBILE_FOLDER = /[\\/]e2e[\\/]mobile[\\/]/
 const MOBILE_SUITE = /[\\/]e2e[\\/]mobile[\\/].*\.spec\.ts$/
+const RECAP_YEARS_SEEN = JSON.stringify([2026])
 const APP_STORAGE_STATE = {
   cookies: [],
   origins: [
@@ -22,6 +24,8 @@ const APP_STORAGE_STATE = {
         { name: 'utbt:seasonPin:v1', value: 'none' },
         { name: SEASONAL_NOTICE_STORAGE_KEY, value: JSON.stringify(new Date().toISOString()) },
         { name: DESKTOP_SEEN_STORAGE_KEY, value: JSON.stringify(new Date().toISOString()) },
+        { name: RECAP_POPUP_SEEN_KEY, value: RECAP_YEARS_SEEN },
+        { name: RECAP_BANNER_DISMISSED_KEY, value: RECAP_YEARS_SEEN },
       ],
     },
   ],

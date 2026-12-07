@@ -1,6 +1,7 @@
-import { LayoutDashboard, Tag, UserCog, Flag, Map as MapIcon, Package, ShieldAlert, ScrollText, Newspaper, Swords, Trophy, ShieldCheck, Activity, Server, Radio, FileUp, ServerCog } from 'lucide-react'
+import { LayoutDashboard, Tag, UserCog, Flag, Map as MapIcon, Package, ShieldAlert, ScrollText, Newspaper, Swords, Trophy, ShieldCheck, Activity, Server, Radio, FileUp, ServerCog, Star } from 'lucide-react'
+import { lazy } from 'react'
 import { ADMIN_DASHBOARD_ROLES, ADMIN_ONLY_ROLES } from '@/app/utils/roles'
-import type { AdminSection, AdminGroup, AdminSectionId } from './types'
+import type { AdminSection, AdminGroup, AdminSectionId, AdminOwnerPage } from './types'
 import { OverviewSection } from './sections/OverviewSection'
 import { TitleManagementSection } from './sections/TitleManagementSection'
 import { UserManagementSection } from './sections/UserManagementSection'
@@ -18,6 +19,7 @@ import { HostsManagementSection } from './sections/HostsManagementSection'
 import { StreamersSection } from './sections/StreamersSection'
 import { MapUploadsSection } from './sections/mapUploads/MapUploadsSection'
 import { ServerOperationsSection } from './sections/ServerOperationsSection'
+import { FeaturedTagsSection } from './sections/FeaturedTagsSection'
 
 export const ADMIN_GROUPS: AdminGroup[] = [
   { id: 'overview', title: 'Overview' },
@@ -41,6 +43,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { id: 'caps-management', label: 'Caps Management', icon: Flag, group: 'game-content', roles: ADMIN_DASHBOARD_ROLES, Component: CapsManagementSection },
   { id: 'maps-management', label: 'Maps Management', icon: MapIcon, group: 'game-content', roles: ADMIN_DASHBOARD_ROLES, Component: MapsManagementSection },
   { id: 'map-uploads', label: 'Map Uploads', icon: FileUp, group: 'game-content', roles: ADMIN_DASHBOARD_ROLES, Component: MapUploadsSection },
+  { id: 'featured-tags', label: 'Featured Tags', icon: Star, group: 'game-content', roles: ADMIN_DASHBOARD_ROLES, Component: FeaturedTagsSection },
   { id: 'patches-management', label: 'Patch Releases', icon: Package, group: 'system', roles: ADMIN_ONLY_ROLES, Component: PatchesManagementSection },
   { id: 'anti-cheat', label: 'Anti-Cheat', icon: ShieldAlert, group: 'integrity', roles: ADMIN_DASHBOARD_ROLES, Component: AntiCheatSection },
   { id: 'audit-logs', label: 'Audit Logs', icon: ScrollText, group: 'system', roles: ADMIN_DASHBOARD_ROLES, Component: AuditLogsSection },
@@ -48,6 +51,16 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { id: 'server-operations', label: 'Server Operations', icon: ServerCog, group: 'infrastructure', roles: ADMIN_DASHBOARD_ROLES, Component: ServerOperationsSection },
   { id: 'hosts-management', label: 'Game Hosts', icon: Server, group: 'infrastructure', roles: ADMIN_ONLY_ROLES, Component: HostsManagementSection },
 ]
+
+const RecapAdminPage = lazy(() => import('./recap/RecapAdminPage').then((m) => ({ default: m.RecapAdminPage })))
+
+export const ADMIN_OWNER_PAGES: AdminOwnerPage[] = [
+  { id: 'recap', allowed: (status) => status?.owner === true, Component: RecapAdminPage },
+]
+
+export function findOwnerPage(id?: string): AdminOwnerPage | undefined {
+  return ADMIN_OWNER_PAGES.find((page) => page.id === id)
+}
 
 export function visibleSections(utbtRole?: number): AdminSection[] {
   return ADMIN_SECTIONS.filter((s) => s.roles.includes(utbtRole ?? 0))

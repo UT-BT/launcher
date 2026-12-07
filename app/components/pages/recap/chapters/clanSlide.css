@@ -1,0 +1,280 @@
+.story-body.recap-clan-body {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(24px, 4vw, 80px);
+}
+
+.recap-clan-crest {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(18px, 2.2vw, 40px);
+  align-items: center;
+  min-width: 0;
+}
+
+.recap-clan-ring {
+  display: inline-grid;
+  padding: clamp(5px, 0.8vh, 9px);
+  border-radius: 26%;
+  background: var(--story-ink);
+  box-shadow: clamp(8px, 1.2vh, 14px) clamp(8px, 1.2vh, 14px) 0 color-mix(in srgb, var(--story-base-2) 75%, #000);
+  transform: rotate(-3deg);
+}
+
+.recap-clan-avatar {
+  width: clamp(104px, 20vh, 260px);
+  height: clamp(104px, 20vh, 260px);
+  border: 0;
+  border-radius: 22%;
+  background: var(--story-base-2);
+  font-family: var(--story-font-display);
+  font-size: clamp(40px, 8vh, 104px);
+  font-style: italic;
+  font-weight: 900;
+  color: var(--story-accent);
+}
+
+.recap-clan-id {
+  display: grid;
+  gap: clamp(8px, 1.4vh, 18px);
+  justify-items: start;
+  min-width: 0;
+}
+
+.recap-clan-name {
+  max-width: 100%;
+  font-family: var(--story-font-display);
+  font-size: clamp(42px, 8.6vh, 124px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.9;
+  overflow-wrap: anywhere;
+}
+
+.recap-clan-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(6px, 1vh, 12px) clamp(12px, 1.2vw, 20px);
+  align-items: center;
+  margin: clamp(4px, 0.8vh, 10px) 0 0;
+  min-width: 0;
+  font-size: clamp(14px, 1.9vh, 24px);
+}
+
+.recap-clan-facts dt {
+  font-size: clamp(13px, 1.7vh, 21px);
+  font-weight: 650;
+  color: color-mix(in srgb, var(--story-ink) 72%, transparent);
+}
+
+.recap-clan-facts dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  min-width: 0;
+  font-weight: 750;
+}
+
+.recap-clan-facts dd > .story-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.recap-clan-share > span {
+  color: color-mix(in srgb, var(--story-ink) 74%, transparent);
+  font-weight: 600;
+}
+
+.recap-clan-share b {
+  color: var(--story-ink);
+}
+
+.recap-clan-you {
+  color: var(--story-accent);
+}
+
+.recap-clan-roster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) repeat(3, minmax(4ch, auto));
+  column-gap: clamp(12px, 1.4vw, 24px);
+  align-content: start;
+  align-self: center;
+  padding: clamp(10px, 1.6vh, 22px) 0;
+}
+
+.recap-clan-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: clamp(7px, 1.25vh, 16px) clamp(18px, 1.8vw, 32px);
+}
+
+.recap-clan-row + .recap-clan-row:not(.recap-clan-row-me) {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--story-ink) 12%, transparent);
+}
+
+.recap-clan-head {
+  padding-top: 0;
+  padding-bottom: clamp(4px, 0.8vh, 10px);
+}
+
+.recap-clan-row-me {
+  position: relative;
+  background: color-mix(in srgb, var(--story-accent) 22%, transparent);
+}
+
+.recap-clan-row-me::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18%;
+  bottom: 18%;
+  width: 5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--story-accent);
+}
+
+.recap-clan-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: clamp(15px, 2vh, 26px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.recap-clan-crown {
+  flex: none;
+  color: var(--story-accent);
+}
+
+.recap-clan-bar {
+  display: block;
+  height: clamp(8px, 1.2vh, 14px);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--story-ink) 14%, transparent);
+  overflow: hidden;
+}
+
+.recap-clan-bar i {
+  display: block;
+  width: calc(var(--w, 0) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--story-ink) 62%, transparent);
+  transform-origin: 0 50%;
+  animation: recap-clan-grow 0.9s var(--story-ease-out) both;
+  animation-delay: calc(var(--story-stage) + 0.5s + var(--g, 0) * 70ms);
+}
+
+.recap-clan-row-me .recap-clan-bar i {
+  background: var(--story-accent);
+}
+
+.recap-clan-num {
+  font-size: clamp(16px, 2.3vh, 30px);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.recap-clan-head .recap-clan-num {
+  font-size: clamp(12px, 1.5vh, 19px);
+}
+
+.recap-clan-row:not(.recap-clan-row-me) .recap-clan-num[data-tone] {
+  opacity: 0.8;
+}
+
+.recap-clan-more {
+  grid-column: 1 / -1;
+  padding: 6px clamp(18px, 1.8vw, 32px) 0;
+}
+
+@keyframes recap-clan-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 760px) {
+  .recap-clan-avatar {
+    width: clamp(80px, 16vh, 130px);
+    height: clamp(80px, 16vh, 130px);
+  }
+
+  .recap-clan-name {
+    font-size: clamp(34px, 7vh, 60px);
+  }
+
+  .recap-clan-row {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+}
+
+@media (orientation: portrait) {
+  .story-body.recap-clan-body {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: clamp(16px, 2.4vh, 30px);
+  }
+
+  .recap-clan-crest {
+    gap: 16px;
+  }
+
+  .recap-clan-ring {
+    padding: 4px;
+    box-shadow: 6px 6px 0 color-mix(in srgb, var(--story-base-2) 75%, #000);
+  }
+
+  .recap-clan-avatar {
+    width: clamp(76px, 11vh, 150px);
+    height: clamp(76px, 11vh, 150px);
+    font-size: clamp(30px, 4.4vh, 60px);
+  }
+
+  .recap-clan-id {
+    gap: 6px;
+  }
+
+  .recap-clan-name {
+    font-size: clamp(34px, 5.2vh, 72px);
+  }
+
+  .recap-clan-facts {
+    gap: 4px 10px;
+    font-size: clamp(13px, 1.7vh, 21px);
+  }
+
+  .recap-clan-facts dt {
+    font-size: clamp(12px, 1.5vh, 19px);
+  }
+
+  .recap-clan-roster {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(4ch, auto);
+    column-gap: 10px;
+    padding: 6px 0;
+  }
+
+  .recap-clan-row {
+    padding: clamp(7px, 1.1vh, 14px) clamp(14px, 1.8vh, 22px);
+  }
+
+  .recap-clan-who {
+    font-size: clamp(14px, 1.9vh, 24px);
+  }
+
+  .recap-clan-num {
+    font-size: clamp(16px, 2.1vh, 26px);
+  }
+}
+
+:is(.recap-clan-who, .recap-clan-facts dd) .font-semibold {
+  font-size: inherit;
+  font-weight: 750;
+}

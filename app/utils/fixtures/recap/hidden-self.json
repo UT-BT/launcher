@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "year": 2026,
+  "window": {
+    "start": "2026-01-01T00:00:00+00:00",
+    "end": "2026-12-14T00:00:00+00:00"
+  },
+  "computed_at": "2026-12-15T03:00:00+00:00",
+  "tier": "full",
+  "unit": "hours",
+  "player": {
+    "id": "900000000000010037",
+    "alias": "VeiledOtter",
+    "clan_tag": "MOS"
+  },
+  "years": [
+    2024,
+    2025,
+    2026
+  ],
+  "time_zone": {
+    "name": "America/Sao_Paulo",
+    "source": "saved"
+  },
+  "viewer": {
+    "is_owner": true,
+    "views": 0,
+    "hidden": true
+  },
+  "chapters": {
+    "time": {
+      "hours": 96.5,
+      "standing": {
+        "top_pct": 8
+      },
+      "previous_year_hours": 31,
+      "months": [
+        4.1,
+        6.3,
+        9.2,
+        8.4,
+        7.7,
+        10.6,
+        12.9,
+        11.3,
+        9.5,
+        8.2,
+        5.4,
+        2.9
+      ],
+      "longest": {
+        "hours": 4.6,
+        "map": "CTF-BT-TestVault",
+        "at": "2026-07-18"
+      },
+      "servers": [
+        {
+          "name": "Test Public SA",
+          "hours": 80.2
+        },
+        {
+          "name": "Test Public NA",
+          "hours": 16.3
+        }
+      ],
+      "spectating_hours": 7.4,
+      "grind_minutes_per_cap": 14
+    },
+    "runs": {
+      "caps": 402,
+      "standing": {
+        "top_pct": 14
+      },
+      "team": 77,
+      "months": [
+        18,
+        27,
+        35,
+        31,
+        30,
+        44,
+        53,
+        49,
+        41,
+        36,
+        24,
+        14
+      ],
+      "best_day": {
+        "date": "2026-07-18",
+        "caps": 22,
+        "map": "CTF-BT-TestVault"
+      },
+      "streak": {
+        "days": 4,
+        "from": "2026-07-16",
+        "to": "2026-07-19"
+      },
+      "run_hours": 5.2,
+      "pbs_set": 133,
+      "old_pbs_beaten": 19,
+      "glow_up": {
+        "map": "CTF-BT-TestVault",
+        "from": 122.5,
+        "to": 104.03
+      },
+      "most_capped": {
+        "map": "CTF-BT-TestVault",
+        "caps": 58
+      },
+      "dodges": 1290
+    },
+    "cup": {
+      "event": {
+        "slug": "test-cup-2026",
+        "name": "Test Cup 2026"
+      },
+      "role": "player",
+      "team": {
+        "id": "00000000-0000-4000-8000-000000000102",
+        "name": "Quiet Storm",
+        "members": [
+          {
+            "id": "900000000000010037",
+            "alias": "VeiledOtter"
+          },
+          {
+            "id": "900000000000010007",
+            "alias": "VelvetComet"
+          }
+        ]
+      },
+      "medal": "gold",
+      "path": [
+        {
+          "label": "Group A",
+          "finish": "2nd"
+        },
+        {
+          "label": "Quarter-final",
+          "opponent": "Hollow Pines",
+          "score": [
+            3,
+            2
+          ]
+        },
+        {
+          "label": "Semi-final",
+          "opponent": "Granite Owls",
+          "score": [
+            3,
+            1
+          ]
+        },
+        {
+          "label": "Final",
+          "opponent": "Velvet Thunder",
+          "score": [
+            3,
+            2
+          ]
+        }
+      ],
+      "record": {
+        "matches": {
+          "w": 5,
+          "d": 1,
+          "l": 1
+        },
+        "maps": {
+          "w": 18,
+          "d": 2,
+          "l": 9
+        },
+        "caps": {
+          "for": 287,
+          "against": 262
+        }
+      },
+      "group_maps": [
+        9,
+        12
+      ],
+      "signature": {
+        "map": "CTF-BT-TestVault",
+        "picked": 4,
+        "won": 4
+      },
+      "most_banned": {
+        "map": "CTF-BT-TestCascade",
+        "n": 3
+      },
+      "records_held": 1
+    },
+    "archetype": {
+      "key": "weekend_warrior",
+      "traits": [
+        {
+          "key": "weekend_warrior",
+          "top_pct": 6
+        },
+        {
+          "key": "glow_up",
+          "top_pct": 11
+        },
+        {
+          "key": "grinder",
+          "top_pct": 8
+        }
+      ]
+    }
+  },
+  "summary": {
+    "hours": 96.5,
+    "caps": 402,
+    "maps_capped": 88,
+    "top_maps": [
+      "CTF-BT-TestVault"
+    ],
+    "crew": [],
+    "cup": "Champions",
+    "archetype": "weekend_warrior"
+  },
+  "cards": {
+    "story": "https://api.utbt.net/recap/2026/900000000000010037/card.png?format=story&v=e1d2c3b4",
+    "square": "https://api.utbt.net/recap/2026/900000000000010037/card.png?format=square&v=e1d2c3b4",
+    "wide": "https://api.utbt.net/recap/2026/900000000000010037/card.png?format=wide&v=e1d2c3b4"
+  }
+}

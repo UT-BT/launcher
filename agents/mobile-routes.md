@@ -32,9 +32,12 @@ doesn't run on the surfaces it names.
 | `news` | `news` | public | `/news` | `news` | 0 | 0 |
 | `news-detail` | `news-detail` | public | `/news/15` | `news-detail` | 0 | 0 |
 | `run-compare` | `run-compare` | public | `/compare?runs=258021df-51b1-4ed3-99cc-62d4e75892a7,418b0aec-34c5-40e7-acf4-f2bc33373063` | `run-compare` | 4 | 6 |
+| `recap` | `recap` | public | `/recap` | `recap` | 0 | 0 |
+| `recap-year` | `recap-year` | public | `/recap/2026` | `recap` | 0 | 0 |
+| `recap-player` | `recap-player` | public | `/recap/2026/900000000000010001` | `recap` | 0 | 0 |
 | `home:signed-in` | `home` | role-gated | `/` | `home-signed-in` | 0 | 2 |
 | `maps:signed-in` | `maps` | role-gated | `/maps` | `maps-signed-in` | 0 | 0 |
-| `admin` | `admin` | role-gated | `/admin` | `admin` | 20 | 5 |
+| `admin` | `admin` | role-gated | `/admin` | `admin` | 21 | 5 |
 | `event-detail:manager` | `event-detail` | role-gated | `/events/test-cup-manage?tab=manage` | `event-manager` | 7 | 1 |
 | `match-pickban:captain` | `match-pickban` | role-gated | `/events/test-cup-pickban/matches/5d0c8e2a-7b41-5f93-a6d2-3e9f10b7c4a1` | `match-pickban-captain` | 0 | 0 |
 | `match-pickban:manager` | `match-pickban` | role-gated | `/events/test-cup-pickban/matches/5d0c8e2a-7b41-5f93-a6d2-3e9f10b7c4a1` | `match-pickban-manager` | 0 | 0 |
@@ -536,6 +539,72 @@ No skipped rules.
 - `modal-fits` on `run-compare/pov/run-menu`: a dropdown menu has no close control: an outside tap or Escape closes it, and Radix keeps it inside the viewport
 - `rotation-recovers` on `run-compare/pov/run-menu`: it measures and taps the close control after the rotation, and a dropdown menu has none
 
+## recap
+
+- **View:** `recap`
+- **Tier:** public
+- **Path:** `/recap`
+- **Fixture set:** `recap`
+- **Stress variant (PR subset):** none
+- **Decorative columns:** none
+
+### Sub-views
+
+No sub-views.
+
+### Modals
+
+No modals.
+
+### Skipped rules
+
+- `top-bar-visible` on every `recap` surface: the story is a full-window view that covers the top bar on purpose; its own Close button leaves it
+- `rotation-recovers` on every `recap` surface: the story covers the shell on purpose and does not scroll, so the shell top it checks is never on screen
+
+## recap-year
+
+- **View:** `recap-year`
+- **Tier:** public
+- **Path:** `/recap/2026`
+- **Fixture set:** `recap`
+- **Stress variant (PR subset):** none
+- **Decorative columns:** none
+
+### Sub-views
+
+No sub-views.
+
+### Modals
+
+No modals.
+
+### Skipped rules
+
+- `top-bar-visible` on every `recap-year` surface: the story is a full-window view that covers the top bar on purpose; its own Close button leaves it
+- `rotation-recovers` on every `recap-year` surface: the story covers the shell on purpose and does not scroll, so the shell top it checks is never on screen
+
+## recap-player
+
+- **View:** `recap-player`
+- **Tier:** public
+- **Path:** `/recap/2026/900000000000010001`
+- **Fixture set:** `recap`
+- **Stress variant (PR subset):** none
+- **Decorative columns:** none
+
+### Sub-views
+
+No sub-views.
+
+### Modals
+
+No modals.
+
+### Skipped rules
+
+- `top-bar-visible` on every `recap-player` surface: the story is a full-window view that covers the top bar on purpose; its own Close button leaves it
+- `rotation-recovers` on every `recap-player` surface: the story covers the shell on purpose and does not scroll, so the shell top it checks is never on screen
+
 ## home:signed-in
 
 - **View:** `home`
@@ -606,6 +675,7 @@ No skipped rules.
 | `admin/map-uploads` | Map Uploads | a step on `/admin` | none |
 | `admin/map-uploads-publishing` | Map Uploads › Publishing / Recent | a step on `/admin` | none |
 | `admin/map-uploads-drift` | Map Uploads › Drift | a step on `/admin` | none |
+| `admin/featured-tags` | Featured Tags | a step on `/admin` | none |
 | `admin/patches-management` | Patch Releases | a step on `/admin` | none |
 | `admin/anti-cheat` | Anti-Cheat | a step on `/admin` | none |
 | `admin/anti-cheat-cap-delta` | Anti-Cheat › High Cap Delta | a step on `/admin` | none |

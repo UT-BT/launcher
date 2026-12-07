@@ -139,6 +139,7 @@ render `Home`.
 |---|---|---|---|
 | Page-views | `home`, `servers`, `maps`, `players`, `teams`, `events`, `cap-it-all`, `world-records`, `achievements`, `news`, `admin` | no | One instance per view, reused across entries of that view. A view change still unmounts it. Its state and data survive because they are hoisted to `Main` (per-entry state via `usePageState`, data via a `caches` singleton); anything in the page's own `useState` refetches on every visit. |
 | Detail pages | `maps-detail`, `player-detail`, `cap-detail`, `team-cap-detail`, `news-detail`, `team-detail`, `event-detail`, `match-pickban`, `event-team`, `run-compare` | `key={entry.id}` | Each visit remounts, so it fetches for its new param and `useNavState` reads the right bag. Without the key the page keeps the previous visit's data and UI state. |
+| Full-window views | `recap`, `recap-year`, `recap-player` | `key={entry.id}` | One lazy `RecapPage` for all three, passed `view`, `year`, `playerId`, `source` and `userProfile`. It draws itself over the whole shell ([below](#full-window-views)). |
 
 Detail cases read their identifier from `entry.params` (`mapName!`, `playerId!`, …).
 
@@ -150,6 +151,18 @@ live in `<Page>.types.ts`. `pageLoaders.test.ts` enforces both and pins the load
 
 To make a page-view refetch after a mutation made elsewhere, clear its cache slice before
 navigating to it, as `exitTeamsToGallery` does for `teams`.
+
+### Full-window views
+
+A view that must cover the rail, the mobile top bar and the bottom tabs, but still needs auth,
+navigation and the user profile, stays a normal `renderView` case and portals a `fixed inset-0`
+overlay to `document.body`. The Recap story is the one example
+([recap.md](features/recap.md#the-page-and-the-overlay)). The overlay is marked
+`data-modal-backdrop` around a `role="dialog"` panel and calls `useModalBehaviour(panelRef, true)`
+without `onEscape`, so it gets the scroll lock and focus trap but no
+[overlay-history](#overlay-history-web-build) entry: it is a real route, and browser Back leaves
+it. Its Close calls `back()` when `canBack`, otherwise `navigate('home')`. `THEATER_VIEWS` (which
+keeps the mobile chrome) and pre-shell routes (no auth, no desktop path) don't fit this case.
 
 ## Scroll position and the shell scroller
 
@@ -203,6 +216,14 @@ and puts the search string minus its `?` into `params.compare` (left out when em
 normalises the query itself; the route layer passes it through untouched, `utm_*` and all.
 A bare `/compare` (or `/compare?map=<map>`) is the page's start view, where a map and its runs
 are picked ([run-compare.md](features/run-compare.md#start-view)).
+
+The Recap paths: `/recap` is `recap`, `/recap/<year>` is `recap-year` with a numeric `params.year`
+(four digits only; anything else under `/recap` resolves to `recap`), and exactly
+`/recap/<year>/<playerId>` is `recap-player`; a longer path stays on `recap-year`. `params.source`
+(the entry point, a `ViewSource`) never appears in the URL. `year`, `source` and `adminPage` are all
+compared in `paramsEqual`. `/admin/<page>` keeps the `admin` view and puts the second segment in
+`params.adminPage` (an owner page, [admin.md](features/admin.md#owner-pages)); a bare `/admin` gives
+`adminPage: undefined`, which equals `{}`.
 
 On web (`useUrlSync.ts`; on desktop `useUrlSync` returns `null` and `pushUrlForEntry`
 no-ops) the in-memory stack is master and browser history mirrors it. The bookkeeping lives in
@@ -396,12 +417,15 @@ it through local state.
 The rail is data. `app/components/navigation/nav-items.ts` is a pure module (no React,
 tested without mounting) holding the sections, the item type and every rule about items:
 
-- `BASE_NAV_SECTIONS` lists the sections; `buildNavSections(userProfile)` appends the Staff
-  section (Admin) when `isStaff(userProfile)`. `AppLayout` renders each item through
-  `SidebarNavItem`.
-- A `NavItem` is `{ id, label, icon, shortLabel?, eventLink? }`. A plain item opens the
-  page-view named by its `id`. An item with `eventLink: { slug, fullName, liveUntil }` opens
-  that event's `event-detail` instead; there are no free-form view/params fields.
+- `BASE_NAV_SECTIONS` lists the sections; `buildNavSections(userProfile, featuredYear = null)`
+  appends the Staff section (Admin) when `isStaff(userProfile)`, and the "Recap" item to the
+  Main section while a Recap year is featured. `AppLayout` passes
+  `useRecapStatus().status?.featured?.year ?? null` and renders each item through
+  `SidebarNavItem`. The bottom tabs read `BASE_NAV_SECTIONS`, so they never show the Recap item.
+- A `NavItem` is `{ id, label, icon, shortLabel?, eventLink?, params? }`. A plain item opens the
+  view named by its `id`, with `params` when set (the Recap item opens `recap` with
+  `{ source: 'sidebar' }`). An item with `eventLink: { slug, fullName, liveUntil }` opens that
+  event's `event-detail` instead; there is no free-form view field.
 - `navItemDestination(item)` resolves `{ view, params }`. Every sidebar entry renders as a
   `NavLink` to its destination, prefetches that view on hover/focus, and on activation
   calls `changeView` (close the mobile drawer, then `onViewChange`, which is `navigate`).
@@ -428,12 +452,20 @@ caption, then the full label as `sr-only` when it differs), then the event's `fu
 (`sr-only`), then the badge details (`sr-only`), then "Live" (the visible chip expanded,
 `sr-only` collapsed).
 
+**Server-gated items.** The Recap item is the first nav item gated by a server read rather than
+the user's role: it shows only while `GET /recap/status` has a `featured` year
+([recap.md](features/recap.md#entry-points-and-sources)). Gate any such item through an input to
+`buildNavSections`, so the registry stays pure, and keep `nav-items.test.ts`'s caption tests
+running with the item present.
+
 **Gated pages.** Hide the item and guard the case: Admin is appended only for staff
 (`app/utils/roles.ts`), and the `admin` case passes `forceDenied={!isStaff(userProfile)}`
 so a forced visit renders a denied card. The admin page is a hub of sections
 (`app/components/pages/admin/registry.tsx`, each with its `roles`); a section is the
 `activeSection` field of the admin page state, so switching sections (from the section
-nav or a section's `onNavigate`) never adds a history entry. Admin sections:
+nav or a section's `onNavigate`) never adds a history entry. Owner pages are the exception: an
+owner page is the `admin` view with `params.adminPage` (`/admin/recap`), gated by the Recap
+status's `owner` flag instead of the staff role and listed nowhere in the nav. Admin sections:
 [admin.md](features/admin.md), [map-uploads.md](features/map-uploads.md).
 
 ## Sidebar parts and the collapsed rail

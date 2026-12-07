@@ -1,8 +1,7 @@
+import { SITE_ORIGIN } from '@/app/utils/siteOrigin'
 import { STREAM_SCENES, type StreamSceneId } from './streamSceneRegistry'
 
 export { STREAM_SCENES, streamSceneObsName, type StreamScene, type StreamSceneId } from './streamSceneRegistry'
-
-const SITE_ORIGIN = (import.meta.env.VITE_SITE_ORIGIN || 'https://utbt.net').replace(/\/$/, '')
 
 export interface StreamSceneRoute {
     eventSlug: string
