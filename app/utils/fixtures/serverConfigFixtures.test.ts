@@ -97,6 +97,8 @@ const KEY_IDS = keysOf<ServerConfigKeyId>({
     empty_minutes: true,
     random_map: true,
     default_map: true,
+    sync_social: true,
+    sync_presence: true,
 })
 const RULESETS = keysOf<ServerRuleset>({ casual: true, certified: true })
 const GROUPS = keysOf<ServerConfigGroup>({
@@ -106,6 +108,7 @@ const GROUPS = keysOf<ServerConfigGroup>({
     start_map: true,
     gameplay: true,
     mapvote: true,
+    sync: true,
 })
 const EDITORS = keysOf<ServerConfigEditor>({ staff: true, admin: true })
 const KEY_STATES = keysOf<ServerConfigKeyState>({
@@ -167,6 +170,8 @@ const CUTOVER_KEY_IDS = [
     'empty_minutes',
     'random_map',
     'default_map',
+    'sync_social',
+    'sync_presence',
 ] as const satisfies readonly ServerConfigKeyId[]
 const APPLY_CHOICES = ['when_empty', 'now'] as const
 
@@ -346,6 +351,8 @@ const valueSchema: Schema<ServerConfigValueMap> = {
     empty_minutes: int,
     random_map: bool,
     default_map: str,
+    sync_social: bool,
+    sync_presence: bool,
 }
 
 const values = partialObject(valueSchema)

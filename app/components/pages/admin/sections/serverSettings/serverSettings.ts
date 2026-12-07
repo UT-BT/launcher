@@ -22,12 +22,12 @@ export type SettingSpec =
   | { kind: 'password'; label: string; minLength: number; maxLength: number }
   | { kind: 'map'; label: string; minLength: number; maxLength: number }
   | { kind: 'number'; label: string; min: number; max: number; hint?: string }
-  | { kind: 'bool'; label: string }
+  | { kind: 'bool'; label: string; hint?: string }
   | { kind: 'color'; label: string }
 
 const listing = (label: string, minLength = 0): SettingSpec => ({ kind: 'text', label, minLength, maxLength: 80, chars: 'listing' })
 const number = (label: string, min: number, max: number, hint?: string): SettingSpec => ({ kind: 'number', label, min, max, hint })
-const bool = (label: string): SettingSpec => ({ kind: 'bool', label })
+const bool = (label: string, hint?: string): SettingSpec => ({ kind: 'bool', label, hint })
 
 export const SETTING_SPECS: Record<ServerConfigKeyId, SettingSpec> = {
   server_name: listing('Server name', 1),
@@ -65,6 +65,8 @@ export const SETTING_SPECS: Record<ServerConfigKeyId, SettingSpec> = {
   empty_minutes: number('Empty for (minutes)', 1, 999),
   random_map: bool('Switch to a random map'),
   default_map: { kind: 'map', label: 'Default map', minLength: 0, maxLength: 64 },
+  sync_social: bool('Social sync', 'Players can team up with players on other servers: shared chat, scores and map votes'),
+  sync_presence: bool('Player presence', 'Players see players from linked servers running the same map'),
 }
 
 export function isSettingId(key: string): key is ServerConfigKeyId {
@@ -257,6 +259,7 @@ export const SETTING_GROUPS: readonly { id: ServerConfigGroup; label: string }[]
   { id: 'start_map', label: 'Start map' },
   { id: 'gameplay', label: 'Gameplay' },
   { id: 'mapvote', label: 'MapVote' },
+  { id: 'sync', label: 'Sync' },
 ]
 
 export function canOpenServerSettings(role: number | undefined): boolean {

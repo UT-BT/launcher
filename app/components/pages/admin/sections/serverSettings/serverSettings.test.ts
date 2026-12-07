@@ -10,6 +10,7 @@ import {
   reasonRequired,
   saveOutcome,
   saveRoute,
+  SETTING_SPECS,
   settingMode,
   settingsChange,
   settingsErrors,
@@ -341,7 +342,7 @@ describe('settingsView', () => {
 
   it('groups the keys in table order', () => {
     const view = settingsView(certified, initialDraft(certified), ROLE.ADMIN)
-    expect(view.groups.map((group) => group.label)).toEqual(['Listing', 'Access', 'Match', 'Start map', 'Gameplay', 'MapVote'])
+    expect(view.groups.map((group) => group.label)).toEqual(['Listing', 'Access', 'Match', 'Start map', 'Gameplay', 'MapVote', 'Sync'])
     expect(view.groups[1].fields.map((field) => field.id)).toEqual(['max_players', 'max_spectators', 'game_password', 'mute_spectators'])
   })
 
@@ -376,5 +377,58 @@ describe('settingsView', () => {
     expect(canOpenServerSettings(ROLE.CUP_ADMIN)).toBe(false)
     expect(settingsView(unmanaged, initialDraft(unmanaged), ROLE.MODERATOR).rulesetEditable).toBe(true)
     expect(settingsView(certified, initialDraft(certified), ROLE.CUP_ADMIN).rulesetEditable).toBe(false)
+  })
+})
+
+describe('sync switches', () => {
+  const certified = serverConfigFixture('serverConfigResponse')
+  const legacy = serverConfigFixture('serverConfigResponseLegacy')
+  const SWITCHES: ServerConfigKeyId[] = ['sync_social', 'sync_presence']
+
+  it('are switches labelled and explained by what players get', () => {
+    expect(SETTING_SPECS.sync_social).toEqual({
+      kind: 'bool',
+      label: 'Social sync',
+      hint: 'Players can team up with players on other servers: shared chat, scores and map votes',
+    })
+    expect(SETTING_SPECS.sync_presence).toEqual({
+      kind: 'bool',
+      label: 'Player presence',
+      hint: 'Players see players from linked servers running the same map',
+    })
+  })
+
+  it('sit in their own Sync group after MapVote', () => {
+    const view = settingsView(certified, initialDraft(certified), ROLE.ADMIN)
+    const sync = view.groups[view.groups.length - 1]
+    expect(sync).toMatchObject({ id: 'sync', label: 'Sync', later: [] })
+    expect(sync.fields).toEqual(SWITCHES.map((id) => ({ id, mode: 'editable' })))
+  })
+
+  it('are off until an admin turns them on, including on a server that holds neither yet', () => {
+    expect(certified.values.sync_social).toBe(false)
+    expect(certified.values.sync_presence).toBe(false)
+    const { sync_social: _social, sync_presence: _presence, ...older } = certified.values
+    const draft = initialDraft({ ...certified, values: older })
+    expect(draft.values.sync_social).toBe(false)
+    expect(draft.values.sync_presence).toBe(false)
+    expect(settingsChange({ ...certified, values: older }, draft, ROLE.ADMIN)).toEqual({})
+  })
+
+  it('are admin only and locked by neither ruleset', () => {
+    const casual = { ...initialDraft(certified), ruleset: 'casual' as const }
+    for (const id of SWITCHES) {
+      expect(modeOf(certified, id, ROLE.ADMIN)).toBe('editable')
+      expect(modeOf(certified, id, ROLE.ADMIN, casual)).toBe('editable')
+      expect(modeOf(certified, id, ROLE.MODERATOR)).toBe('read_only')
+      expect(modeOf(legacy, id, ROLE.ADMIN)).toBe('after_cutover')
+    }
+  })
+
+  it('send a turned-on switch as a JSON boolean', () => {
+    const draft = initialDraft(certified)
+    const on = { ...draft, values: { ...draft.values, sync_presence: true } }
+    expect(settingsChange(certified, on, ROLE.ADMIN)).toEqual({ sync_presence: true })
+    expect(pushesSettings({ sync_presence: true })).toBe(true)
   })
 })

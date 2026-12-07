@@ -161,8 +161,9 @@ function SettingInput({ field, value, error, onChange }: {
   const disabled = field.mode !== 'editable'
   const inputId = `${baseId}-input`
   const hintId = `${baseId}-hint`
-  const hint = <FieldHint id={hintId} mode={field.mode} error={error} hint={spec.kind === 'number' ? spec.hint : undefined} />
-  const described = error || field.mode === 'locked' || (spec.kind === 'number' && spec.hint) ? hintId : undefined
+  const specHint = spec.kind === 'number' || spec.kind === 'bool' ? spec.hint : undefined
+  const hint = <FieldHint id={hintId} mode={field.mode} error={error} hint={specHint} />
+  const described = error || field.mode === 'locked' || specHint ? hintId : undefined
 
   if (spec.kind === 'bool') {
     return (

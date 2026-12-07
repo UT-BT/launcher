@@ -211,6 +211,18 @@
         "group": "mapvote",
         "id": "default_map",
         "state": "not_managed"
+      },
+      {
+        "editable_by": "admin",
+        "group": "sync",
+        "id": "sync_social",
+        "state": "not_managed"
+      },
+      {
+        "editable_by": "admin",
+        "group": "sync",
+        "id": "sync_presence",
+        "state": "not_managed"
       }
     ],
     "layout": null,

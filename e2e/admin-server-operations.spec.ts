@@ -176,6 +176,32 @@ test('an admin changes max players and saves it to apply when the server is empt
     await expect.poll(() => server.operationsReads).toBeGreaterThan(readsBefore)
 })
 
+test('an admin turns social sync on for a certified server from the Sync group', async ({ page }) => {
+    const server = await mockApi(page, {
+        patchReply: { ...serverConfigPatchFixture('serverConfigPatchOk'), apply: { mode: 'when_empty', restart: null } },
+    })
+    const dialog = await openSettings(page, 'BT Test Server | EU')
+    const social = dialog.getByRole('switch', { name: 'Social sync' })
+    const presence = dialog.getByRole('switch', { name: 'Player presence' })
+
+    await expect(dialog.getByRole('region', { name: 'Sync' })).toBeVisible()
+    await expect(social).toHaveAttribute('aria-checked', 'false')
+    await expect(presence).toHaveAttribute('aria-checked', 'false')
+    await expect(social).toBeEnabled()
+    await expect(dialog.getByText('Players see players from linked servers running the same map')).toBeVisible()
+    await social.click()
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+
+    const confirm = modal(page, 'Save settings')
+    await expect(confirm).toContainText('Changing: Social sync.')
+    await confirm.getByRole('button', { name: 'Save', exact: true }).click()
+
+    await expect(page.getByText('Saved. Applies when the server is empty')).toBeVisible()
+    expect(server.patches).toEqual([
+        { path: `/admin/servers/${EU}/config`, body: { changes: { sync_social: true }, apply: 'when_empty' } },
+    ])
+})
+
 test('a restart that fails after a save stays reported once the rows reload', async ({ page }) => {
     await mockApi(page, {
         patchReply: {

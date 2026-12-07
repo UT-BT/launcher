@@ -5247,13 +5247,15 @@ export interface ServerConfigValueMap {
     empty_minutes: number
     random_map: boolean
     default_map: string
+    sync_social: boolean
+    sync_presence: boolean
 }
 
 export type ServerConfigKeyId = keyof ServerConfigValueMap
 
 export type ServerConfigValues = Partial<ServerConfigValueMap>
 
-export type ServerConfigGroup = 'listing' | 'access' | 'match' | 'start_map' | 'gameplay' | 'mapvote'
+export type ServerConfigGroup = 'listing' | 'access' | 'match' | 'start_map' | 'gameplay' | 'mapvote' | 'sync'
 
 export type ServerConfigEditor = 'staff' | 'admin'
 

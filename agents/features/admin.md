@@ -336,8 +336,14 @@ The tags the in-game mapvote lists first, in this order, for events and seasons.
   enabled and which route to call.
 - **Keys.** The read lists every key, in the server's order, with its `group`, `editable_by`
   (`staff` or `admin`) and `state`. The dialog groups them Listing, Access, Match, Start map,
-  Gameplay and MapVote, with the ruleset (Casual / Certified) on top. `SETTING_SPECS` (`serverSettings.ts`) holds
-  each key's plain-word label, control (text, password, map name, number, switch, colour) and limits.
+  Gameplay, MapVote and Sync, with the ruleset (Casual / Certified) on top. `SETTING_SPECS` (`serverSettings.ts`) holds
+  each key's plain-word label, control (text, password, map name, number, switch, colour), limits and
+  optional help line (numbers and switches).
+- **Sync.** Two Admin-only switches, "Social sync" (`sync_social`: players can team up with players on
+  other servers, with shared chat, scores and map votes) and "Player presence" (`sync_presence`: players
+  see players from linked servers running the same map). Both are off until an Admin turns them on; a
+  server that holds neither value yet shows them off and sends nothing for them. No ruleset locks them.
+  Labels and help describe only what players see.
 - **States**, worked out by `settingMode`:
   - `editable` and the role may change it: enabled;
   - `editable` but Admin only, for a Moderator: read-only, with one notice at the top naming what

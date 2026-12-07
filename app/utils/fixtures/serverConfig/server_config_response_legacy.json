@@ -215,6 +215,18 @@
         "group": "mapvote",
         "id": "default_map",
         "state": "after_cutover"
+      },
+      {
+        "editable_by": "admin",
+        "group": "sync",
+        "id": "sync_social",
+        "state": "after_cutover"
+      },
+      {
+        "editable_by": "admin",
+        "group": "sync",
+        "id": "sync_presence",
+        "state": "after_cutover"
       }
     ],
     "layout": "legacy",
