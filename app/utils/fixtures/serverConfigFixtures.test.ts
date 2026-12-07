@@ -78,6 +78,7 @@ const KEY_IDS = keysOf<ServerConfigKeyId>({
     start_map: true,
     time_limit: true,
     goal_team_score: true,
+    time_attack: true,
     sudden_death: true,
     checkpoints: true,
     player_collisions: true,
@@ -138,8 +139,16 @@ const UNIT_STATES = keysOf<ServerUnitState>({
     inactive: true,
 })
 const UNAVAILABLE = keysOf<ServerControlUnavailable>({ not_managed: true, agent_unreachable: true })
-const CERTIFIED_LOCKS: ServerConfigKeyId[] = ['max_players', 'player_collisions', 'allow_boosted_caps']
+const CERTIFIED_LOCKS: ServerConfigKeyId[] = [
+    'max_players',
+    'time_limit',
+    'goal_team_score',
+    'time_attack',
+    'player_collisions',
+    'allow_boosted_caps',
+]
 const CUTOVER_KEY_IDS = [
+    'time_attack',
     'sudden_death',
     'checkpoints',
     'player_collisions',
@@ -318,6 +327,7 @@ const valueSchema: Schema<ServerConfigValueMap> = {
     start_map: str,
     time_limit: int,
     goal_team_score: int,
+    time_attack: bool,
     sudden_death: bool,
     checkpoints: bool,
     player_collisions: bool,

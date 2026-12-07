@@ -49,6 +49,9 @@ describe('settingMode', () => {
       expect(modeOf(certified, 'max_players', role)).toBe('locked')
       expect(modeOf(certified, 'allow_boosted_caps', role)).toBe('locked')
       expect(modeOf(certified, 'player_collisions', role)).toBe('locked')
+      expect(modeOf(certified, 'time_limit', role)).toBe('locked')
+      expect(modeOf(certified, 'goal_team_score', role)).toBe('locked')
+      expect(modeOf(certified, 'time_attack', role)).toBe('locked')
     }
   })
 
@@ -75,11 +78,14 @@ describe('locks follow the ruleset being edited', () => {
   const certified = serverConfigFixture('serverConfigResponse')
   const legacy = serverConfigFixture('serverConfigResponseLegacy')
 
-  it('unlocks the three keys when a certified server is switched to Casual, and locks them again on the way back', () => {
+  it('unlocks the certified keys when a certified server is switched to Casual, and locks them again on the way back', () => {
     const casual = { ...initialDraft(certified), ruleset: 'casual' as const }
     expect(modeOf(certified, 'max_players', ROLE.ADMIN, casual)).toBe('editable')
     expect(modeOf(certified, 'allow_boosted_caps', ROLE.ADMIN, casual)).toBe('editable')
     expect(modeOf(certified, 'player_collisions', ROLE.ADMIN, casual)).toBe('editable')
+    expect(modeOf(certified, 'time_limit', ROLE.ADMIN, casual)).toBe('editable')
+    expect(modeOf(certified, 'goal_team_score', ROLE.ADMIN, casual)).toBe('editable')
+    expect(modeOf(certified, 'time_attack', ROLE.ADMIN, casual)).toBe('editable')
     expect(modeOf(certified, 'max_players', ROLE.MODERATOR, casual)).toBe('read_only')
 
     const back = { ...casual, ruleset: 'certified' as const }
@@ -95,7 +101,10 @@ describe('locks follow the ruleset being edited', () => {
   it('locks max players when a casual server is switched to Certified, and leaves after-cutover keys as they are', () => {
     const toCertified = { ...initialDraft(legacy), ruleset: 'certified' as const }
     expect(modeOf(legacy, 'max_players', ROLE.ADMIN, toCertified)).toBe('locked')
+    expect(modeOf(legacy, 'time_limit', ROLE.ADMIN, toCertified)).toBe('locked')
+    expect(modeOf(legacy, 'goal_team_score', ROLE.ADMIN, toCertified)).toBe('locked')
     expect(modeOf(legacy, 'allow_boosted_caps', ROLE.ADMIN, toCertified)).toBe('after_cutover')
+    expect(modeOf(legacy, 'time_attack', ROLE.ADMIN, toCertified)).toBe('after_cutover')
     expect(modeOf(legacy, 'tournament', ROLE.ADMIN, toCertified)).toBe('editable')
   })
 })

@@ -5228,6 +5228,7 @@ export interface ServerConfigValueMap {
     start_map: string
     time_limit: number
     goal_team_score: number
+    time_attack: boolean
     sudden_death: boolean
     checkpoints: boolean
     player_collisions: boolean

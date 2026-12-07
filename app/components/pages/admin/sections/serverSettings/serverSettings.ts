@@ -46,6 +46,7 @@ export const SETTING_SPECS: Record<ServerConfigKeyId, SettingSpec> = {
   start_map: { kind: 'map', label: 'Start map', minLength: 1, maxLength: 64 },
   time_limit: number('Time limit (minutes)', 0, 999, '0 means no limit'),
   goal_team_score: number('Score limit', 0, 999, '0 means no limit'),
+  time_attack: bool('Time Attack rounds'),
   sudden_death: bool('Sudden death'),
   checkpoints: bool('Checkpoints'),
   player_collisions: bool('Player collisions'),
@@ -70,7 +71,14 @@ export function isSettingId(key: string): key is ServerConfigKeyId {
   return Object.hasOwn(SETTING_SPECS, key)
 }
 
-export const CERTIFIED_LOCKED_KEYS: readonly ServerConfigKeyId[] = ['max_players', 'allow_boosted_caps', 'player_collisions']
+export const CERTIFIED_LOCKED_KEYS: readonly ServerConfigKeyId[] = [
+  'max_players',
+  'allow_boosted_caps',
+  'player_collisions',
+  'time_limit',
+  'goal_team_score',
+  'time_attack',
+]
 
 export type DraftValue = string | boolean | ServerConfigColor
 

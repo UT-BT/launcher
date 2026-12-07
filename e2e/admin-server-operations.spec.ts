@@ -256,10 +256,13 @@ test('a certified server shows the keys it sets as locked until the ruleset is s
         dialog.getByLabel('Max players'),
         dialog.getByRole('switch', { name: 'Allow boosted caps' }),
         dialog.getByRole('switch', { name: 'Player collisions' }),
+        dialog.getByLabel('Time limit (minutes)'),
+        dialog.getByLabel('Score limit'),
+        dialog.getByRole('switch', { name: 'Time Attack rounds' }),
     ]
 
     for (const control of locked) await expect(control).toBeDisabled()
-    await expect(dialog.getByText('Set by certified')).toHaveCount(3)
+    await expect(dialog.getByText('Set by certified')).toHaveCount(6)
     await expect(dialog.getByLabel('Max spectators')).toBeEnabled()
 
     await dialog.getByRole('radio', { name: 'Casual' }).click()

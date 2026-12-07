@@ -101,6 +101,12 @@
       {
         "editable_by": "admin",
         "group": "gameplay",
+        "id": "time_attack",
+        "state": "not_managed"
+      },
+      {
+        "editable_by": "admin",
+        "group": "gameplay",
         "id": "sudden_death",
         "state": "not_managed"
       },
