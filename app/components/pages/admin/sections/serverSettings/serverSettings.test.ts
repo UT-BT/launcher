@@ -6,6 +6,7 @@ import {
   canApplyNow,
   canOpenServerSettings,
   initialDraft,
+  lockText,
   pushesSettings,
   reasonRequired,
   saveOutcome,
@@ -59,7 +60,7 @@ describe('settingMode', () => {
   it('shows the cutover keys of a legacy server as available after cutover', () => {
     expect(modeOf(legacy, 'sudden_death', ROLE.ADMIN)).toBe('after_cutover')
     expect(modeOf(legacy, 'default_map', ROLE.ADMIN)).toBe('after_cutover')
-    expect(modeOf(legacy, 'time_limit', ROLE.ADMIN)).toBe('editable')
+    expect(modeOf(legacy, 'tournament', ROLE.ADMIN)).toBe('editable')
   })
 
   it('leaves only the region editable on a server that is not managed', () => {
@@ -79,14 +80,14 @@ describe('locks follow the ruleset being edited', () => {
   const certified = serverConfigFixture('serverConfigResponse')
   const legacy = serverConfigFixture('serverConfigResponseLegacy')
 
-  it('unlocks the certified keys when a certified server is switched to Casual, and locks them again on the way back', () => {
+  it('unlocks the slots and rules when a certified server is switched to Casual, keeps the format locked, and locks them again on the way back', () => {
     const casual = { ...initialDraft(certified), ruleset: 'casual' as const }
     expect(modeOf(certified, 'max_players', ROLE.ADMIN, casual)).toBe('editable')
     expect(modeOf(certified, 'allow_boosted_caps', ROLE.ADMIN, casual)).toBe('editable')
     expect(modeOf(certified, 'player_collisions', ROLE.ADMIN, casual)).toBe('editable')
-    expect(modeOf(certified, 'time_limit', ROLE.ADMIN, casual)).toBe('editable')
-    expect(modeOf(certified, 'goal_team_score', ROLE.ADMIN, casual)).toBe('editable')
-    expect(modeOf(certified, 'time_attack', ROLE.ADMIN, casual)).toBe('editable')
+    expect(modeOf(certified, 'time_limit', ROLE.ADMIN, casual)).toBe('locked')
+    expect(modeOf(certified, 'goal_team_score', ROLE.ADMIN, casual)).toBe('locked')
+    expect(modeOf(certified, 'time_attack', ROLE.ADMIN, casual)).toBe('locked')
     expect(modeOf(certified, 'max_players', ROLE.MODERATOR, casual)).toBe('read_only')
 
     const back = { ...casual, ruleset: 'certified' as const }
@@ -97,6 +98,15 @@ describe('locks follow the ruleset being edited', () => {
     const casual = { ...initialDraft(certified), ruleset: 'casual' as const }
     expect(modeOf(certified, 'tournament', ROLE.ADMIN, casual)).toBe('editable')
     expect(modeOf(certified, 'region', ROLE.MODERATOR, casual)).toBe('read_only')
+  })
+
+  it('shows the format the casual ruleset sets as locked for every role', () => {
+    for (const role of [ROLE.MODERATOR, ROLE.ADMIN]) {
+      expect(modeOf(legacy, 'time_limit', role)).toBe('locked')
+      expect(modeOf(legacy, 'goal_team_score', role)).toBe('locked')
+    }
+    expect(modeOf(legacy, 'max_players', ROLE.ADMIN)).toBe('editable')
+    expect(modeOf(legacy, 'time_attack', ROLE.ADMIN)).toBe('after_cutover')
   })
 
   it('locks max players when a casual server is switched to Certified, and leaves after-cutover keys as they are', () => {
@@ -339,6 +349,42 @@ describe('settingsView', () => {
   const certified = serverConfigFixture('serverConfigResponse')
   const legacy = serverConfigFixture('serverConfigResponseLegacy')
   const unmanaged = serverConfigFixture('serverConfigResponseUnmanaged')
+
+  function fieldOf(config: AdminServerConfig, draft: SettingsDraft, id: ServerConfigKeyId) {
+    const field = settingsView(config, draft, ROLE.ADMIN).groups.flatMap((group) => [...group.fields, ...group.later]).find((item) => item.id === id)
+    if (!field) throw new Error(`no field ${id}`)
+    return field
+  }
+
+  it('shows the fixed casual format in place of the stored values', () => {
+    expect(legacy.values).toMatchObject({ time_limit: 20, goal_team_score: 3 })
+    expect(fieldOf(legacy, initialDraft(legacy), 'time_limit')).toEqual({ id: 'time_limit', mode: 'locked', lockedBy: 'casual', fixed: '30' })
+    expect(fieldOf(legacy, initialDraft(legacy), 'goal_team_score')).toEqual({ id: 'goal_team_score', mode: 'locked', lockedBy: 'casual', fixed: '0' })
+    expect(fieldOf(legacy, initialDraft(legacy), 'max_players')).toEqual({ id: 'max_players', mode: 'editable' })
+  })
+
+  it('shows the casual format as soon as a certified server is switched to Casual', () => {
+    const casual = { ...initialDraft(certified), ruleset: 'casual' as const }
+    expect(fieldOf(certified, casual, 'time_attack')).toEqual({ id: 'time_attack', mode: 'locked', lockedBy: 'casual', fixed: false })
+    expect(fieldOf(certified, casual, 'time_limit')).toMatchObject({ lockedBy: 'casual', fixed: '30' })
+  })
+
+  it('names the certified ruleset on its locks and keeps their stored values', () => {
+    expect(fieldOf(certified, initialDraft(certified), 'max_players')).toEqual({ id: 'max_players', mode: 'locked', lockedBy: 'certified' })
+    expect(fieldOf(certified, initialDraft(certified), 'time_limit')).toEqual({ id: 'time_limit', mode: 'locked', lockedBy: 'certified' })
+  })
+
+  it('names the ruleset that sets a locked key, and when the casual time limit applies', () => {
+    expect(lockText(fieldOf(certified, initialDraft(certified), 'time_limit'))).toBe('Set by certified')
+    expect(lockText(fieldOf(legacy, initialDraft(legacy), 'goal_team_score'))).toBe('Set by casual')
+    expect(lockText(fieldOf(legacy, initialDraft(legacy), 'time_limit'))).toBe('Set by casual: 30 minutes in tournament mode, none otherwise')
+  })
+
+  it('never sends the casual format, whatever the draft holds', () => {
+    const draft = initialDraft(legacy)
+    const edited = { ...draft, values: { ...draft.values, time_limit: '45', goal_team_score: '5', max_players: '16' } }
+    expect(settingsChange(legacy, edited, ROLE.ADMIN)).toEqual({ max_players: 16 })
+  })
 
   it('groups the keys in table order', () => {
     const view = settingsView(certified, initialDraft(certified), ROLE.ADMIN)

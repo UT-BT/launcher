@@ -82,7 +82,24 @@ export const CERTIFIED_LOCKED_KEYS: readonly ServerConfigKeyId[] = [
   'time_attack',
 ]
 
+export const CASUAL_LOCKED_KEYS: readonly ServerConfigKeyId[] = ['time_limit', 'goal_team_score', 'time_attack']
+
+const LOCKED_KEYS: Record<ServerRuleset, readonly ServerConfigKeyId[]> = {
+  casual: CASUAL_LOCKED_KEYS,
+  certified: CERTIFIED_LOCKED_KEYS,
+}
+
 export type DraftValue = string | boolean | ServerConfigColor
+
+const FIXED_VALUES: Record<ServerRuleset, Partial<Record<ServerConfigKeyId, DraftValue>>> = {
+  casual: { time_limit: '30', goal_team_score: '0', time_attack: false },
+  certified: {},
+}
+
+const LOCK_NOTES: Record<ServerRuleset, Partial<Record<ServerConfigKeyId, string>>> = {
+  casual: { time_limit: 'Set by casual: 30 minutes in tournament mode, none otherwise' },
+  certified: {},
+}
 
 export interface SettingsDraft {
   ruleset: ServerRuleset
@@ -165,8 +182,7 @@ export type SettingMode = 'editable' | 'read_only' | 'locked' | 'after_cutover' 
 
 function stateFor(key: ServerConfigKey, config: AdminServerConfig, ruleset: ServerRuleset): ServerConfigKey['state'] {
   if (ruleset === config.ruleset || key.state === 'not_managed' || key.state === 'after_cutover') return key.state
-  if (!CERTIFIED_LOCKED_KEYS.includes(key.id)) return key.state
-  return ruleset === 'certified' ? 'locked' : 'editable'
+  return LOCKED_KEYS[ruleset].includes(key.id) ? 'locked' : 'editable'
 }
 
 export function settingMode(key: ServerConfigKey, role: number | undefined, config: AdminServerConfig, ruleset: ServerRuleset): SettingMode {
@@ -269,6 +285,19 @@ export function canOpenServerSettings(role: number | undefined): boolean {
 export interface SettingField {
   id: ServerConfigKeyId
   mode: SettingMode
+  lockedBy?: ServerRuleset
+  fixed?: DraftValue
+}
+
+export function lockText(field: SettingField): string {
+  if (!field.lockedBy) return 'Set by the ruleset'
+  return LOCK_NOTES[field.lockedBy][field.id] ?? `Set by ${field.lockedBy}`
+}
+
+function settingField(id: ServerConfigKeyId, mode: SettingMode, ruleset: ServerRuleset): SettingField {
+  if (mode !== 'locked') return { id, mode }
+  const fixed = FIXED_VALUES[ruleset][id]
+  return fixed === undefined ? { id, mode, lockedBy: ruleset } : { id, mode, lockedBy: ruleset, fixed }
 }
 
 export interface SettingsGroupView {
@@ -303,7 +332,7 @@ export function settingsView(config: AdminServerConfig, draft: SettingsDraft, ro
   const youCan = yours.length ? ` You can change ${joinWords(yours)}.` : ''
   return {
     groups: SETTING_GROUPS.map(({ id, label }) => {
-      const inGroup = fields.filter((field) => field.group === id).map(({ id: fieldId, mode }) => ({ id: fieldId, mode }))
+      const inGroup = fields.filter((field) => field.group === id).map(({ id: fieldId, mode }) => settingField(fieldId, mode, draft.ruleset))
       return {
         id,
         label,

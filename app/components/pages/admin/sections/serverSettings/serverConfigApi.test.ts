@@ -128,7 +128,7 @@ describe('serverConfigFieldErrors', () => {
     ['serverConfigPatchForbiddenKey', { max_players: 'Only admins can change this' }],
     ['serverConfigPatchNotManaged', { motd_1: 'Not managed yet' }],
     ['serverConfigPatchAfterCutover', { sudden_death: 'Available after cutover' }],
-    ['serverConfigPatchLockedKey', { allow_boosted_caps: 'Set by certified' }],
+    ['serverConfigPatchLockedKey', { allow_boosted_caps: 'Set by the ruleset' }],
   ] as const)('marks the fields named by %s', async (name, fields) => {
     expect(serverConfigFieldErrors(await failureOf(name))).toEqual(fields)
   })

@@ -94,13 +94,13 @@
         "editable_by": "admin",
         "group": "gameplay",
         "id": "time_limit",
-        "state": "editable"
+        "state": "locked"
       },
       {
         "editable_by": "admin",
         "group": "gameplay",
         "id": "goal_team_score",
-        "state": "editable"
+        "state": "locked"
       },
       {
         "editable_by": "admin",

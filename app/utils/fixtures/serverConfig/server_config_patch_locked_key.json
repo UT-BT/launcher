@@ -5,6 +5,6 @@
       "allow_boosted_caps"
     ]
   },
-  "error": "The certified ruleset sets these settings.",
+  "error": "The server's ruleset sets these settings.",
   "success": false
 }

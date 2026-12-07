@@ -150,6 +150,7 @@ const CERTIFIED_LOCKS: ServerConfigKeyId[] = [
     'player_collisions',
     'allow_boosted_caps',
 ]
+const CASUAL_LOCKS: ServerConfigKeyId[] = ['time_limit', 'goal_team_score', 'time_attack']
 const CUTOVER_KEY_IDS = [
     'time_attack',
     'sudden_death',
@@ -777,6 +778,8 @@ describe('server config fixtures', () => {
 
         expect(certified.ruleset).toBe('certified')
         expect(statesOf(certified, 'locked')).toEqual(CERTIFIED_LOCKS)
+        expect(legacy.ruleset).toBe('casual')
+        expect(statesOf(legacy, 'locked')).toEqual(['time_limit', 'goal_team_score'])
         expect(statesOf(legacy, 'after_cutover').length).toBeGreaterThan(0)
         expect(statesOf(legacy, 'after_cutover').some((id) => id in legacy.values)).toBe(false)
         expect(statesOf(unmanaged, 'not_managed')).toEqual(KEY_IDS.filter((id) => id !== 'region'))
@@ -797,7 +800,8 @@ describe('server config fixtures', () => {
             restart: { unit_state: 'activating', held: false },
         })
         expect(serverConfigPatchFixture('serverConfigPatchNextMap').apply).toEqual({ mode: 'next_map', restart: null })
-        expect(statesOf(serverConfigPatchFixture('serverConfigPatchNextMap'), 'locked')).toEqual([])
+        expect(serverConfigPatchFixture('serverConfigPatchNextMap').ruleset).toBe('casual')
+        expect(statesOf(serverConfigPatchFixture('serverConfigPatchNextMap'), 'locked')).toEqual(CASUAL_LOCKS)
     })
 
     it('has one error fixture per error code, with its status', () => {

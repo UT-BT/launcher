@@ -275,28 +275,48 @@ test('a moderator sees max players read-only and changes the ruleset with a reas
     ])
 })
 
-test('a certified server shows the keys it sets as locked until the ruleset is switched to Casual', async ({ page }) => {
+test('a certified server shows the keys it sets as locked, and Casual keeps only its format locked', async ({ page }) => {
     await mockApi(page)
     const dialog = await openSettings(page, 'BT Test Server | EU')
-    const locked = [
+    const slotsAndRules = [
         dialog.getByLabel('Max players'),
         dialog.getByRole('switch', { name: 'Allow boosted caps' }),
         dialog.getByRole('switch', { name: 'Player collisions' }),
+    ]
+    const format = [
         dialog.getByLabel('Time limit (minutes)'),
         dialog.getByLabel('Score limit'),
         dialog.getByRole('switch', { name: 'Time Attack rounds' }),
     ]
 
-    for (const control of locked) await expect(control).toBeDisabled()
+    for (const control of [...slotsAndRules, ...format]) await expect(control).toBeDisabled()
     await expect(dialog.getByText('Set by certified')).toHaveCount(6)
     await expect(dialog.getByLabel('Max spectators')).toBeEnabled()
 
     await dialog.getByRole('radio', { name: 'Casual' }).click()
-    for (const control of locked) await expect(control).toBeEnabled()
+    for (const control of slotsAndRules) await expect(control).toBeEnabled()
+    for (const control of format) await expect(control).toBeDisabled()
     await expect(dialog.getByText('Set by certified')).toHaveCount(0)
+    await expect(dialog.getByText('Set by casual')).toHaveCount(3)
+    await expect(dialog.getByLabel('Time limit (minutes)')).toHaveValue('30')
+    await expect(dialog.getByRole('switch', { name: 'Time Attack rounds' })).toHaveAttribute('aria-checked', 'false')
 
     await dialog.getByRole('radio', { name: 'Certified' }).click()
-    for (const control of locked) await expect(control).toBeDisabled()
+    for (const control of [...slotsAndRules, ...format]) await expect(control).toBeDisabled()
+})
+
+test('a casual server shows its format locked at the fixed values, not the stored ones', async ({ page }) => {
+    await mockApi(page)
+    const dialog = await openSettings(page, 'BT Test Server 2 | EU')
+
+    await expect(dialog.getByLabel('Time limit (minutes)')).toBeDisabled()
+    await expect(dialog.getByLabel('Time limit (minutes)')).toHaveValue('30')
+    await expect(dialog.getByLabel('Score limit')).toBeDisabled()
+    await expect(dialog.getByLabel('Score limit')).toHaveValue('0')
+    await expect(dialog.getByText('Set by casual: 30 minutes in tournament mode, none otherwise')).toBeVisible()
+    await expect(dialog.getByText('Set by casual', { exact: true })).toHaveCount(1)
+    await expect(dialog.getByLabel('Max players')).toBeEnabled()
+    await expect(dialog.getByText('Set by certified')).toHaveCount(0)
 })
 
 test('a refused save keeps the dialog open and marks the fields the server names', async ({ page }) => {

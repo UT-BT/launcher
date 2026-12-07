@@ -23,6 +23,7 @@ import {
   canApplyNow,
   initialDraft,
   isSettingId,
+  lockText,
   pushesSettings,
   reasonRequired,
   saveOutcome,
@@ -32,7 +33,6 @@ import {
   teamRunText,
   type DraftValue,
   type SettingField,
-  type SettingMode,
   type SettingsDraft,
 } from './serverSettings'
 
@@ -90,7 +90,8 @@ function RulesetControl({ value, disabled, onChange }: { value: ServerRuleset; d
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
-        Certified sets max players, boosted caps and player collisions. A ruleset change applies at the next map.
+        Certified sets max players, boosted caps, player collisions and an endless format. Casual sets a 30-minute
+        time limit in tournament mode, with no score limit and no Time Attack. A ruleset change applies at the next map.
       </p>
     </fieldset>
   )
@@ -136,12 +137,12 @@ function SettingSwitch({ id, label, checked, disabled, describedBy, hint, onChan
   )
 }
 
-function FieldHint({ id, mode, error, hint }: { id: string; mode: SettingMode; error: string | undefined; hint: string | undefined }) {
+function FieldHint({ id, locked, error, hint }: { id: string; locked: string | undefined; error: string | undefined; hint: string | undefined }) {
   if (error) return <p id={id} className="text-xs text-red-300">{error}</p>
-  if (mode === 'locked') {
+  if (locked) {
     return (
       <p id={id} className="flex items-center gap-1.5 text-xs text-amber-300">
-        <Lock className="size-3" />Set by certified
+        <Lock className="size-3 shrink-0" />{locked}
       </p>
     )
   }
@@ -162,7 +163,8 @@ function SettingInput({ field, value, error, onChange }: {
   const inputId = `${baseId}-input`
   const hintId = `${baseId}-hint`
   const specHint = spec.kind === 'number' || spec.kind === 'bool' ? spec.hint : undefined
-  const hint = <FieldHint id={hintId} mode={field.mode} error={error} hint={specHint} />
+  const locked = field.mode === 'locked' ? lockText(field) : undefined
+  const hint = <FieldHint id={hintId} locked={locked} error={error} hint={specHint} />
   const described = error || field.mode === 'locked' || specHint ? hintId : undefined
 
   if (spec.kind === 'bool') {
@@ -377,6 +379,7 @@ export function ServerSettingsDialog({ server, token, role, onClose, onSaved }: 
   const rulesetChange = !!config && !!draft && reasonRequired(config, draft)
 
   const valueOf = (field: SettingField): DraftValue => {
+    if (field.fixed !== undefined) return field.fixed
     const source = field.mode === 'editable' ? draft : saved
     return source?.values[field.id] ?? ''
   }

@@ -79,7 +79,7 @@ const FIELD_MESSAGES: Record<ServerConfigKeysErrorCode, string | null> = {
   forbidden_key: 'Only admins can change this',
   not_managed: 'Not managed yet',
   after_cutover: 'Available after cutover',
-  locked_key: 'Set by certified',
+  locked_key: 'Set by the ruleset',
 }
 
 export function serverConfigFieldErrors(failure: ServerConfigFailure): Partial<Record<ServerConfigKeyId, string>> {

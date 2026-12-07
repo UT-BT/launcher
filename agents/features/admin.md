@@ -348,10 +348,15 @@ The tags the in-game mapvote lists first, in this order, for events and seasons.
   - `editable` and the role may change it: enabled;
   - `editable` but Admin only, for a Moderator: read-only, with one notice at the top naming what
     they can change;
-  - `locked`: disabled, "Set by certified". The certified ruleset sets max players, boosted caps,
-    player collisions and an endless format: no time limit, no score limit and no Time Attack
-    rounds. The locks follow the ruleset being edited: switching to Casual in the dialog
-    unlocks them before saving, and back;
+  - `locked`: disabled, "Set by certified" or "Set by casual" (`lockText`). The certified ruleset
+    sets max players, boosted caps, player collisions and an endless format: no time limit, no
+    score limit and no Time Attack rounds. The casual ruleset sets the casual format: a 30-minute
+    time limit (in tournament mode; its hint says so), no score limit and no Time Attack rounds.
+    A casual lock shows its fixed value (30, 0, off) in place of the stored one; a certified lock
+    shows the stored value. The locks follow the ruleset being edited: switching a certified
+    server to Casual in the dialog unlocks max players, boosted caps and player collisions before
+    saving and keeps the format locked, and back. A refused save that names a locked key marks it
+    "Set by the ruleset";
   - `after_cutover`: greyed in its group under "Available after cutover";
   - `not_managed`: disabled, under the notice "This server is not managed yet; only the ruleset and
     region can change".
