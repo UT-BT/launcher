@@ -2,24 +2,25 @@ import { LayoutDashboard, Tag, UserCog, Flag, Map as MapIcon, Package, ShieldAle
 import { lazy } from 'react'
 import { ADMIN_DASHBOARD_ROLES, ADMIN_ONLY_ROLES } from '@/app/utils/roles'
 import type { AdminSection, AdminGroup, AdminSectionId, AdminOwnerPage } from './types'
-import { OverviewSection } from './sections/OverviewSection'
-import { TitleManagementSection } from './sections/TitleManagementSection'
-import { UserManagementSection } from './sections/UserManagementSection'
-import { NewsManagementSection } from './sections/NewsManagementSection'
-import { CapsManagementSection } from './sections/CapsManagementSection'
-import { MapsManagementSection } from './sections/MapsManagementSection'
-import { PatchesManagementSection } from './sections/PatchesManagementSection'
-import { AntiCheatSection } from './sections/AntiCheatSection'
-import { AuditLogsSection } from './sections/AuditLogsSection'
-import { EventsManagementSection } from './sections/EventsManagementSection'
-import { FormatsManagementSection } from './sections/FormatsManagementSection'
-import { RoleManagementSection } from './sections/RoleManagementSection'
-import { UsageHealthSection } from './sections/UsageHealthSection'
-import { HostsManagementSection } from './sections/HostsManagementSection'
-import { StreamersSection } from './sections/StreamersSection'
-import { MapUploadsSection } from './sections/mapUploads/MapUploadsSection'
-import { ServerOperationsSection } from './sections/ServerOperationsSection'
-import { FeaturedTagsSection } from './sections/FeaturedTagsSection'
+
+const OverviewSection = lazy(() => import('./sections/OverviewSection').then((m) => ({ default: m.OverviewSection })))
+const TitleManagementSection = lazy(() => import('./sections/TitleManagementSection').then((m) => ({ default: m.TitleManagementSection })))
+const UserManagementSection = lazy(() => import('./sections/UserManagementSection').then((m) => ({ default: m.UserManagementSection })))
+const NewsManagementSection = lazy(() => import('./sections/NewsManagementSection').then((m) => ({ default: m.NewsManagementSection })))
+const CapsManagementSection = lazy(() => import('./sections/CapsManagementSection').then((m) => ({ default: m.CapsManagementSection })))
+const MapsManagementSection = lazy(() => import('./sections/MapsManagementSection').then((m) => ({ default: m.MapsManagementSection })))
+const PatchesManagementSection = lazy(() => import('./sections/PatchesManagementSection').then((m) => ({ default: m.PatchesManagementSection })))
+const AntiCheatSection = lazy(() => import('./sections/AntiCheatSection').then((m) => ({ default: m.AntiCheatSection })))
+const AuditLogsSection = lazy(() => import('./sections/AuditLogsSection').then((m) => ({ default: m.AuditLogsSection })))
+const EventsManagementSection = lazy(() => import('./sections/EventsManagementSection').then((m) => ({ default: m.EventsManagementSection })))
+const FormatsManagementSection = lazy(() => import('./sections/FormatsManagementSection').then((m) => ({ default: m.FormatsManagementSection })))
+const RoleManagementSection = lazy(() => import('./sections/RoleManagementSection').then((m) => ({ default: m.RoleManagementSection })))
+const UsageHealthSection = lazy(() => import('./sections/UsageHealthSection').then((m) => ({ default: m.UsageHealthSection })))
+const HostsManagementSection = lazy(() => import('./sections/HostsManagementSection').then((m) => ({ default: m.HostsManagementSection })))
+const StreamersSection = lazy(() => import('./sections/StreamersSection').then((m) => ({ default: m.StreamersSection })))
+const MapUploadsSection = lazy(() => import('./sections/mapUploads/MapUploadsSection').then((m) => ({ default: m.MapUploadsSection })))
+const ServerOperationsSection = lazy(() => import('./sections/ServerOperationsSection').then((m) => ({ default: m.ServerOperationsSection })))
+const FeaturedTagsSection = lazy(() => import('./sections/FeaturedTagsSection').then((m) => ({ default: m.FeaturedTagsSection })))
 
 export const ADMIN_GROUPS: AdminGroup[] = [
   { id: 'overview', title: 'Overview' },

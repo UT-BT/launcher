@@ -77,7 +77,9 @@ export function AdminPage({ state, onStateChange, userProfile, forceDenied, onMa
       >
         {current && Section && (
           <AdminGuard role={role} allowedRoles={current.roles}>
-            <Section userProfile={userProfile} onNavigate={setSection} onMapSelect={onMapSelect} />
+            <Suspense fallback={<Feedback message="Loading..." />}>
+              <Section userProfile={userProfile} onNavigate={setSection} onMapSelect={onMapSelect} />
+            </Suspense>
           </AdminGuard>
         )}
       </AdminLayout>

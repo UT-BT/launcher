@@ -31,6 +31,9 @@ Paths starting `admin/` are under `app/components/pages/`.
   to show; never treat them as the security boundary.
 - Sections are registered in `app/components/pages/admin/registry.tsx` with `roles` set to
   `ADMIN_DASHBOARD_ROLES` (Moderator, Admin) or `ADMIN_ONLY_ROLES` (Admin).
+- Each section is `lazy()` in the registry and renders inside a `Suspense` in `AdminPage.tsx`, so
+  opening the dashboard loads only the open section. Register a new one the same way, never with
+  a static import: one eager section pulls its whole module graph into every first visit.
 - `utbt_role` is not a hierarchy: Cup Admin (3) is a sibling of Moderator and Admin and
   gets no dashboard section. Check set membership (`roles.includes(role)`), never `role >= n`.
 - The open section is `activeSection` in the `utbt:adminState:v1` page state. Sections
