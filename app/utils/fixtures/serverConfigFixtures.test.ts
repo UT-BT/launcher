@@ -58,6 +58,7 @@ import type {
     ServerRulesetAuditDetails,
     ServerUnitState,
 } from '@/app/utils/api'
+import type { ServerSyncGroup } from '@/app/utils/server-utils'
 
 const FIXTURE_DIR = resolve(__dirname, 'serverConfig')
 
@@ -564,6 +565,7 @@ const serverInfoRow = object<ServerInfoRow>({
     region: nullable(str),
     tournament: nullable(bool),
     password_protected: nullable(bool),
+    sync_group: nullable(object<ServerSyncGroup>({ id: int, map_name: str, member_count: int })),
 })
 
 function maybeReverting<T>(schema: Schema<T>): Check<T | Reverting<T>> {

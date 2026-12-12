@@ -32,7 +32,7 @@ export function buildSteps(refs: StepRefs, actions: StepActions): TutorialStep[]
         {
             id: 'filters',
             title: 'Filter the list',
-            body: 'Narrow by type (Certified / Duel / Casual), region, capacity, or your favorites.\n\nThe badge shows how many filters are active.',
+            body: 'Narrow by type (Certified / Duel / Casual), region, capacity, your favorites, or synced groups of linked servers.\n\nThe badge shows how many filters are active.',
             targetRef: refs.filtersButtonRef as React.RefObject<HTMLElement | null>,
             onEnter: actions.openFilterPanel,
         },
@@ -62,7 +62,7 @@ export function buildSteps(refs: StepRefs, actions: StepActions): TutorialStep[]
         {
             id: 'sort',
             title: 'Sort columns',
-            body: 'Click any column header to sort by that column. Click again to flip direction.',
+            body: 'Click any column header to sort by that column. Click again to flip direction.\n\nLinked servers stay together and sort by their best server.',
             targetRef: refs.sortHeaderRef as React.RefObject<HTMLElement | null>,
             onEnter: () => {
                 document.querySelector('[data-utbt-servers-thead]')?.classList.add('!z-[60]')

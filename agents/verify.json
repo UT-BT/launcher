@@ -140,6 +140,7 @@
     "app/utils/format.ts",
     "app/utils/roles.ts",
     "app/utils/scoreColors.ts",
+    "app/utils/server-utils.ts",
     "app/utils/titleStyles.ts"
   ],
   "agents/state-patterns.md": [
@@ -674,6 +675,9 @@
     "app/components/pages/Home.tsx",
     "app/components/pages/ServerBrowserPage.tsx",
     "app/components/pages/home/FavoriteServersCard.tsx",
+    "app/components/pages/servers/ServerGroup.tsx",
+    "app/components/pages/servers/ServerPlayers.tsx",
+    "app/components/pages/servers/serversTutorialSteps.ts",
     "app/components/pages/settings/LauncherDemoSettings.tsx",
     "app/components/shared/DemoDownloadStatusModal.tsx",
     "app/components/shared/DownloadResultPromo.tsx",
@@ -693,6 +697,7 @@
     "app/platform/downloads.ts",
     "app/renderer-desktop.tsx",
     "app/styles/window.css",
+    "app/utils/server-utils.ts",
     "app/utils/serverJoin.ts",
     "app/utils/ut99Install.ts",
     "lib/conveyor/handlers/app-handler.ts",

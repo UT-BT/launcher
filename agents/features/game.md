@@ -154,6 +154,28 @@ is `'Unsupported'`.
   decorative. The body has no tap action, as there is no server page. The panel and the card
   sort control list every column, including those hidden in Columns (`hiddenByUser`). `e2e/mobile/player-server-cards.spec.ts` checks the
   cards.
+- **Synced groups.** Servers whose rows share a `sync_group` ([api.md](../api.md)) show as one
+  block. `buildServerList` in `server-utils.ts` filters, sorts and groups in one pass: a block
+  takes the place of its best member under the current sort and direction, its members follow
+  in the same order, and servers with no group sort as before. A group whose members all fail
+  the filters shows nothing; a partly filtered one shows its header with the members that pass.
+  - Table: a header row (`ServerGroupHeading` in `pages/servers/ServerGroup.tsx`) with the map
+    thumbnail and name when every listed member is on one map, else the group's map
+    (`sync_group.map_name`) as the thumbnail under the title "Synced group", and "N players on
+    M servers". N counts every listed member's players (never
+    spectators) and M is `member_count`. The member rows are the normal rows, tinted and edged
+    under the header. "Group details" on the header opens a `DataTableExpandRow`
+    (`ServerGroupDetail`): the group's players, then spectators, in one list each, then the
+    linked servers with Join on each one with a free slot (with `capabilities.game` only) and a
+    line saying joining puts you in the group. When no member has a free slot, the line instead
+    gives the way in through a free server of the same type and `!sync join <name>`.
+  - Phone cards: one card per group, the heading over the members' own card faces. Its panel
+    lists the group's type, best ping, players and spectators, then the linked servers.
+  - The "Synced" checkbox in Filters (`syncedOnly`) keeps only grouped servers; it is saved
+    with the other filters and presets, and a saved state without it loads with it off.
+  - `server-utils.test.ts` and `pages/servers/ServerGroup.test.tsx` cover the rules and the
+    header text; `e2e/server-browser-groups.spec.ts` checks the table, filter, details and a
+    360 px phone.
 
 ### The game already running
 

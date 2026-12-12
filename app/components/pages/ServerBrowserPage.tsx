@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRefreshCooldown } from '@/app/hooks/useRefreshCooldown'
 import { useRegisterPageRefresh } from '@/app/components/navigation/PageRefreshContext'
 import { useNavScrollRestore } from '@/app/components/navigation/useNavScrollRestore'
 import {
-    RefreshCw, Play, BadgeCheck, Signal, Swords, Gamepad2, HelpCircle, User, ExternalLink,
+    RefreshCw, Play, BadgeCheck, Signal, Swords, Gamepad2, HelpCircle, User,
     Twitch, Eye, SlidersHorizontal, AlertCircle,
-    Clock, Flag, Lock,
+    Clock, Flag, Lock, ChevronDown, ChevronRight,
 } from 'lucide-react'
 import { Modal } from '@/app/components/ui/modal'
 import { Tutorial } from '@/app/components/shared/Tutorial'
@@ -15,10 +15,15 @@ import { cn } from '@/lib/utils'
 import { useLogger } from '@/app/hooks/use-logger'
 import {
     CapacityValue, DEFAULT_FILTERS, FilterState, ServerPreset, ServerPresetFilters,
-    ServerSortField, ServerType, filterServers, getGameStatusText, getRegionFlag,
-    getServerType, sanitizeServerFilters, sortServers,
-    trimServerName, type Server, type ServerPlayer,
+    ServerSortField, ServerType, buildServerList, displayServerName, getGameStatusText, getRegionFlag,
+    getServerType, hasFreeSlot, listedServers, sanitizeServerFilters,
+    type Server, type ServerGroupBlock, type ServerListEntry, type ServerPlayer,
 } from '@/app/utils/server-utils'
+import { SPECTATOR_BOT_ID, ServerPlayerList, byName, PlayerRow, playerCountColor } from '@/app/components/pages/servers/ServerPlayers'
+import {
+    ServerGroupDetail, ServerGroupHeading, ServerGroupServers, SyncIcon, groupPlayerList, groupSpectatorList,
+    type GroupJoin,
+} from '@/app/components/pages/servers/ServerGroup'
 
 export type { Server }
 import type {
@@ -41,7 +46,6 @@ import { useServerJoin } from '@/app/hooks/useServerJoin'
 import { DesktopAppNotice } from '@/app/components/desktopPromo/DesktopAppNotice'
 import { useDesktopPromo } from '@/app/components/desktopPromo/useDesktopPromo'
 import { useDeviceEnvironment } from '@/app/device/useDeviceEnvironment'
-import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
 import { ActiveFilterChip } from '@/app/components/shared/ActiveFilterChip'
 import { avatarSizeFor, getAvatarUrl } from '@/app/utils/api'
 import { displayMapName } from '@/app/utils/format'
@@ -50,6 +54,7 @@ import {
     DataTableCell, DataTableEmpty, DataTableSkeletonRow,
     type ColumnTier, type ResponsiveColumn,
 } from '@/app/components/shared/DataTable'
+import { DataTableExpandRow } from '@/app/components/shared/DataTableExpandRow'
 import {
     DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
 } from '@/app/components/ui/dropdown-menu'
@@ -119,7 +124,6 @@ const SORTABLE_COLUMNS: Partial<Record<ServerColumnId, ServerSortField>> = {
     spectators: 'spectators',
 }
 
-const SPECTATOR_BOT_ID = '1348765109580861534'
 const AUTO_REFRESH_MS = 60_000
 
 const TYPE_OPTIONS: [ServerType, string][] = [
@@ -149,6 +153,7 @@ const filtersEqual = (a: FilterState, b: FilterState): boolean => {
     }
     return (
         a.favoritesOnly === b.favoritesOnly &&
+        a.syncedOnly === b.syncedOnly &&
         sameArr(a.types, b.types) &&
         sameArr(a.regions, b.regions) &&
         sameArr(a.capacity, b.capacity)
@@ -193,62 +198,24 @@ const RegionFlag = ({ region, className }: { region: string; className?: string 
     />
 )
 
+const PingBadge = ({ ping }: { ping: number | undefined }) => {
+    const pingColor = !ping ? 'text-muted-foreground' :
+        ping < 100 ? 'text-green-500' :
+            ping < 200 ? 'text-yellow-500' : 'text-red-500'
+    return (
+        <div className={cn('inline-flex items-center gap-1.5 text-xs font-bold tabular-nums', pingColor)}>
+            <Signal className="size-3.5" />
+            {ping ? `${ping}ms` : '...'}
+        </div>
+    )
+}
+
 const SERVER_PLAYER_AVATAR_PX = 20
 
 const avatarUrlFor = (player: Player): string | null =>
     player.id && player.id.length > 5
         ? getAvatarUrl(player.id, avatarSizeFor(SERVER_PLAYER_AVATAR_PX))
         : null
-
-const PlayerRow = ({ player }: { player: Player }) => {
-    const isBot = player.id === SPECTATOR_BOT_ID
-    const pingColor = !player.ping ? 'text-muted-foreground' :
-        player.ping < 100 ? 'text-green-500' :
-            player.ping < 200 ? 'text-yellow-500' : 'text-red-500'
-
-    const onClick = (e: React.MouseEvent) => {
-        e.stopPropagation()
-        if (isBot) window.open('https://twitch.tv/utbt_spectator', '_blank')
-    }
-
-    return (
-        <div
-            onClick={onClick}
-            className={cn(
-                'flex items-center gap-2.5 px-2 py-1.5 rounded-md transition-colors group/player',
-                isBot ? 'cursor-pointer hover:bg-[#9146FF]/10' : 'hover:bg-hairline/5',
-                player.is_spectator && !isBot && 'opacity-60',
-            )}
-        >
-            <span className="flex-1 min-w-0">
-                {isBot ? (
-                    <span className="flex items-center gap-2.5 min-w-0">
-                        <span className="size-6 rounded-md overflow-hidden bg-black/40 border border-hairline/5 shrink-0 flex items-center justify-center">
-                            <Twitch className="size-3.5 text-[#9146FF] fill-[#9146FF]/20" />
-                        </span>
-                        <span className="text-xs font-semibold text-foreground truncate group-hover/player:text-[#9146FF]">
-                            UTBT Spectator Bot
-                        </span>
-                    </span>
-                ) : (
-                    <PlayerInfo
-                        userId={player.id}
-                        alias={player.alias ?? player.name}
-                        title={player.active_title}
-                        size="sm"
-                    />
-                )}
-            </span>
-            {isBot && <ExternalLink className="size-3 text-[#9146FF] opacity-60 shrink-0" />}
-            {!isBot && (
-                <div className={cn('inline-flex items-center gap-1 text-xs font-bold tabular-nums shrink-0', pingColor)}>
-                    <Signal className="size-3.5" />
-                    {player.ping ? `${player.ping}ms` : '...'}
-                </div>
-            )}
-        </div>
-    )
-}
 
 const AvatarStack = ({ players }: { players: Player[] }) => {
     const visible = players.slice(0, 3)
@@ -305,8 +272,6 @@ interface PlayerListCellProps {
     plural: string
 }
 
-const byName = (players: Player[]): Player[] => [...players].sort((a, b) => a.name.localeCompare(b.name))
-
 const PlayerListCell = ({ players, displayText, displayColor, singular, plural }: PlayerListCellProps) => {
     const sorted = useMemo(() => byName(players), [players])
 
@@ -346,27 +311,6 @@ const PlayerListCell = ({ players, displayText, displayColor, singular, plural }
         </DropdownMenu>
     )
 }
-
-const ServerPlayerList = ({ players, count, countColor }: { players: Player[]; count: string; countColor: string }) => {
-    const sorted = useMemo(() => byName(players), [players])
-    return (
-        <div className="min-w-0 flex-1">
-            <span className={cn('text-xs font-bold tabular-nums', countColor)}>{count}</span>
-            {sorted.length > 0 && (
-                <div className="-mx-2 mt-1 space-y-0.5">
-                    {sorted.map((p, i) => <PlayerRow key={`${p.id}-${p.name}-${i}`} player={p} />)}
-                </div>
-            )}
-        </div>
-    )
-}
-
-const displayServerName = (server: Server): string =>
-    trimServerName(server.hostname).replace(/\s*\([^)]+\)\s*$/, '')
-
-const playerCountColor = (server: Server): string =>
-    server.player_count >= server.max_players ? 'text-rose-400' :
-        server.player_count > 0 ? 'text-emerald-400' : 'text-muted-foreground'
 
 const StatusBadge = ({ server, className }: { server: Server; className?: string }) => {
     const text = getGameStatusText(server)
@@ -518,11 +462,17 @@ export function ServerBrowserPage({
 
     const filters = useMemo(() => sanitizeServerFilters(state.filters), [state.filters])
 
-    const processedServers = useMemo(() => {
-        let result = filterServers(caches.servers, filters, favoriteServerIds)
-        result = sortServers(result, state.sortBy, state.sortDir)
-        return result
-    }, [caches.servers, filters, state.sortBy, state.sortDir, favoriteServerIds])
+    const serverList = useMemo(
+        () => buildServerList(caches.servers, filters, favoriteServerIds, state.sortBy, state.sortDir),
+        [caches.servers, filters, state.sortBy, state.sortDir, favoriteServerIds],
+    )
+    const processedServers = useMemo(() => listedServers(serverList), [serverList])
+    const [openGroups, setOpenGroups] = useState<ReadonlySet<number>>(() => new Set())
+    const toggleGroup = useCallback((id: number) => setOpenGroups(prev => {
+        const next = new Set(prev)
+        if (!next.delete(id)) next.add(id)
+        return next
+    }), [])
 
     const totalPlayerCount = useMemo(
         () => processedServers.reduce((sum, s) => sum + s.player_count, 0),
@@ -584,7 +534,8 @@ export function ServerBrowserPage({
         (filters.types.length > 0 ? 1 : 0) +
         (filters.regions.length > 0 ? 1 : 0) +
         (filters.capacity.length > 0 ? 1 : 0) +
-        (filters.favoritesOnly ? 1 : 0)
+        (filters.favoritesOnly ? 1 : 0) +
+        (filters.syncedOnly ? 1 : 0)
     )
     const hasActiveFilters = activeFilterCount > 0
 
@@ -740,18 +691,8 @@ export function ServerBrowserPage({
                         <RegionFlag region={region} className="inline-block align-middle" />
                     </Tooltip>
                 ) : null
-            case 'ping': {
-                const ping = server.ping
-                const pingColor = !ping ? 'text-muted-foreground' :
-                    ping < 100 ? 'text-green-500' :
-                        ping < 200 ? 'text-yellow-500' : 'text-red-500'
-                return (
-                    <div className={cn('inline-flex items-center gap-1.5 text-xs font-bold tabular-nums', pingColor)}>
-                        <Signal className="size-3.5" />
-                        {ping ? `${ping}ms` : '...'}
-                    </div>
-                )
-            }
+            case 'ping':
+                return <PingBadge ping={server.ping} />
             case 'players':
                 return (
                     <PlayerListCell
@@ -853,6 +794,38 @@ export function ServerBrowserPage({
         }
     }
 
+    const groupPanelCell = (id: ServerColumnId, group: ServerGroupBlock): React.ReactNode => {
+        switch (id) {
+            case 'type': {
+                const types = [...new Set(group.listed.map(getServerType))]
+                return (
+                    <span className="inline-flex flex-wrap items-center gap-1.5">
+                        {types.map(type => (
+                            <span key={type} className="inline-flex items-center gap-1.5">
+                                <TypeIcon type={type} />
+                                {type}
+                            </span>
+                        ))}
+                    </span>
+                )
+            }
+            case 'ping': {
+                const pings = group.listed.flatMap(server => server.ping ? [server.ping] : [])
+                return <PingBadge ping={pings.length > 0 ? Math.min(...pings) : undefined} />
+            }
+            case 'players':
+                return groupPlayerList(group)
+            case 'spectators':
+                return groupSpectatorList(group)
+            default:
+                return null
+        }
+    }
+
+    const groupJoin: GroupJoin | null = capabilities.game
+        ? { canJoin: server => installationStatus === 'valid' && hasFreeSlot(server), onJoin: server => handleJoin(server, false) }
+        : null
+
     const firstRowCellRef: Partial<Record<ServerColumnId, React.RefObject<HTMLElement | null>>> = {
         players: firstRowPlayersRef,
         spectators: firstRowSpectatorsRef,
@@ -860,17 +833,17 @@ export function ServerBrowserPage({
         actions: firstRowJoinRef,
     }
 
-    const renderCell = (id: ServerColumnId, server: Server, isFirstRow: boolean): React.ReactNode => {
+    const renderCell = (id: ServerColumnId, server: Server, isFirstRow: boolean, className?: string): React.ReactNode => {
         if (!isEffectivelyVisible(id)) return null
         const cellRef = isFirstRow ? firstRowCellRef[id] as React.RefObject<HTMLTableCellElement> | undefined : undefined
         return (
-            <DataTableCell key={id} align={COLUMN_LAYOUT[id].align} ref={cellRef}>
+            <DataTableCell key={id} align={COLUMN_LAYOUT[id].align} ref={cellRef} className={className}>
                 {serverCell(id, server, isFirstRow)}
             </DataTableCell>
         )
     }
 
-    const serverColumns: ResponsiveColumn<Server>[] = displayColumnOrder.map(id => ({
+    const serverColumns: ResponsiveColumn<ServerListEntry>[] = displayColumnOrder.map(id => ({
         id,
         hiddenByUser: !state.columnVisibility[id],
         width: COLUMN_LAYOUT[id].width,
@@ -879,7 +852,7 @@ export function ServerBrowserPage({
         tier: COLUMN_TIER[id],
         label: SERVER_COLUMN_LABELS[id],
         sortKey: SORTABLE_COLUMNS[id],
-        cell: server => serverPanelCell(id, server),
+        cell: entry => entry.kind === 'server' ? serverPanelCell(id, entry.server) : groupPanelCell(id, entry.group),
     }))
 
     const visibleColumnCount = displayColumnOrder.reduce(
@@ -955,6 +928,61 @@ export function ServerBrowserPage({
                     </div>
                 )}
             </div>
+        )
+    }
+
+    const groupFace = (group: ServerGroupBlock) => (
+        <div className="space-y-3" data-sync-group={group.id}>
+            <ServerGroupHeading group={group} onMapSelect={onMapSelect} />
+            <ul className="space-y-3 border-l-2 border-accent-500/40 pl-3">
+                {group.members.map(server => <li key={server.id} className="min-w-0">{serverFace(server)}</li>)}
+            </ul>
+        </div>
+    )
+
+    const firstServerId = processedServers[0]?.id
+    const memberCellClass = 'border-l-2 border-accent-500/40'
+
+    const renderServerRow = (server: Server, member: boolean) => {
+        const firstVisible = displayColumnOrder.find(isEffectivelyVisible)
+        return (
+            <DataTableRow key={server.id} className={cn(member && 'bg-accent-500/[0.03]')} data-sync-member={member ? '' : undefined}>
+                {displayColumnOrder.map(id => renderCell(
+                    id, server, server.id === firstServerId, member && id === firstVisible ? memberCellClass : undefined,
+                ))}
+            </DataTableRow>
+        )
+    }
+
+    const renderGroupRows = (group: ServerGroupBlock) => {
+        const open = openGroups.has(group.id)
+        const detailId = `server-group-${group.id}-detail`
+        return (
+            <Fragment key={`group-${group.id}`}>
+                <DataTableRow className="bg-accent-500/[0.06] hover:bg-accent-500/[0.08]" data-sync-group={group.id}>
+                    <DataTableCell colSpan={visibleColumnCount} className={memberCellClass}>
+                        <div className="flex min-w-0 items-center gap-3">
+                            <ServerGroupHeading group={group} onMapSelect={onMapSelect} />
+                            <button
+                                type="button"
+                                aria-expanded={open}
+                                aria-controls={open ? detailId : undefined}
+                                onClick={() => toggleGroup(group.id)}
+                                className="ml-auto inline-flex shrink-0 items-center gap-1.5 px-3 py-1 touch:h-11 rounded-md text-xs font-medium border border-hairline/10 bg-hairline/5 text-muted-foreground hover:bg-hairline/10 hover:text-foreground hover:border-hairline/20 transition-colors cursor-pointer"
+                            >
+                                {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+                                Group details
+                            </button>
+                        </div>
+                    </DataTableCell>
+                </DataTableRow>
+                {open && (
+                    <DataTableExpandRow id={detailId} colSpan={visibleColumnCount}>
+                        <ServerGroupDetail group={group} join={groupJoin} />
+                    </DataTableExpandRow>
+                )}
+                {group.members.map(server => renderServerRow(server, true))}
+            </Fragment>
         )
     }
 
@@ -1070,6 +1098,13 @@ export function ServerBrowserPage({
                             onClear={() => updateFilters({ ...filters, favoritesOnly: false })}
                         />
                     )}
+                    {filters.syncedOnly && (
+                        <ActiveFilterChip
+                            label="Synced"
+                            value="On"
+                            onClear={() => updateFilters({ ...filters, syncedOnly: false })}
+                        />
+                    )}
                 </div>
             )}
 
@@ -1111,6 +1146,16 @@ export function ServerBrowserPage({
                                     {favoriteServerIds.size}
                                 </span>
                             )}
+                        </label>
+                        <label className="flex items-center gap-2 px-3 py-2 bg-card/50 border border-hairline/10 rounded-md text-sm text-foreground cursor-pointer hover:border-hairline/20 self-end">
+                            <input
+                                type="checkbox"
+                                checked={filters.syncedOnly}
+                                onChange={e => updateFilters({ ...filters, syncedOnly: e.target.checked })}
+                                className="accent-accent-500 cursor-pointer"
+                            />
+                            <SyncIcon />
+                            <span>Synced</span>
                         </label>
                     </FilterPanelRow>
 
@@ -1161,9 +1206,10 @@ export function ServerBrowserPage({
                     compactAriaLabel: 'Servers',
                     onCompactChange: handleCompactChange,
                     cards: {
-                        rows: processedServers,
-                        rowKey: server => server.id,
-                        face: serverFace,
+                        rows: serverList,
+                        rowKey: entry => entry.kind === 'server' ? entry.server.id : `group-${entry.group.id}`,
+                        face: entry => entry.kind === 'server' ? serverFace(entry.server) : groupFace(entry.group),
+                        panel: entry => entry.kind === 'group' ? <ServerGroupServers group={entry.group} join={groupJoin} /> : null,
                         placeholder: serverCardPlaceholder,
                         sort: {
                             key: state.sortBy,
@@ -1184,11 +1230,9 @@ export function ServerBrowserPage({
                     ) : processedServers.length === 0 ? (
                         <DataTableEmpty colSpan={visibleColumnCount} message="No servers match your filters." />
                     ) : (
-                        processedServers.map((server, index) => (
-                            <DataTableRow key={server.id}>
-                                {displayColumnOrder.map(id => renderCell(id, server, index === 0))}
-                            </DataTableRow>
-                        ))
+                        serverList.map(entry => entry.kind === 'server'
+                            ? renderServerRow(entry.server, false)
+                            : renderGroupRows(entry.group))
                     )}
                 </tbody>
             </DataTableShell>

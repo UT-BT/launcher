@@ -29,6 +29,13 @@ the address, map, scores and players, each row carries the server's listing fiel
 `certified_records` stays on the row for older readers; the server browser reads `ruleset`.
 The normaliser coerces the four fields ([web-target.md](web-target.md)).
 
+Each row also carries `sync_group` (on `Server`, not a listing field): `null`, or
+`{ id, map_name, member_count }` when the server is linked with others in a synced group.
+Every listed member of one group carries the same `id`; `map_name` is the group's map, and
+`member_count` counts the group's live servers, including ones the list doesn't show. The field
+is optional on `Server`, so a row without it reads as no group, and `serverSyncGroup` in
+`server-utils.ts` also reads a malformed value or a group of one as no group.
+
 Remote hosts are pinned in the desktop renderer CSP in `lib/main/app.ts` (`connect-src`,
 `img-src`, `media-src`). A new remote host does not load on desktop until it is added
 there.

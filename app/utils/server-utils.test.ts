@@ -2,14 +2,25 @@ import { describe, expect, it } from 'vitest'
 import { normaliseGatewayServers } from '@/app/platform/gateway'
 import {
     DEFAULT_FILTERS,
+    buildServerList,
     filterServers,
     getGameStatusText,
     getServerType,
     isCertifiedServer,
     sanitizeServerFilters,
+    serverGroupHasFreeSlot,
+    serverGroupHeader,
+    serverGroupSummary,
+    serverSyncGroup,
     sortServers,
+    syncGroupLabel,
+    syncGroupsByServerId,
     type FilterState,
     type Server,
+    type ServerGroupBlock,
+    type ServerListEntry,
+    type ServerSortField,
+    type SortDir,
 } from './server-utils'
 
 function server(id: string, overrides: Partial<Server> = {}): Server {
@@ -152,5 +163,233 @@ describe('filterServers', () => {
 describe('sanitizeServerFilters', () => {
     it('drops the retired Unknown type from stored filters', () => {
         expect(sanitizeServerFilters({ types: ['Unknown', 'Duel'] }).types).toEqual(['Duel'])
+    })
+})
+
+const synced = (id: number, memberCount = 2, mapName = 'CTF-BT-Group') => ({ id, map_name: mapName, member_count: memberCount })
+
+const entryIds = (entries: ServerListEntry[]) => entries.map(entry =>
+    entry.kind === 'server' ? entry.server.id : `group ${entry.group.id}: ${ids(entry.group.members).join(',')}`)
+
+const groupOf = (entries: ServerListEntry[], id: number): ServerGroupBlock => {
+    const entry = entries.find(e => e.kind === 'group' && e.group.id === id)
+    if (!entry || entry.kind !== 'group') throw new Error(`no group ${id}`)
+    return entry.group
+}
+
+const SORT_FIELDS: ServerSortField[] = ['type', 'name', 'map', 'region', 'ping', 'players', 'spectators']
+const SORT_DIRS: SortDir[] = ['asc', 'desc']
+
+describe('serverSyncGroup', () => {
+    it('reads a missing or null field as no group', () => {
+        expect(serverSyncGroup(server('a'))).toBeNull()
+        expect(serverSyncGroup(server('a', { sync_group: null }))).toBeNull()
+    })
+
+    it('keeps a well-formed group', () => {
+        expect(serverSyncGroup(server('a', { sync_group: synced(7, 3) }))).toEqual(synced(7, 3))
+    })
+
+    it('reads a malformed field as no group', () => {
+        const bad: unknown[] = [
+            'group', 7, [], {},
+            { id: '7', map_name: 'CTF-BT-A', member_count: 2 },
+            { id: -1, map_name: 'CTF-BT-A', member_count: 2 },
+            { id: 1.5, map_name: 'CTF-BT-A', member_count: 2 },
+            { id: 7, map_name: '', member_count: 2 },
+            { id: 7, map_name: 'x'.repeat(65), member_count: 2 },
+            { id: 7, map_name: 'CTF-BT-A', member_count: true },
+            { id: 7, map_name: 'CTF-BT-A', member_count: 65 },
+        ]
+        for (const value of bad) {
+            expect(serverSyncGroup(server('a', { sync_group: value as Server['sync_group'] }))).toBeNull()
+        }
+    })
+
+    it('treats a group of one as no group', () => {
+        expect(serverSyncGroup(server('a', { sync_group: synced(7, 1) }))).toBeNull()
+    })
+
+    it('passes the field through the gateway normalisation, and reads an old row without it as no group', () => {
+        const [withGroup, old] = normaliseGatewayServers([
+            { id: 'a', hostname: 'A', sync_group: synced(4, 2) },
+            { id: 'b', hostname: 'B' },
+        ])
+        expect(serverSyncGroup(withGroup)).toEqual(synced(4, 2))
+        expect(serverSyncGroup(old)).toBeNull()
+    })
+})
+
+describe('buildServerList', () => {
+    const rows = [
+        server('solo-busy', { player_count: 6, hostname: 'Solo Busy', map_name: 'CTF-BT-Solo' }),
+        server('g1-a', { player_count: 1, hostname: 'Group A', sync_group: synced(1, 3) }),
+        server('solo-quiet', { player_count: 0, hostname: 'Solo Quiet', map_name: 'CTF-BT-Quiet' }),
+        server('g1-b', { player_count: 9, hostname: 'Group B', sync_group: synced(1, 3), ping: 40 }),
+        server('g2-a', { player_count: 3, hostname: 'Other A', sync_group: synced(2, 2, 'CTF-BT-Two'), map_name: 'CTF-BT-Two' }),
+        server('g2-b', { player_count: 2, hostname: 'Other B', sync_group: synced(2, 2, 'CTF-BT-Two'), map_name: 'CTF-BT-Two', ruleset: 'certified' }),
+    ]
+
+    const build = (sortBy: ServerSortField, sortDir: SortDir, f: Partial<FilterState> = {}, favorites: string[] = []) =>
+        buildServerList(rows, filters(f), new Set(favorites), sortBy, sortDir)
+
+    it('puts the members of one group into one block', () => {
+        const list = build('players', 'desc')
+        expect(entryIds(list)).toEqual(['group 1: g1-b,g1-a', 'solo-busy', 'group 2: g2-a,g2-b', 'solo-quiet'])
+    })
+
+    it('keeps every block together under every sort field and direction', () => {
+        for (const field of SORT_FIELDS) {
+            for (const dir of SORT_DIRS) {
+                const list = build(field, dir)
+                const flat = list.flatMap(entry => entry.kind === 'server' ? [entry.server] : entry.group.members)
+                expect(flat).toHaveLength(rows.length)
+                const groups = list.filter(entry => entry.kind === 'group')
+                expect(groups).toHaveLength(2)
+                for (const entry of list) {
+                    if (entry.kind === 'server') expect(serverSyncGroup(entry.server)).toBeNull()
+                }
+            }
+        }
+    })
+
+    it('ranks a block by its best member, and sorts members by the same rule', () => {
+        for (const field of SORT_FIELDS) {
+            for (const dir of SORT_DIRS) {
+                const sorted = sortServers(rows, field, dir)
+                const list = build(field, dir)
+                const firstSeen = (id: string) => sorted.findIndex(row => row.id === id)
+                const position = (entry: ServerListEntry) => entry.kind === 'server'
+                    ? firstSeen(entry.server.id)
+                    : Math.min(...entry.group.members.map(member => firstSeen(member.id)))
+                const positions = list.map(position)
+                expect(positions).toEqual([...positions].sort((a, b) => a - b))
+                for (const entry of list) {
+                    if (entry.kind !== 'group') continue
+                    expect(ids(entry.group.members)).toEqual(ids(sorted.filter(row => serverSyncGroup(row)?.id === entry.group.id)))
+                }
+            }
+        }
+    })
+
+    it('sorts ungrouped servers as today', () => {
+        const list = build('name', 'asc')
+        const solos = list.flatMap(entry => entry.kind === 'server' ? [entry.server.id] : [])
+        expect(solos).toEqual(['solo-busy', 'solo-quiet'])
+        expect(entryIds(list)).toEqual(['group 1: g1-a,g1-b', 'group 2: g2-a,g2-b', 'solo-busy', 'solo-quiet'])
+    })
+
+    it('shows only grouped servers under the Synced filter', () => {
+        expect(entryIds(build('players', 'desc', { syncedOnly: true }))).toEqual(['group 1: g1-b,g1-a', 'group 2: g2-a,g2-b'])
+    })
+
+    it('drops a group whose members all fail the filters', () => {
+        expect(entryIds(build('players', 'desc', { favoritesOnly: true }, ['solo-quiet']))).toEqual(['solo-quiet'])
+    })
+
+    it('shows a partly filtered group with its header and the members that pass', () => {
+        const list = build('players', 'desc', { types: ['Certified'] })
+        expect(entryIds(list)).toEqual(['group 2: g2-b'])
+        const group = groupOf(list, 2)
+        expect(ids(group.listed)).toEqual(['g2-a', 'g2-b'])
+        expect(group.memberCount).toBe(2)
+    })
+
+    it('counts a group at least as many servers as are listed', () => {
+        const short = [
+            server('a', { sync_group: synced(5, 2) }),
+            server('b', { sync_group: synced(5, 2) }),
+            server('c', { sync_group: synced(5, 2) }),
+        ]
+        const list = buildServerList(short, DEFAULT_FILTERS, new Set(), 'name', 'asc')
+        expect(groupOf(list, 5).memberCount).toBe(3)
+    })
+
+    it('reads servers with no field as ungrouped, exactly as before', () => {
+        const plain = rows.map(row => server(row.id, { ...row, sync_group: undefined }))
+        const list = buildServerList(plain, DEFAULT_FILTERS, new Set(), 'players', 'desc')
+        expect(list.every(entry => entry.kind === 'server')).toBe(true)
+        expect(list.map(entry => entry.kind === 'server' ? entry.server.id : '')).toEqual(ids(sortServers(plain, 'players', 'desc')))
+    })
+})
+
+describe('serverGroupHeader', () => {
+    const block = (members: Server[], memberCount = members.length): ServerGroupBlock => ({ id: 1, mapName: 'CTF-BT-Group', memberCount, members, listed: members })
+
+    it('names the map when every listed member is on it', () => {
+        const header = serverGroupHeader(block([
+            server('a', { map_name: 'CTF-BT-Same', player_count: 2 }),
+            server('b', { map_name: 'CTF-BT-Same', player_count: 3 }),
+        ], 3))
+        expect(header).toEqual({ mapName: 'CTF-BT-Same', players: 5, servers: 3 })
+        expect(serverGroupSummary(header)).toBe('5 players on 3 servers')
+    })
+
+    it('has no map when the members are on different maps', () => {
+        const header = serverGroupHeader(block([
+            server('a', { map_name: 'CTF-BT-One', player_count: 1 }),
+            server('b', { map_name: 'CTF-BT-Two', player_count: 0 }),
+        ]))
+        expect(header.mapName).toBeNull()
+        expect(serverGroupSummary(header)).toBe('1 player on 2 servers')
+    })
+
+    it('counts players only, never spectators', () => {
+        const header = serverGroupHeader(block([
+            server('a', { player_count: 1, spectators: 4, players: [
+                { id: '1', name: 'P', ping: 0, time: 0, team: 0, deaths: 0, is_spectator: false },
+                { id: '2', name: 'S', ping: 0, time: 0, team: 0, deaths: 0, is_spectator: true },
+            ] }),
+            server('b', { player_count: 0, spectators: 2 }),
+        ]))
+        expect(header.players).toBe(1)
+    })
+
+    it('counts every listed member, also those the filters hide', () => {
+        const shown = server('a', { player_count: 1 })
+        const hidden = server('b', { player_count: 4, map_name: 'CTF-BT-Other' })
+        const header = serverGroupHeader({ id: 1, mapName: 'CTF-BT-Group', memberCount: 2, members: [shown], listed: [shown, hidden] })
+        expect(header).toEqual({ mapName: null, players: 5, servers: 2 })
+    })
+})
+
+describe('serverGroupHasFreeSlot', () => {
+    it('is true when any listed member has a free player slot', () => {
+        const full = server('a', { player_count: 12, max_players: 12 })
+        const free = server('b', { player_count: 3, max_players: 12 })
+        expect(serverGroupHasFreeSlot({ id: 1, mapName: 'CTF-BT-Group', memberCount: 2, members: [full], listed: [full, free] })).toBe(true)
+        expect(serverGroupHasFreeSlot({ id: 1, mapName: 'CTF-BT-Group', memberCount: 2, members: [full], listed: [full] })).toBe(false)
+    })
+})
+
+describe('Server Operations group label', () => {
+    it('labels each grouped server with its group and member count, the same within one group', () => {
+        const byId = syncGroupsByServerId([
+            server('a', { sync_group: synced(12, 3) }),
+            server('b', { sync_group: synced(12, 3) }),
+            server('c', { sync_group: synced(4, 2) }),
+            server('d'),
+            server('e', { sync_group: synced(9, 1) }),
+        ])
+        expect(syncGroupLabel(byId.get('a')!)).toBe('#12 · 3 servers')
+        expect(syncGroupLabel(byId.get('b')!)).toBe('#12 · 3 servers')
+        expect(syncGroupLabel(byId.get('c')!)).toBe('#4 · 2 servers')
+        expect(byId.has('d')).toBe(false)
+        expect(byId.has('e')).toBe(false)
+    })
+})
+
+describe('sanitizeServerFilters with the Synced filter', () => {
+    it('keeps the Synced filter', () => {
+        expect(sanitizeServerFilters({ syncedOnly: true }).syncedOnly).toBe(true)
+    })
+
+    it('loads an old saved state without it as off', () => {
+        const old = { types: ['Duel'], regions: ['Germany'], capacity: ['full'], favoritesOnly: true }
+        expect(sanitizeServerFilters(old)).toEqual({ ...old, syncedOnly: false })
+    })
+
+    it('starts off by default', () => {
+        expect(DEFAULT_FILTERS.syncedOnly).toBe(false)
     })
 })

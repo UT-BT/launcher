@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BellRing, ChevronDown, ChevronRight, CircleCheck, CircleHelp, CirclePause, CircleSlash, Play, RefreshCw, RotateCcw, Server, ServerCog, Settings, Square, TriangleAlert } from 'lucide-react'
+import { BellRing, ChevronDown, ChevronRight, CircleCheck, CircleHelp, CirclePause, CircleSlash, Link2, Play, RefreshCw, RotateCcw, Server, ServerCog, Settings, Square, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
   fetchAdminServerOperations,
@@ -9,7 +9,8 @@ import {
   type ServerAction,
   type ServerConfigState,
 } from '@/app/utils/api'
-import { capabilities } from '@/app/platform'
+import { capabilities, fetchGatewayServers } from '@/app/platform'
+import { syncGroupLabel, syncGroupsByServerId, type SyncGroupTag } from '@/app/utils/server-utils'
 import { restartServer, startServer, stopServer, type ServerActionOutcome } from './serverActions'
 import { cn } from '@/lib/utils'
 import type { AdminSectionProps, Tone } from '../types'
@@ -74,6 +75,7 @@ const COLUMNS: AdminColumn[] = [
   { id: 'map', label: 'Map', tier: 'detail' },
   { id: 'build', label: 'Build', tier: 'detail' },
   { id: 'region', label: 'Region', tier: 'detail' },
+  { id: 'group', label: 'Group', tier: 'detail' },
   { id: 'actions', label: 'Actions', required: true, tier: 'essential' },
 ]
 
@@ -89,6 +91,7 @@ const LAYOUT: Record<string, { width: string; priority?: number }> = {
   map: { width: '12rem', priority: 20 },
   build: { width: '8rem', priority: 15 },
   region: { width: '8rem', priority: 10 },
+  group: { width: '9rem', priority: 45 },
   actions: { width: '5rem' },
 }
 
@@ -233,11 +236,21 @@ function WhoIsPlaying({ server }: { server: AdminOperationsServer }) {
   )
 }
 
+function SyncGroupChip({ group }: { group: SyncGroupTag | undefined }) {
+  if (!group) return <span className="text-muted-foreground">--</span>
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs">
+      <Link2 aria-hidden className="size-3 shrink-0 text-accent-300" />
+      <span className="tabular-nums">{syncGroupLabel(group)}</span>
+    </span>
+  )
+}
+
 function explained(lead: string, hint: string): string {
   return `${lead}: ${hint.charAt(0).toLowerCase()}${hint.slice(1)}`
 }
 
-function ServerDetail({ server, inCard = false }: { server: AdminOperationsServer; inCard?: boolean }) {
+function ServerDetail({ server, group, inCard = false }: { server: AdminOperationsServer; group?: SyncGroupTag; inCard?: boolean }) {
   const ruleset = rulesetCell(server)
   const configHint = server.config?.state === 'pending' ? configStateHint(server) : null
   const running = runningConfigText(server)
@@ -247,6 +260,7 @@ function ServerDetail({ server, inCard = false }: { server: AdminOperationsServe
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
         <Field label="Who is playing"><WhoIsPlaying server={server} /></Field>
         {!inCard && <Field label="Map">{server.probe.map_name ?? '—'}</Field>}
+        {!inCard && group && <Field label="Synced group"><SyncGroupChip group={group} /></Field>}
         <Field label="Uptime"><span className="tabular-nums">{uptimeText(server.runtime?.uptime_seconds)}</span></Field>
         <Field label="Packages">{packagesText(server)}</Field>
         {ruleset.pending && <Field label="Ruleset">{explained(ruleset.label, ruleset.pending)}</Field>}
@@ -267,7 +281,7 @@ function ServerDetail({ server, inCard = false }: { server: AdminOperationsServe
   )
 }
 
-function serverCell(id: string, server: AdminOperationsServer, health: Health, actions: ReactNode): ReactNode {
+function serverCell(id: string, server: AdminOperationsServer, health: Health, actions: ReactNode, group?: SyncGroupTag): ReactNode {
   switch (id) {
     case 'server':
       return (
@@ -300,6 +314,8 @@ function serverCell(id: string, server: AdminOperationsServer, health: Health, a
       return <span className="text-xs">{buildText(server)}</span>
     case 'region':
       return server.region ?? '--'
+    case 'group':
+      return <SyncGroupChip group={group} />
     case 'actions':
       return actions
     default:
@@ -322,6 +338,7 @@ export function ServerOperationsSection({ userProfile }: AdminSectionProps) {
   const [busy, setBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [settingsId, setSettingsId] = useState<string | null>(null)
+  const [syncGroups, setSyncGroups] = useState<Map<string, SyncGroupTag>>(() => new Map())
   const [expanded, setExpanded] = useNavState<string | null>('admin.serverops.expanded', null)
   const role = userProfile?.utbt_role
 
@@ -345,8 +362,12 @@ export function ServerOperationsSection({ userProfile }: AdminSectionProps) {
     else setLoading(true)
 
     try {
-      const next = await fetchAdminServerOperations(token, controller.signal)
+      const [next, listed] = await Promise.all([
+        fetchAdminServerOperations(token, controller.signal),
+        fetchGatewayServers().catch(() => null),
+      ])
       setData(next)
+      if (listed) setSyncGroups(syncGroupsByServerId(listed))
       setError(null)
     } catch (e) {
       if (controller.signal.aborted) return
@@ -467,7 +488,7 @@ export function ServerOperationsSection({ userProfile }: AdminSectionProps) {
   }
 
   const cell = (id: string, server: AdminOperationsServer) =>
-    serverCell(id, server, healthOf(server), id === 'actions' ? serverActions(server) : null)
+    serverCell(id, server, healthOf(server), id === 'actions' ? serverActions(server) : null, syncGroups.get(server.id))
 
   const confirm = pending ? serverActionConfirm(pending.action, pending.server) : null
 
@@ -481,7 +502,7 @@ export function ServerOperationsSection({ userProfile }: AdminSectionProps) {
     if (saved.failed) setError(saved.message)
   }
 
-  const columnCount = 4 + (['ruleset', 'config', 'host', 'probe', 'process', 'players', 'map', 'build', 'region'] as const).filter(shows).length
+  const columnCount = 4 + (['ruleset', 'config', 'host', 'probe', 'process', 'players', 'map', 'build', 'region', 'group'] as const).filter(shows).length
 
   const columns = table.responsiveColumns<AdminOperationsServer>((id) => ({
     width: LAYOUT[id]?.width, priority: LAYOUT[id]?.priority, cell: (server) => cell(id, server),
@@ -547,6 +568,7 @@ export function ServerOperationsSection({ userProfile }: AdminSectionProps) {
           {shows('map') && <DataTableHeaderCell width="12rem">Map</DataTableHeaderCell>}
           {shows('build') && <DataTableHeaderCell width="8rem">Build</DataTableHeaderCell>}
           {shows('region') && <DataTableHeaderCell width="8rem">Region</DataTableHeaderCell>}
+          {shows('group') && <DataTableHeaderCell width="9rem">Group</DataTableHeaderCell>}
           <DataTableHeaderCell align="right" width="5rem">Actions</DataTableHeaderCell>
         </DataTableHeaderRow>
         <tbody>
@@ -587,13 +609,14 @@ export function ServerOperationsSection({ userProfile }: AdminSectionProps) {
                   {shows('map') && <DataTableCell width="12rem">{cell('map', server)}</DataTableCell>}
                   {shows('build') && <DataTableCell width="8rem">{cell('build', server)}</DataTableCell>}
                   {shows('region') && <DataTableCell width="8rem">{cell('region', server)}</DataTableCell>}
+                  {shows('group') && <DataTableCell width="9rem">{cell('group', server)}</DataTableCell>}
                   <DataTableCell align="right" width="5rem">
                     <div className="flex items-center justify-end">{cell('actions', server)}</div>
                   </DataTableCell>
                 </DataTableRow>
                 {open && (
                   <DataTableExpandRow id={detailId} colSpan={columnCount}>
-                    <ServerDetail server={server} />
+                    <ServerDetail server={server} group={syncGroups.get(server.id)} />
                   </DataTableExpandRow>
                 )}
               </Fragment>

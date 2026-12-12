@@ -37,6 +37,7 @@ interface Server {
     patchError: { status: number; body: ServerConfigErrorBody } | null
     patches: Patch[]
     operationsReads: number
+    listed: unknown[]
 }
 
 function operationsAfter(patches: Patch[]): AdminServerOperations {
@@ -55,6 +56,7 @@ async function mockApi(page: Page, overrides: Partial<Server> = {}): Promise<Ser
         patchError: null,
         patches: [],
         operationsReads: 0,
+        listed: [],
         ...overrides,
     }
 
@@ -75,7 +77,7 @@ async function mockApi(page: Page, overrides: Partial<Server> = {}): Promise<Ser
         const request = route.request()
         const url = new URL(request.url())
         if (url.hostname === 'gateway.utbt.net') {
-            await route.fulfill({ json: [] })
+            await route.fulfill({ json: url.pathname.replace(/\/$/, '') === '/server-info' ? server.listed : [] })
             return
         }
         const path = url.pathname.replace(/\/$/, '')
@@ -370,4 +372,30 @@ test('a row shows a pending ruleset and drift, and its details list the drifted 
     await expect(euDetail.getByRole('listitem')).toHaveText(['Player1', 'Player2', 'Player3'])
     await expect(euDetail).toContainText('1 d 9 h')
     await expect(euDetail).not.toContainText('Drift')
+})
+
+test('each server shows its synced group read-only, the same label within one group', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop layout only')
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    const group = { id: 12, map_name: 'CTF-BT-Example', member_count: 3 }
+    await mockApi(page, {
+        listed: [
+            { id: EU, hostname: 'BT Test Server | EU', sync_group: group },
+            { id: EU_2, hostname: 'BT Test Server 2 | EU', sync_group: group },
+            { id: US, hostname: 'BT Test Server | US', sync_group: null },
+        ],
+    })
+    await page.goto('/admin')
+    await expect(page.getByRole('heading', { name: 'Server Operations', exact: true })).toBeVisible()
+    const table = page.getByRole('main').getByRole('table')
+    const row = (name: string) => table.getByRole('row').filter({ hasText: name })
+
+    await expect(table.getByRole('columnheader', { name: 'Group' })).toBeVisible()
+    await expect(row('BT Test Server | EU').getByText('#12 · 3 servers')).toBeVisible()
+    await expect(row('BT Test Server 2 | EU').getByText('#12 · 3 servers')).toBeVisible()
+    await expect(row('BT Test Server | US')).not.toContainText('#12')
+    await expect(row('BT Test Server | AU')).not.toContainText('#12')
+
+    await row('BT Test Server | EU').getByRole('button', { name: 'Details for BT Test Server | EU' }).click()
+    await expect(table.getByRole('row').filter({ hasText: 'Synced group' })).toContainText('#12 · 3 servers')
 })

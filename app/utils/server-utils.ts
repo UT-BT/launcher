@@ -29,6 +29,13 @@ export interface Server extends ServerListingFields {
     certified_records: boolean
     players: ServerPlayer[]
     ping?: number
+    sync_group?: ServerSyncGroup | null
+}
+
+export interface ServerSyncGroup {
+    id: number
+    map_name: string
+    member_count: number
 }
 
 export type ServerType = 'Certified' | 'Duel' | 'Casual'
@@ -42,6 +49,7 @@ export interface FilterState {
     regions: string[]
     capacity: CapacityValue[]
     favoritesOnly: boolean
+    syncedOnly: boolean
 }
 
 export const DEFAULT_FILTERS: FilterState = {
@@ -49,6 +57,7 @@ export const DEFAULT_FILTERS: FilterState = {
     regions: [],
     capacity: [],
     favoritesOnly: false,
+    syncedOnly: false,
 }
 
 const SERVER_TYPE_VALUES = new Set<string>(['Certified', 'Duel', 'Casual'])
@@ -62,6 +71,7 @@ export function sanitizeServerFilters(v: unknown): FilterState {
         regions: asStringArray(raw.regions),
         capacity: asStringArray(raw.capacity).filter((c): c is CapacityValue => CAPACITY_VALUES.has(c)),
         favoritesOnly: Boolean(raw.favoritesOnly),
+        syncedOnly: raw.syncedOnly === true,
     }
 }
 
@@ -91,6 +101,9 @@ export const trimServerName = (originalName: string): string => {
 
     return originalName.replace(/^\[UTBT\.NET\]\s*-\s*/i, '').trim()
 }
+
+export const displayServerName = (server: Pick<Server, 'hostname'>): string =>
+    trimServerName(server.hostname).replace(/\s*\([^)]+\)\s*$/, '')
 
 export const isCertifiedServer = (server: Pick<Server, 'ruleset'>): boolean =>
     server.ruleset === 'certified'
@@ -174,9 +187,121 @@ export const filterServers = (
             return false
         }
 
+        if (filters.syncedOnly && serverSyncGroup(server) === null) {
+            return false
+        }
+
         return true
     })
 }
+
+const MAX_GROUP_MEMBERS = 64
+const MAX_GROUP_MAP_NAME = 64
+
+const isCount = (value: unknown, min: number, max: number): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max
+
+export const serverSyncGroup = (server: Pick<Server, 'sync_group'>): ServerSyncGroup | null => {
+    const raw: unknown = server.sync_group
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+    const { id, map_name, member_count } = raw as Record<string, unknown>
+    if (!isCount(id, 0, Number.MAX_SAFE_INTEGER)) return null
+    if (typeof map_name !== 'string' || map_name.length === 0 || map_name.length > MAX_GROUP_MAP_NAME) return null
+    if (!isCount(member_count, 2, MAX_GROUP_MEMBERS)) return null
+    return { id, map_name, member_count }
+}
+
+export interface ServerGroupBlock {
+    id: number
+    mapName: string
+    memberCount: number
+    members: Server[]
+    listed: Server[]
+}
+
+export type ServerListEntry =
+    | { kind: 'server'; server: Server }
+    | { kind: 'group'; group: ServerGroupBlock }
+
+const listedGroups = (sorted: Server[]): Map<number, ServerGroupBlock> => {
+    const groups = new Map<number, ServerGroupBlock>()
+    for (const server of sorted) {
+        const group = serverSyncGroup(server)
+        if (!group) continue
+        const block = groups.get(group.id) ?? { id: group.id, mapName: group.map_name, memberCount: 0, members: [], listed: [] }
+        block.listed.push(server)
+        block.memberCount = Math.max(block.memberCount, group.member_count, block.listed.length)
+        groups.set(group.id, block)
+    }
+    return groups
+}
+
+export const buildServerList = (
+    servers: Server[],
+    filters: FilterState,
+    favoriteServerIds: Set<string>,
+    sortBy: ServerSortField,
+    sortDir: SortDir,
+): ServerListEntry[] => {
+    const sorted = sortServers(servers, sortBy, sortDir)
+    const groups = listedGroups(sorted)
+    const entries: ServerListEntry[] = []
+    for (const server of filterServers(sorted, filters, favoriteServerIds)) {
+        const id = serverSyncGroup(server)?.id
+        const block = id === undefined ? undefined : groups.get(id)
+        if (!block) {
+            entries.push({ kind: 'server', server })
+            continue
+        }
+        if (block.members.length === 0) entries.push({ kind: 'group', group: block })
+        block.members.push(server)
+    }
+    return entries
+}
+
+export const listedServers = (entries: ServerListEntry[]): Server[] =>
+    entries.flatMap(entry => entry.kind === 'server' ? [entry.server] : entry.group.members)
+
+export interface ServerGroupHeader {
+    mapName: string | null
+    players: number
+    servers: number
+}
+
+export const serverGroupHeader = (group: ServerGroupBlock): ServerGroupHeader => {
+    const maps = new Set(group.listed.map(server => server.map_name))
+    return {
+        mapName: maps.size === 1 ? [...maps][0] : null,
+        players: group.listed.reduce((sum, server) => sum + server.player_count, 0),
+        servers: group.memberCount,
+    }
+}
+
+const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
+
+export const serverGroupSummary = (header: ServerGroupHeader): string =>
+    `${plural(header.players, 'player', 'players')} on ${plural(header.servers, 'server', 'servers')}`
+
+export const hasFreeSlot = (server: Pick<Server, 'player_count' | 'max_players'>): boolean =>
+    server.player_count < server.max_players
+
+export const serverGroupHasFreeSlot = (group: ServerGroupBlock): boolean => group.listed.some(hasFreeSlot)
+
+export interface SyncGroupTag {
+    id: number
+    memberCount: number
+}
+
+export const syncGroupsByServerId = (servers: Server[]): Map<string, SyncGroupTag> => {
+    const byId = new Map<string, SyncGroupTag>()
+    for (const block of listedGroups(servers).values()) {
+        for (const server of block.listed) byId.set(server.id, { id: block.id, memberCount: block.memberCount })
+    }
+    return byId
+}
+
+export const syncGroupLabel = (tag: SyncGroupTag): string =>
+    `#${tag.id} · ${plural(tag.memberCount, 'server', 'servers')}`
 
 export const getRegionFlag = (region: string): string => {
     const normalizedRegion = region.toLowerCase().trim()

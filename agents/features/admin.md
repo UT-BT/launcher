@@ -302,6 +302,12 @@ The tags the in-game mapvote lists first, in this order, for events and seasons.
     never the key ids) or "Not managed".
   - **Build** (`detail`, lowest priority after Map): `utbt_build`, "Legacy" when a managed
     server reports none, "—" when the host is not managed.
+  - **Group** (`detail`): the server's synced group, read-only, as "#12 · 3 servers" (the
+    group id, the same on every member, and its live server count), or "--". The section reads
+    it from the public server list ([api.md](../api.md), `sync_group`) next to the operations
+    read, matched on the server id (`syncGroupsByServerId` and `syncGroupLabel` in
+    `server-utils.ts`). If that list fails, the rows keep their last groups. The expanded
+    details repeat it as "Synced group". Ending a group or removing a server stays in game.
 - **Details.** A chevron at the start of each table row ("Details for <server>") opens a
   `DataTableExpandRow`; on a phone card the same `ServerDetail` renders through `cards.panel`,
   without the map, which the panel's grid already lists. It shows who is playing (each
