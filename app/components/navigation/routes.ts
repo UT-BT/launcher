@@ -30,6 +30,7 @@ export function viewToPath(view: string, params: NavParams): string {
         case 'team-cap-detail': return `/team-caps/${encodeURIComponent(params.teamCapId ?? '')}`
         case 'achievements': return '/achievements'
         case 'news': return '/news'
+        case 'friends': return '/friends'
         case 'news-detail': return `/news/${encodeURIComponent(String(params.newsId ?? ''))}`
         case 'admin': return params.adminPage ? `/admin/${params.adminPage}` : '/admin'
         case 'run-compare': return params.compare ? `/compare?${params.compare}` : '/compare'
@@ -98,6 +99,7 @@ export function pathToNav(pathname: string, search: string): RouteTarget {
             if (second) return { view: 'team-cap-detail', params: { teamCapId: second } }
             return { view: 'home', params: {} }
         case 'achievements': return { view: 'achievements', params: {} }
+        case 'friends': return { view: 'friends', params: {} }
         case 'news': {
             if (second) {
                 const newsId = Number(second)

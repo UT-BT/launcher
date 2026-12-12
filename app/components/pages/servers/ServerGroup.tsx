@@ -8,6 +8,10 @@ import {
     type Server, type ServerGroupBlock, type ServerPlayer,
 } from '@/app/utils/server-utils'
 import { ServerPlayerList, playerCountColor } from './ServerPlayers'
+import {
+    FriendJoinButton, FriendJoinStatusLine, OwnOffHint, type FriendJoinControl,
+} from '@/app/components/friends/FriendBits'
+import type { SyncFriend } from '@/app/utils/syncMe'
 
 export const SYNCED_GROUP = 'Synced group'
 export const GROUP_JOIN_HINT = 'Joining any server in this group with a free slot puts you in the group.'
@@ -105,7 +109,49 @@ export interface GroupJoin {
     onJoin: (server: Server) => void
 }
 
-export function ServerGroupServers({ group, join }: { group: ServerGroupBlock; join: GroupJoin | null }) {
+export interface GroupFriendJoin {
+    friends: ReadonlyMap<string, SyncFriend>
+    control: FriendJoinControl
+}
+
+export function joinableGroupFriends(group: ServerGroupBlock, friends: ReadonlyMap<string, SyncFriend>): SyncFriend[] {
+    const found = new Map<string, SyncFriend>()
+    for (const server of group.listed) {
+        for (const player of server.players) {
+            const friend = friends.get(player.id)
+            if (friend?.join && friend.playing) found.set(friend.id, friend)
+        }
+    }
+    return [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+function GroupFull({ group, friendJoin }: { group: ServerGroupBlock; friendJoin: GroupFriendJoin | null }) {
+    const joinable = friendJoin ? joinableGroupFriends(group, friendJoin.friends) : []
+    const joinableIds = new Set(joinable.map(friend => friend.id))
+    const others = playersOf(group, false).concat(playersOf(group, true)).some(player => !joinableIds.has(player.id))
+    const plain = (
+        <p className="text-xs text-muted-foreground" data-sync-group-full>
+            {GROUP_FULL_LINE} <code className="font-mono text-foreground">{GROUP_SYNC_COMMAND}</code>.
+        </p>
+    )
+    if (!friendJoin || joinable.length === 0) return plain
+    return (
+        <div className="space-y-2" data-sync-group-friends>
+            <div className="flex flex-wrap items-center gap-1.5">
+                {joinable.map(friend => <FriendJoinButton key={friend.id} friend={friend} control={friendJoin.control} named />)}
+            </div>
+            {friendJoin.control.ownOff && <OwnOffHint />}
+            {joinableIds.has(friendJoin.control.status?.friendId ?? '') && <FriendJoinStatusLine control={friendJoin.control} />}
+            {others && plain}
+        </div>
+    )
+}
+
+export function ServerGroupServers({ group, join, friendJoin = null }: {
+    group: ServerGroupBlock
+    join: GroupJoin | null
+    friendJoin?: GroupFriendJoin | null
+}) {
     const free = serverGroupHasFreeSlot(group)
     return (
         <section className="min-w-0 max-w-2xl space-y-2">
@@ -141,19 +187,21 @@ export function ServerGroupServers({ group, join }: { group: ServerGroupBlock; j
             {free ? (
                 <p className="text-xs text-muted-foreground">{GROUP_JOIN_HINT}</p>
             ) : (
-                <p className="text-xs text-muted-foreground" data-sync-group-full>
-                    {GROUP_FULL_LINE} <code className="font-mono text-foreground">{GROUP_SYNC_COMMAND}</code>.
-                </p>
+                <GroupFull group={group} friendJoin={friendJoin} />
             )}
         </section>
     )
 }
 
-export function ServerGroupDetail({ group, join }: { group: ServerGroupBlock; join: GroupJoin | null }) {
+export function ServerGroupDetail({ group, join, friendJoin = null }: {
+    group: ServerGroupBlock
+    join: GroupJoin | null
+    friendJoin?: GroupFriendJoin | null
+}) {
     return (
         <div className="space-y-4">
             <ServerGroupPlayers group={group} />
-            <ServerGroupServers group={group} join={join} />
+            <ServerGroupServers group={group} join={join} friendJoin={friendJoin} />
         </div>
     )
 }

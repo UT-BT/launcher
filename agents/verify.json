@@ -1252,5 +1252,24 @@
   ],
   ".claude/skills/consume-api-data/SKILL.md": [
     "app/utils/api.ts"
+  ],
+  "agents/features/friends.md": [
+    "app/components/friends/FriendBits.tsx",
+    "app/components/friends/FriendsLists.tsx",
+    "app/components/friends/ProfileFriendActions.tsx",
+    "app/components/friends/WhoCanJoinYou.tsx",
+    "app/components/pages/FriendsPage.tsx",
+    "app/components/pages/PlayerDetailPage.tsx",
+    "app/components/pages/ServerBrowserPage.tsx",
+    "app/components/pages/servers/ServerGroup.tsx",
+    "app/hooks/useFriendJoin.ts",
+    "app/hooks/useSyncMe.ts",
+    "app/utils/friendJoin.ts",
+    "app/utils/server-utils.ts",
+    "app/utils/serverJoin.ts",
+    "app/utils/syncMe.ts",
+    "app/utils/syncMeStore.ts",
+    "e2e/mobile/fixtures/synthetic/friends.ts",
+    "e2e/mobile/manifest/friends.ts"
   ]
 }

@@ -5,7 +5,7 @@ import { useNavScrollRestore } from '@/app/components/navigation/useNavScrollRes
 import {
     RefreshCw, Play, BadgeCheck, Signal, Swords, Gamepad2, HelpCircle, User,
     Twitch, Eye, SlidersHorizontal, AlertCircle,
-    Clock, Flag, Lock, ChevronDown, ChevronRight,
+    Clock, Flag, Lock, ChevronDown, ChevronRight, UserCheck,
 } from 'lucide-react'
 import { Modal } from '@/app/components/ui/modal'
 import { Tutorial } from '@/app/components/shared/Tutorial'
@@ -16,14 +16,18 @@ import { useLogger } from '@/app/hooks/use-logger'
 import {
     CapacityValue, DEFAULT_FILTERS, FilterState, ServerPreset, ServerPresetFilters,
     ServerSortField, ServerType, buildServerList, displayServerName, getGameStatusText, getRegionFlag,
-    getServerType, hasFreeSlot, listedServers, sanitizeServerFilters,
+    friendsOnServer, getServerType, hasFreeSlot, listedServers, sanitizeServerFilters,
     type Server, type ServerGroupBlock, type ServerListEntry, type ServerPlayer,
 } from '@/app/utils/server-utils'
 import { SPECTATOR_BOT_ID, ServerPlayerList, byName, PlayerRow, playerCountColor } from '@/app/components/pages/servers/ServerPlayers'
 import {
     ServerGroupDetail, ServerGroupHeading, ServerGroupServers, SyncIcon, groupPlayerList, groupSpectatorList,
-    type GroupJoin,
+    type GroupFriendJoin, type GroupJoin,
 } from '@/app/components/pages/servers/ServerGroup'
+import { FriendMarker } from '@/app/components/friends/FriendBits'
+import { useSyncMe } from '@/app/hooks/useSyncMe'
+import { useFriendJoin } from '@/app/hooks/useFriendJoin'
+import { SYNC_MODE_OFF, type SyncFriend } from '@/app/utils/syncMe'
 
 export type { Server }
 import type {
@@ -47,7 +51,7 @@ import { DesktopAppNotice } from '@/app/components/desktopPromo/DesktopAppNotice
 import { useDesktopPromo } from '@/app/components/desktopPromo/useDesktopPromo'
 import { useDeviceEnvironment } from '@/app/device/useDeviceEnvironment'
 import { ActiveFilterChip } from '@/app/components/shared/ActiveFilterChip'
-import { avatarSizeFor, getAvatarUrl } from '@/app/utils/api'
+import { avatarSizeFor, getAvatarUrl, type UserProfile } from '@/app/utils/api'
 import { displayMapName } from '@/app/utils/format'
 import {
     DataTableShell, DataTableHeaderRow, DataTableHeaderCell, DataTableRow,
@@ -154,6 +158,7 @@ const filtersEqual = (a: FilterState, b: FilterState): boolean => {
     return (
         a.favoritesOnly === b.favoritesOnly &&
         a.syncedOnly === b.syncedOnly &&
+        a.friendsOnly === b.friendsOnly &&
         sameArr(a.types, b.types) &&
         sameArr(a.regions, b.regions) &&
         sameArr(a.capacity, b.capacity)
@@ -330,6 +335,7 @@ const StatusBadge = ({ server, className }: { server: Server; className?: string
 }
 
 interface ServerBrowserPageProps {
+    userProfile?: UserProfile
     installationStatus?: 'valid' | 'no-install' | 'unsupported' | null
     state: ServerBrowserState
     onStateChange: (updater: (prev: ServerBrowserState) => ServerBrowserState) => void
@@ -343,7 +349,7 @@ interface ServerBrowserPageProps {
 }
 
 export function ServerBrowserPage({
-    installationStatus, state, onStateChange, caches, onCachesChange,
+    userProfile, installationStatus, state, onStateChange, caches, onCachesChange,
     favoriteServerIds, onToggleServerFavorite, presets, onPresetsChange,
     onMapSelect,
 }: ServerBrowserPageProps) {
@@ -462,9 +468,25 @@ export function ServerBrowserPage({
 
     const filters = useMemo(() => sanitizeServerFilters(state.filters), [state.filters])
 
+    const accessToken = userProfile?.accessToken || null
+    const sync = useSyncMe(accessToken, { live: true })
+    const friends = useMemo(
+        () => accessToken && sync.data ? new Map<string, SyncFriend>(sync.data.friends.map(friend => [friend.id, friend])) : null,
+        [accessToken, sync.data],
+    )
+    const friendIds = useMemo(
+        () => accessToken ? new Set<string>(friends?.keys() ?? []) : null,
+        [accessToken, friends],
+    )
+    const friendNames = useMemo(
+        () => friends ? new Map([...friends.values()].map(friend => [friend.id, friend.name])) : null,
+        [friends],
+    )
+    const friendJoin = useFriendJoin(caches.servers)
+
     const serverList = useMemo(
-        () => buildServerList(caches.servers, filters, favoriteServerIds, state.sortBy, state.sortDir),
-        [caches.servers, filters, state.sortBy, state.sortDir, favoriteServerIds],
+        () => buildServerList(caches.servers, filters, favoriteServerIds, state.sortBy, state.sortDir, friendIds),
+        [caches.servers, filters, state.sortBy, state.sortDir, favoriteServerIds, friendIds],
     )
     const processedServers = useMemo(() => listedServers(serverList), [serverList])
     const [openGroups, setOpenGroups] = useState<ReadonlySet<number>>(() => new Set())
@@ -535,7 +557,8 @@ export function ServerBrowserPage({
         (filters.regions.length > 0 ? 1 : 0) +
         (filters.capacity.length > 0 ? 1 : 0) +
         (filters.favoritesOnly ? 1 : 0) +
-        (filters.syncedOnly ? 1 : 0)
+        (filters.syncedOnly ? 1 : 0) +
+        (filters.friendsOnly && accessToken ? 1 : 0)
     )
     const hasActiveFilters = activeFilterCount > 0
 
@@ -666,8 +689,13 @@ export function ServerBrowserPage({
                                 size="sm"
                             />
                         </span>
-                        <span className="min-w-0 truncate text-sm font-bold text-foreground" title={trimmed}>{trimmed}</span>
-                        <PasswordLock server={server} />
+                        <div className="min-w-0">
+                            <div className="flex min-w-0 items-center gap-2">
+                                <span className="min-w-0 truncate text-sm font-bold text-foreground" title={trimmed}>{trimmed}</span>
+                                <PasswordLock server={server} />
+                            </div>
+                            {friendMarker(server)}
+                        </div>
                     </div>
                 )
             }
@@ -826,6 +854,22 @@ export function ServerBrowserPage({
         ? { canJoin: server => installationStatus === 'valid' && hasFreeSlot(server), onJoin: server => handleJoin(server, false) }
         : null
 
+    const groupFriendJoin: GroupFriendJoin | null = capabilities.game && friends && sync.data
+        ? {
+            friends,
+            control: {
+                ownOff: sync.data.mode === SYNC_MODE_OFF,
+                ready: installationStatus === 'valid',
+                pending: friendJoin.pending,
+                status: friendJoin.status,
+                onJoin: friend => void friendJoin.joinFriend(friend),
+            },
+        }
+        : null
+
+    const friendMarker = (server: Server, className?: string) =>
+        friendNames ? <FriendMarker names={friendsOnServer(server, friendNames)} className={className} /> : null
+
     const firstRowCellRef: Partial<Record<ServerColumnId, React.RefObject<HTMLElement | null>>> = {
         players: firstRowPlayersRef,
         spectators: firstRowSpectatorsRef,
@@ -888,6 +932,7 @@ export function ServerBrowserPage({
                     </span>
                 </div>
                 {touch && <PasswordLock server={server} withText />}
+                {friendMarker(server)}
                 <div className="flex items-center gap-2 min-w-0">
                     {server.region && <RegionFlag region={server.region} className="shrink-0" />}
                     {onMapSelect ? (
@@ -978,7 +1023,7 @@ export function ServerBrowserPage({
                 </DataTableRow>
                 {open && (
                     <DataTableExpandRow id={detailId} colSpan={visibleColumnCount}>
-                        <ServerGroupDetail group={group} join={groupJoin} />
+                        <ServerGroupDetail group={group} join={groupJoin} friendJoin={groupFriendJoin} />
                     </DataTableExpandRow>
                 )}
                 {group.members.map(server => renderServerRow(server, true))}
@@ -1105,6 +1150,13 @@ export function ServerBrowserPage({
                             onClear={() => updateFilters({ ...filters, syncedOnly: false })}
                         />
                     )}
+                    {filters.friendsOnly && accessToken && (
+                        <ActiveFilterChip
+                            label="Friends"
+                            value="On"
+                            onClear={() => updateFilters({ ...filters, friendsOnly: false })}
+                        />
+                    )}
                 </div>
             )}
 
@@ -1157,6 +1209,18 @@ export function ServerBrowserPage({
                             <SyncIcon />
                             <span>Synced</span>
                         </label>
+                        {accessToken && (
+                            <label className="flex items-center gap-2 px-3 py-2 bg-card/50 border border-hairline/10 rounded-md text-sm text-foreground cursor-pointer hover:border-hairline/20 self-end">
+                                <input
+                                    type="checkbox"
+                                    checked={filters.friendsOnly}
+                                    onChange={e => updateFilters({ ...filters, friendsOnly: e.target.checked })}
+                                    className="accent-accent-500 cursor-pointer"
+                                />
+                                <UserCheck aria-hidden className="size-3.5 shrink-0 text-accent-300" />
+                                <span>Friends</span>
+                            </label>
+                        )}
                     </FilterPanelRow>
 
                     <div className="flex items-center justify-between gap-3 pt-2 border-t border-hairline/5">
@@ -1209,7 +1273,7 @@ export function ServerBrowserPage({
                         rows: serverList,
                         rowKey: entry => entry.kind === 'server' ? entry.server.id : `group-${entry.group.id}`,
                         face: entry => entry.kind === 'server' ? serverFace(entry.server) : groupFace(entry.group),
-                        panel: entry => entry.kind === 'group' ? <ServerGroupServers group={entry.group} join={groupJoin} /> : null,
+                        panel: entry => entry.kind === 'group' ? <ServerGroupServers group={entry.group} join={groupJoin} friendJoin={groupFriendJoin} /> : null,
                         placeholder: serverCardPlaceholder,
                         sort: {
                             key: state.sortBy,
@@ -1238,10 +1302,10 @@ export function ServerBrowserPage({
             </DataTableShell>
 
             <ErrorModal
-                isOpen={launchNotice !== null}
-                onClose={clearLaunchNotice}
-                title={launchNotice?.title}
-                message={launchNotice?.message ?? ''}
+                isOpen={launchNotice !== null || friendJoin.notice !== null}
+                onClose={() => { clearLaunchNotice(); friendJoin.clearNotice() }}
+                title={(launchNotice ?? friendJoin.notice)?.title}
+                message={(launchNotice ?? friendJoin.notice)?.message ?? ''}
             />
 
             <Modal

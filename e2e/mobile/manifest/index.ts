@@ -11,6 +11,7 @@ import { eventDetail } from './event-detail'
 import { eventDetailManager } from './event-detail-manager'
 import { eventTeam } from './event-team'
 import { events } from './events'
+import { friends, friendsSignedIn } from './friends'
 import { home } from './home'
 import { homeSignedIn } from './home-signed-in'
 import { maps } from './maps'
@@ -51,12 +52,14 @@ export const MOBILE_MANIFEST: readonly MobileRouteEntry[] = [
     achievements,
     news,
     newsDetail,
+    friends,
     runCompare,
     recap,
     recapYear,
     recapPlayer,
     homeSignedIn,
     mapsSignedIn,
+    friendsSignedIn,
     admin,
     eventDetailManager,
     matchPickbanCaptain,

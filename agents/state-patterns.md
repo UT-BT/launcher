@@ -326,8 +326,9 @@ aligned.
 Screens that follow server state poll on an interval instead of fetching once. This is a
 data tier: nothing is persisted, and the data lives only while the poller's owner is
 mounted. `Main.tsx`'s event attention poll is one; the pick/ban session store
-([pick-ban-ui.md](features/pick-ban-ui.md)) and the stream desk and scene stores
-([stream-kit.md](features/stream-kit.md)) are built on the same scheduler.
+([pick-ban-ui.md](features/pick-ban-ui.md)), the stream desk and scene stores
+([stream-kit.md](features/stream-kit.md)) and the `/sync/me` store
+([friends.md](features/friends.md#the-store)) are built on the same scheduler.
 
 **Use `createPoller` (`app/utils/poller.ts`) for every interval poll** instead of an ad hoc
 `setInterval`. It takes `poll(signal)`, `intervalMs()` (read again after every attempt, so

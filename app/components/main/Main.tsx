@@ -73,6 +73,7 @@ const AchievementsPage = lazy(PAGE_LOADERS.achievements)
 const TeamsPage = lazy(PAGE_LOADERS.teams)
 const EventsPage = lazy(PAGE_LOADERS.events)
 const NewsPage = lazy(PAGE_LOADERS.news)
+const FriendsPage = lazy(PAGE_LOADERS.friends)
 
 const TeamDetailsPage = lazy(() => import('@/app/components/pages/teams/TeamDetailsPage').then(m => ({ default: m.TeamDetailsPage })))
 const EventDetailPage = lazy(() => import('@/app/components/pages/EventDetailPage').then(m => ({ default: m.EventDetailPage })))
@@ -777,6 +778,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
         />
       case 'servers':
         return <ServerBrowserPage
+          userProfile={userProfile}
           installationStatus={installationStatus}
           state={serversState}
           onStateChange={setServersState}
@@ -927,6 +929,13 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
         />
       case 'news':
         return <NewsPage userProfile={userProfile as any} />
+      case 'friends':
+        return <FriendsPage
+          userProfile={userProfile}
+          installationStatus={installationStatus}
+          servers={serversCaches}
+          onServersChange={setServersCaches}
+        />
       case 'news-detail':
         return <NewsDetailPage
           key={entry.id}

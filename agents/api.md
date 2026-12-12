@@ -49,7 +49,10 @@ Recap's lazy-only calls sit in their lazy chunks on `apiGet` / `apiRequest` ([Re
 the gateway server list and Patreon list go through `app/platform/gateway.ts` (IPC on
 desktop, direct fetch on web, same shape), and the Server Operations calls
 (`sections/serverActions.ts`, `sections/serverSettings/serverConfigApi.ts`) load with the
-admin chunk ([admin.md](features/admin.md#server-operations-moderators-and-admins)).
+admin chunk ([admin.md](features/admin.md#server-operations-moderators-and-admins)), and the
+signed-in player's sync data (`/sync/me`) sits in `app/utils/syncMe.ts` beside its store, because
+its bodies are plain JSON with `{ message }` errors rather than the envelope
+([friends.md](features/friends.md#the-data-syncme)).
 Anything that needs the main process goes over IPC: see
 [lib/conveyor/README.md](../lib/conveyor/README.md).
 
@@ -65,6 +68,7 @@ Anything that needs the main process goes over IPC: see
 | Account state blob (`fetchUserState` / `mergeUserState`, used only by `app/utils/userState.ts`) | [state-patterns.md](state-patterns.md) |
 | Sidebar "new" badges (`fetchNavBadges` / `markSectionSeen`) | [navigation.md](navigation.md) |
 | Web sign-in (`/auth/discord/token`, `/auth/discord/refresh`) | [web-target.md](web-target.md) |
+| Your Friends, blocks and Who can join you (`/sync/me`) | [friends.md](features/friends.md) |
 
 `fetchAuditLog` / `fetchAuditLogCount` take `actors` (`staff` / `players` / `all`);
 `staff`, the default, keeps player-written rows, such as a mapper replacing their own

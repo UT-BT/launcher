@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Server, ServerGroupBlock, ServerPlayer } from '@/app/utils/server-utils'
-import { GROUP_FULL_LINE, GROUP_JOIN_HINT, GROUP_SYNC_COMMAND, ServerGroupHeading, ServerGroupServers } from './ServerGroup'
+import type { SyncFriend } from '@/app/utils/syncMe'
+import { OWN_OFF_HINT } from '@/app/utils/friendJoin'
+import type { FriendJoinControl } from '@/app/components/friends/FriendBits'
+import { GROUP_FULL_LINE, GROUP_JOIN_HINT, GROUP_SYNC_COMMAND, ServerGroupHeading, ServerGroupServers, joinableGroupFriends } from './ServerGroup'
 
 function player(id: string, spectator = false): ServerPlayer {
     return { id, name: `P${id}`, ping: 50, time: 0, team: 0, deaths: 0, is_spectator: spectator }
@@ -116,6 +119,82 @@ describe('ServerGroupServers', () => {
             <ServerGroupServers join={null} group={block([server('a', { player_count: 1 })])} />,
         )
         expect(markup).not.toContain('<button')
+        expect(text(markup)).toContain(GROUP_JOIN_HINT)
+    })
+})
+
+describe('Join a friend in a full group', () => {
+    const friend = (id: string, name: string, join: SyncFriend['join']): SyncFriend => ({
+        id, name, trusts_you: false, join,
+        playing: join ? { server_id: 'a', map_name: 'CTF-BT-Same', spectator: false } : null,
+    })
+    const friends = new Map([
+        ['1', friend('1', 'Ann', 'join')],
+        ['2', friend('2', 'Bob', 'ask')],
+        ['3', friend('3', 'Cat', null)],
+    ])
+    const control = (overrides: Partial<FriendJoinControl> = {}): FriendJoinControl => ({
+        ownOff: false, ready: true, pending: null, status: null, onJoin: () => undefined, ...overrides,
+    })
+    const full = (players: ServerPlayer[]) => block([
+        server('a', { player_count: 12, max_players: 12, players: players.slice(0, 2) }),
+        server('b', { player_count: 8, max_players: 8, players: players.slice(2) }),
+    ])
+
+    it('lists each friend with join set, by name', () => {
+        expect(joinableGroupFriends(full([player('2'), player('3'), player('1'), player('9')]), friends).map(entry => entry.name))
+            .toEqual(['Ann', 'Bob'])
+    })
+
+    it('replaces the plain line with Join or Ask when every group player is such a friend', () => {
+        const markup = renderToStaticMarkup(
+            <ServerGroupServers join={null} group={full([player('1'), player('2')])} friendJoin={{ friends, control: control() }} />,
+        )
+        expect(markup).toContain('aria-label="Join Ann"')
+        expect(markup).toContain('aria-label="Ask Bob"')
+        expect(text(markup)).not.toContain(GROUP_FULL_LINE)
+    })
+
+    it('keeps the plain line for the other players', () => {
+        const markup = renderToStaticMarkup(
+            <ServerGroupServers join={null} group={full([player('1'), player('3'), player('9')])} friendJoin={{ friends, control: control() }} />,
+        )
+        expect(markup).toContain('aria-label="Join Ann"')
+        expect(markup).not.toContain('Cat')
+        expect(text(markup)).toContain(GROUP_FULL_LINE)
+    })
+
+    it('keeps only the plain line on the web', () => {
+        const markup = renderToStaticMarkup(<ServerGroupServers join={null} group={full([player('1'), player('2')])} friendJoin={null} />)
+        expect(markup).not.toContain('<button')
+        expect(text(markup)).toContain(GROUP_FULL_LINE)
+    })
+
+    it('disables Join and says why when your own setting is Off', () => {
+        const markup = renderToStaticMarkup(
+            <ServerGroupServers join={null} group={full([player('1')])} friendJoin={{ friends, control: control({ ownOff: true }) }} />,
+        )
+        expect(markup).toMatch(/<button[^>]*aria-label="Join Ann"[^>]*disabled=""/)
+        expect(text(markup)).toContain(OWN_OFF_HINT)
+    })
+
+    it('says what happens next only in the group of the friend it is about', () => {
+        const status = { friendId: '1', line: 'Joining Ann', failed: false }
+        const theirs = renderToStaticMarkup(
+            <ServerGroupServers join={null} group={full([player('1')])} friendJoin={{ friends, control: control({ status }) }} />,
+        )
+        const another = renderToStaticMarkup(
+            <ServerGroupServers join={null} group={full([player('2')])} friendJoin={{ friends, control: control({ status }) }} />,
+        )
+        expect(text(theirs)).toContain('Joining Ann')
+        expect(text(another)).not.toContain('Joining Ann')
+    })
+
+    it('leaves a group with a free slot as it was', () => {
+        const markup = renderToStaticMarkup(
+            <ServerGroupServers join={null} group={block([server('a', { player_count: 1, players: [player('1')] })])} friendJoin={{ friends, control: control() }} />,
+        )
+        expect(markup).not.toContain('Join Ann')
         expect(text(markup)).toContain(GROUP_JOIN_HINT)
     })
 })

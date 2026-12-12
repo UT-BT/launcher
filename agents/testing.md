@@ -598,6 +598,7 @@ both.
 | `admin` | Admin, so every section shows | Overview, then one sub-view per section in `ADMIN_SECTIONS`, picked in the section `<select>` (or the side nav from `lg`), plus the Anti-Cheat High Cap Delta and Low FPS WRs tabs and the Map Uploads Publishing / Recent and Drift tabs; modals: Maps Management's Difficulty Sync and Map authors (both tabs), Anti-Cheat's shared-identifier detail, Server Operations' Server settings |
 | `home:signed-in` | a user | the signed-in Home, the Recent Caps History modal (See More) and Settings (drawer, user card menu) |
 | `maps:signed-in` | a user | the Maps page with the viewer's medals, PBs and reviews in the cards and table |
+| `friends:signed-in` | a user | the Friends page with the setting, four friends (two playing), two who added you and one block |
 | `event-detail:manager` | an event manager (`/tournaments/<slug>/me` with `can_manage`) | the Manage tab and its Signups, Format, Bracket, Matches (plus the match editor), Picks & Bans, Schedule and Predictions sub-tabs, and the Stream tab as a manager sees it |
 | `match-pickban:captain`, `match-pickban:manager` | the lobby's acting captain; a manager | the pick/ban page with the captain's dock, and with Match Control |
 
@@ -666,6 +667,7 @@ recording holds. Their sets are built in code in
 | `match-pickban-captain`, `match-pickban-manager` | `pickban.ts` | the lobby state from the pick/ban veto golden fixtures, seen by a captain and by a manager |
 | `home-signed-in` | `signed-in.ts` | the viewer's summary, caps history, medal hunt and reviews to write, over the recorded `home` set |
 | `maps-signed-in` | `maps-signed-in.ts` | the viewer's best caps on the first page's maps and two of their own reviews, over the recorded `maps` set |
+| `friends-signed-in` | `friends.ts` | the viewer's `/sync/me` body (plain JSON, no envelope) and two public servers the friends play on |
 | `recap` | `recap.ts` | an anonymous live Recap status, the `community-2026` story and the `full` player story from the app's synthetic Recap fixtures, for the three Recap routes |
 
 - Builders are typed with the app's API types, so a contract change breaks `typecheck:e2e`.

@@ -47,6 +47,7 @@ loads on first paint. Build commands are in [build.md](build.md).
 | Feature | On web | Gate |
 |---|---|---|
 | Launch / join / spectate, sidebar Play + Join Server | hidden | `capabilities.game` in `SidebarActions`, `ServerBrowserPage`, `FavoriteServersCard`, and in `useServerJoin` / `launchStandaloneGame` before any IPC call |
+| Join a friend (Friends page, full-group detail) | hidden | `capabilities.game` in `FriendsPage` and `ServerBrowserPage` (no Join or Ask control), and in `useFriendJoin` before any ping or IPC call ([friends.md](features/friends.md#join-a-friend)) |
 | Ping column and server pings | hidden, skipped | `capabilities.ping` in `ServerBrowserPage` (`displayColumnOrder`) and `FavoriteServersCard` |
 | Settings modal | web modal with Appearance + Privacy, plus an "Unreal Tournament settings" placeholder for promo-eligible visitors; game panels never fetched | `capabilities.settingsModal` + target-specific lazy modal in `AppLayout`; the placeholder entry on `capabilities.desktopPromo` + `eligible` in `SettingsLayout` |
 | Install banner and patches | off (`validateInstallation` returns early) | `capabilities.install` in `Main.tsx` |

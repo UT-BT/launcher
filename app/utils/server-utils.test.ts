@@ -4,6 +4,7 @@ import {
     DEFAULT_FILTERS,
     buildServerList,
     filterServers,
+    friendsOnServer,
     getGameStatusText,
     getServerType,
     isCertifiedServer,
@@ -386,10 +387,48 @@ describe('sanitizeServerFilters with the Synced filter', () => {
 
     it('loads an old saved state without it as off', () => {
         const old = { types: ['Duel'], regions: ['Germany'], capacity: ['full'], favoritesOnly: true }
-        expect(sanitizeServerFilters(old)).toEqual({ ...old, syncedOnly: false })
+        expect(sanitizeServerFilters(old)).toEqual({ ...old, syncedOnly: false, friendsOnly: false })
     })
 
     it('starts off by default', () => {
         expect(DEFAULT_FILTERS.syncedOnly).toBe(false)
+    })
+})
+
+describe('the Friends filter and marker', () => {
+    const person = (id: string, isSpectator = false) => ({ id, name: `P${id}`, ping: 50, time: 0, team: 0, deaths: 0, is_spectator: isSpectator })
+    const rows = [
+        server('ann', { players: [person('11'), person('99')] }),
+        server('watching', { players: [person('12', true)] }),
+        server('strangers', { players: [person('99')] }),
+        server('empty'),
+    ]
+    const friendIds = new Set(['11', '12'])
+
+    it('keeps only servers with a friend on them, spectating included', () => {
+        expect(ids(filterServers(rows, filters({ friendsOnly: true }), new Set(), friendIds))).toEqual(['ann', 'watching'])
+    })
+
+    it('does nothing signed out, even when a saved state has it on', () => {
+        expect(ids(filterServers(rows, filters({ friendsOnly: true }), new Set(), null))).toEqual(['ann', 'watching', 'strangers', 'empty'])
+    })
+
+    it('reaches grouped lists too', () => {
+        const entries = buildServerList(rows, filters({ friendsOnly: true }), new Set(), 'name', 'asc', friendIds)
+        expect(entries.map(entry => entry.kind === 'server' ? entry.server.id : `group ${entry.group.id}`)).toEqual(['ann', 'watching'])
+    })
+
+    it('names the friends on a server, sorted, each once', () => {
+        const names = new Map([['11', 'Zed'], ['12', 'Amy']])
+        const busy = server('busy', { players: [person('11'), person('12', true), person('11')] })
+        expect(friendsOnServer(busy, names)).toEqual(['Amy', 'Zed'])
+        expect(friendsOnServer(rows[2], names)).toEqual([])
+    })
+
+    it('keeps the Friends filter in saved state and loads old state with it off', () => {
+        expect(sanitizeServerFilters({ friendsOnly: true }).friendsOnly).toBe(true)
+        expect(sanitizeServerFilters({ friendsOnly: 'yes' }).friendsOnly).toBe(false)
+        expect(sanitizeServerFilters({ types: ['Duel'], syncedOnly: true }).friendsOnly).toBe(false)
+        expect(DEFAULT_FILTERS.friendsOnly).toBe(false)
     })
 })

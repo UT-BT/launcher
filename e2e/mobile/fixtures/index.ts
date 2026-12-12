@@ -23,6 +23,7 @@ export const RECORDED_SETS: readonly string[] = [
     'achievements',
     'news',
     'news-detail',
+    'friends',
 ]
 
 export const FIXTURE_SETS: Readonly<Record<string, FixtureSet>> = Object.fromEntries(

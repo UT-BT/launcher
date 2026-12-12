@@ -7,12 +7,12 @@ import { spawn } from 'child_process'
 import { join } from 'path'
 import { existsSync } from 'fs'
 import { gameService } from '@/lib/main/game-service'
-import { runningGameJoinUrl } from '@/lib/main/game-processes'
+import { launchGameUrl, runningGameJoinUrl } from '@/lib/main/game-processes'
 
 export const registerGameHandlers = (_window: BrowserWindow) => {
     loggingService.info('Registering game IPC handlers', 'MainProcess')
 
-    handle('launchGame', async (ip: string, port: number) => {
+    handle('launchGame', async (ip: string, port: number, syncJoin: string | null) => {
         const installPath = getUt99InstallPath()
         if (!installPath) {
             throw new Error('UT99 install path not found')
@@ -23,11 +23,7 @@ export const registerGameHandlers = (_window: BrowserWindow) => {
             throw new Error('UnrealTournament.exe not found')
         }
 
-        if (!/^[a-zA-Z0-9.-]+$/.test(ip)) {
-            throw new Error(`Invalid server address: ${ip}`)
-        }
-
-        const url = `unreal://${ip}:${port}`
+        const url = launchGameUrl(ip, port, syncJoin)
 
         loggingService.info(`Launching game with URL: ${url}`, 'GameHandler')
 
@@ -40,8 +36,8 @@ export const registerGameHandlers = (_window: BrowserWindow) => {
         gameProcess.unref()
     })
 
-    handle('joinRunningGame', async (ip: string, port: number, asSpectator: boolean) => {
-        await gameService.joinRunningGame(runningGameJoinUrl(ip, port, asSpectator))
+    handle('joinRunningGame', async (ip: string, port: number, asSpectator: boolean, syncJoin: string | null) => {
+        await gameService.joinRunningGame(runningGameJoinUrl(ip, port, asSpectator, syncJoin))
     })
 
     handle('launchGameStandalone', async () => {

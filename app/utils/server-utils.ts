@@ -50,6 +50,7 @@ export interface FilterState {
     capacity: CapacityValue[]
     favoritesOnly: boolean
     syncedOnly: boolean
+    friendsOnly: boolean
 }
 
 export const DEFAULT_FILTERS: FilterState = {
@@ -58,6 +59,7 @@ export const DEFAULT_FILTERS: FilterState = {
     capacity: [],
     favoritesOnly: false,
     syncedOnly: false,
+    friendsOnly: false,
 }
 
 const SERVER_TYPE_VALUES = new Set<string>(['Certified', 'Duel', 'Casual'])
@@ -72,6 +74,7 @@ export function sanitizeServerFilters(v: unknown): FilterState {
         capacity: asStringArray(raw.capacity).filter((c): c is CapacityValue => CAPACITY_VALUES.has(c)),
         favoritesOnly: Boolean(raw.favoritesOnly),
         syncedOnly: raw.syncedOnly === true,
+        friendsOnly: raw.friendsOnly === true,
     }
 }
 
@@ -158,10 +161,23 @@ export const sortServers = (
     })
 }
 
+export const hasFriendOn = (server: Pick<Server, 'players'>, friendIds: ReadonlySet<string>): boolean =>
+    server.players.some(player => friendIds.has(player.id))
+
+export const friendsOnServer = (server: Pick<Server, 'players'>, friendNames: ReadonlyMap<string, string>): string[] => {
+    const names = new Map<string, string>()
+    for (const player of server.players) {
+        const name = friendNames.get(player.id)
+        if (name !== undefined) names.set(player.id, name)
+    }
+    return [...names.values()].sort((a, b) => a.localeCompare(b))
+}
+
 export const filterServers = (
     servers: Server[],
     filters: FilterState,
     favoriteServerIds: Set<string>,
+    friendIds: ReadonlySet<string> | null = null,
 ): Server[] => {
     return servers.filter(server => {
         if (filters.types.length > 0) {
@@ -188,6 +204,10 @@ export const filterServers = (
         }
 
         if (filters.syncedOnly && serverSyncGroup(server) === null) {
+            return false
+        }
+
+        if (filters.friendsOnly && friendIds && !hasFriendOn(server, friendIds)) {
             return false
         }
 
@@ -242,11 +262,12 @@ export const buildServerList = (
     favoriteServerIds: Set<string>,
     sortBy: ServerSortField,
     sortDir: SortDir,
+    friendIds: ReadonlySet<string> | null = null,
 ): ServerListEntry[] => {
     const sorted = sortServers(servers, sortBy, sortDir)
     const groups = listedGroups(sorted)
     const entries: ServerListEntry[] = []
-    for (const server of filterServers(sorted, filters, favoriteServerIds)) {
+    for (const server of filterServers(sorted, filters, favoriteServerIds, friendIds)) {
         const id = serverSyncGroup(server)?.id
         const block = id === undefined ? undefined : groups.get(id)
         if (!block) {

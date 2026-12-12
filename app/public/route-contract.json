@@ -19,6 +19,7 @@
     { "path": "/team-caps/:teamCapId", "view": "team-cap-detail", "kind": "team-cap", "params": ["teamCapId"] },
     { "path": "/achievements", "view": "achievements", "kind": "list.achievements" },
     { "path": "/news", "view": "news", "kind": "list.news" },
+    { "path": "/friends", "view": "friends", "kind": "friends" },
     { "path": "/news/:newsId", "view": "news-detail", "kind": "news", "params": ["newsId"] },
     { "path": "/admin", "view": "admin", "kind": "admin" },
     { "path": "/compare", "view": "run-compare", "kind": "compare" },

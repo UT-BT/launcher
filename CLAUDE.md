@@ -39,6 +39,7 @@ table column, add an IPC channel, wire new API data, audit the docs) trigger on 
 | Home dashboard widgets | [agents/features/home.md](agents/features/home.md) |
 | the yearly Recap: story slides, entry points, summary and saving, view tracking, owner page | [agents/features/recap.md](agents/features/recap.md) |
 | game: install, launch and join, map install, demos, window chrome | [agents/features/game.md](agents/features/game.md) |
+| Friends: the page, your sync data, blocks, Who can join you, Join a friend | [agents/features/friends.md](agents/features/friends.md) |
 | events: brackets, stats, predictions, achievements; add an event tab | [agents/features/events.md](agents/features/events.md) |
 | event scheduling: proposals, slots, the Schedule tab | [agents/features/event-scheduling.md](agents/features/event-scheduling.md) |
 | pick/ban server contract: state, commands, setup, sides, veto | [agents/features/pick-ban-api.md](agents/features/pick-ban-api.md) |

@@ -132,6 +132,11 @@ The hero's pill row ends with the Recap chip (`app/components/recap/RecapProfile
 only once the Recap status has settled as live, renders nothing on a 404, an error or an empty
 list, and opens the newest year with `source: 'profile'` ([recap.md](recap.md#entry-points-and-sources)).
 
+Signed in, on anyone else's profile, the hero's `actions` slot holds Add friend or Remove friend
+and a "More player actions" menu with Block or Unblock (`friends/ProfileFriendActions.tsx`, lazy).
+They read and write the shared `/sync/me` store and show nothing until it has loaded
+([friends.md](friends.md#player-profiles)).
+
 | Tab (`PlayerDetailTab`) | Card | Read | Paging |
 |---|---|---|---|
 | `caps` All Caps | `RecentCapsCard` | `fetchCapsForUser` | server |
