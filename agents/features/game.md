@@ -164,10 +164,11 @@ is `'Unsupported'`.
   - **Actions**: Play on a server with a free slot, Watch on an occupied one (a multi-slot
     server with players and a free slot gets both), and the favourite star. Play and Watch need
     `capabilities.game` and a valid install, and say why in their tooltip when disabled. The web
-    and the phone cards show only the star. An occupied row also gets Play together before Watch
-    (`PlayTogetherButton`), aimed at a friend on it, else its first player
-    ([friends.md](friends.md#play-together)). Its label comes from `RowTogether.label` ("Play
-    together" by default; a later change sets "Ask to play" or "Not joinable" in the same slot).
+    and the phone cards show only the star. An occupied row also gets a button before Watch
+    (`PlayTogetherButton`) that follows the player's Sync Privacy towards you: Play together, Ask
+    to play, or a disabled Not joinable (`rowPick` and `togetherButton`,
+    [friends.md](friends.md#the-buttons)). Its label and tooltip come from `RowTogether.label`
+    and `RowTogether.tooltip`; Watch stays on every occupied row.
   - **Fit.** The Actions column is `ACTIONS_WIDTH_REM` (16 rem): the widest of "Play together",
     "Ask to play" and "Not joinable", then Watch and the star, with the cell's padding, so they
     never overlap at 1280×720 or 1920×1080 with the sidebar expanded or collapsed. To make room,
@@ -188,7 +189,8 @@ is `'Unsupported'`.
   block in Playing now, never a map grouping. The header row (`pages/servers/ServerGroup.tsx`)
   has no map. In the table the sync icon and "Synced group" (`SyncedGroupTitle`) sit in the Map
   column, the servers count in Server and the other counts in Player, and the Actions cell holds
-  Play together on the desktop app ([friends.md](friends.md#play-together)); a card shows the
+  the same three-state button on the desktop app, for the best player in the group (`groupPick`,
+  [friends.md](friends.md#the-buttons)); a card shows the
   same as one line (`SyncedGroupHeader`), with no action. Each counts list stays on one line
   (`SyncedGroupCounts` never wraps); in the table the Server and Player cells of a group row let
   it run into the empty Watching and Ping cells beside them rather than break "· N friends" onto
@@ -212,7 +214,9 @@ is `'Unsupported'`.
   tooltip and screen-reader label), and "Friends playing" (`friendsOnly`) keeps the servers with
   a friend on them. Signed out, or before the first read of your friends lands, neither shows
   and a saved `friendsOnly` does nothing. The page
-  reads `/sync/me` every 30 s through `useSyncMe` ([friends.md](friends.md#servers-page)).
+  reads `/sync/me` every 30 s through `useSyncMe`, and again each time it reads the server list
+  (the refresh button and the 60 s auto-refresh), so the row buttons follow both
+  ([friends.md](friends.md#servers-page)).
 - **Phone cards.** On touch, the table shows only when every non-decorative column fits;
   otherwise each row is a stacked card: the thumbnail, the map over the player or Free, the
   server (with its type label and lock) over the ping and watching, and the star. Section
@@ -220,7 +224,8 @@ is `'Unsupported'`.
   no Play or Watch. The body has no tap action, as there is no server page.
 - **Tests.** `server-utils.test.ts` (sections, grouping, sort, region, toggles, search, old
   saved filters, labels), `pages/servers/ServerCells.test.tsx` (Play and Watch per row, the
-  friend icon, multi-slot players), `pages/servers/ServerGroup.test.tsx` (the header with no
+  Play together slot's labels and tooltips, the friend icon, multi-slot players), `playTogether.test.ts`
+  (each button state on rows and group headers, and the group's best-player order), `pages/servers/ServerGroup.test.tsx` (the header with no
   map), `pages/servers/serverColumns.test.ts` (every desktop column fits 1280 px with the
   sidebar expanded); `e2e/servers-page.spec.ts` (sections, groups, filters, the friend icon, the
   1280×720 and 1920×1080 fit, a 360 px phone, and "the page fits": at both sizes with the

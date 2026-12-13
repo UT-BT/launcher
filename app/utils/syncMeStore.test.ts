@@ -9,6 +9,7 @@ const body = (name: string): SyncMe => ({
     friends: [{ id: '42', name, playing: null }],
     requests: { received: [], sent: [] },
     blocked: [],
+    joinable: [],
 })
 
 function fakeEnvironment() {

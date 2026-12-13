@@ -6,12 +6,13 @@ export interface PlayWithRequest {
     id: number
     target: PlayTarget
     servers: Server[] | null
+    ask: boolean
 }
 
 export interface PlayWith {
     subscribe: (listener: () => void) => () => void
     getSnapshot: () => PlayWithRequest | null
-    open: (target: PlayTarget, servers?: Server[]) => void
+    open: (target: PlayTarget, servers?: Server[], options?: { ask?: boolean }) => void
     close: () => void
 }
 
@@ -34,7 +35,7 @@ export function createPlayWith(): PlayWith {
             }
         },
         getSnapshot: () => request,
-        open: (target, servers) => set({ id: nextId++, target, servers: servers ?? null }),
+        open: (target, servers, options) => set({ id: nextId++, target, servers: servers ?? null, ask: options?.ask === true }),
         close: () => set(null),
     }
 }

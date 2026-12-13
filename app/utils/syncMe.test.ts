@@ -18,6 +18,7 @@ const BODY = {
         sent: [{ id: '900000000000000006', name: 'Fay' }],
     },
     blocked: [{ id: '900000000000000005', name: 'Eve' }],
+    joinable: [{ id: '900000000000000007', answer: 'play' }, { id: '900000000000000008', answer: 'ask' }],
 }
 
 const PARSED: SyncMe = {
@@ -33,6 +34,7 @@ const PARSED: SyncMe = {
         sent: [{ id: '900000000000000006', name: 'Fay' }],
     },
     blocked: [{ id: '900000000000000005', name: 'Eve' }],
+    joinable: [{ id: '900000000000000007', answer: 'play' }, { id: '900000000000000008', answer: 'ask' }],
 }
 
 function stubFetch(status: number, body: unknown) {
@@ -60,7 +62,7 @@ describe('parseSyncMe', () => {
 
     it('reads an empty account as Ask with empty lists', () => {
         expect(parseSyncMe({ mode: 2, max_list: 100, friends: [], requests: { received: [], sent: [] }, blocked: [] })).toEqual({
-            mode: 2, max_list: 100, friends: [], requests: { received: [], sent: [] }, blocked: [],
+            mode: 2, max_list: 100, friends: [], requests: { received: [], sent: [] }, blocked: [], joinable: [],
         })
     })
 
@@ -71,7 +73,7 @@ describe('parseSyncMe', () => {
             added_you: [{ id: '43', name: 'Bob' }],
         })
         expect(parsed).toEqual({
-            mode: 2, max_list: null, friends: [{ id: '42', name: 'Ann', playing: null }], requests: { received: [], sent: [] }, blocked: [],
+            mode: 2, max_list: null, friends: [{ id: '42', name: 'Ann', playing: null }], requests: { received: [], sent: [] }, blocked: [], joinable: [],
         })
     })
 
@@ -98,7 +100,42 @@ describe('parseSyncMe', () => {
             ],
             requests: { received: [], sent: [{ id: '44', name: 'Sent' }] },
             blocked: [],
+            joinable: [],
         })
+    })
+
+    it('reads who you can play with, dropping anything unknown, duplicated or malformed', () => {
+        const parsed = parseSyncMe({
+            mode: 2,
+            joinable: [
+                { id: '41', answer: 'play' },
+                { id: 42, answer: 'ask' },
+                { id: '43', answer: 'friends' },
+                { id: '44' },
+                { id: '0', answer: 'play' },
+                { id: '12a', answer: 'play' },
+                { id: '41', answer: 'ask' },
+                'play',
+                null,
+                { id: '45', answer: 'PLAY' },
+                { id: '46', answer: 'play', name: 'Extra' },
+            ],
+        })
+        expect(parsed?.joinable).toEqual([
+            { id: '41', answer: 'play' },
+            { id: '42', answer: 'ask' },
+            { id: '46', answer: 'play' },
+        ])
+    })
+
+    it('reads a missing or malformed joinable list as nobody', () => {
+        expect(parseSyncMe({ mode: 2 })?.joinable).toEqual([])
+        expect(parseSyncMe({ mode: 2, joinable: { id: '41', answer: 'play' } })?.joinable).toEqual([])
+    })
+
+    it('reads at most 1000 joinable players', () => {
+        const joinable = Array.from({ length: 1200 }, (_, i) => ({ id: String(i + 1), answer: 'play' }))
+        expect(parseSyncMe({ mode: 2, joinable })?.joinable).toHaveLength(1000)
     })
 
     it('reads requests that are not an object as none', () => {

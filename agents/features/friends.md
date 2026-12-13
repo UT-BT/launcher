@@ -26,9 +26,11 @@ game's own changes show here on the next read.
 | `app/components/friends/FriendBits.tsx` | the shared button styles, the ask-once line (`ConfirmLine`, `blockQuestion`) and the relation chip |
 | `app/components/friends/ProfileFriendActions.tsx` | the profile buttons (`ProfileFriendActions.test.tsx`) |
 | `app/components/pages/settings/FriendsSettings.tsx` | Settings › Friends (`FriendsSettings.test.tsx`) |
-| `app/utils/playTogether.ts` | Play together's pick, its lines and steps, who a button aims at, the nonce (`playTogether.test.ts`) |
+| `app/utils/playTogether.ts` | Play together's pick, its lines and steps, who a Servers page button aims at and what it reads, the nonce (`playTogether.test.ts`) |
 | `app/utils/syncHolds.ts` | the hold fetchers `createHold` and `readHold` (`syncHolds.test.ts`) |
 | `app/utils/playTogetherFlow.ts` | `runPlayTogether`: hold, poll, launch, with every error and cancel (`playTogetherFlow.test.ts`) |
+| `app/utils/syncAsks.ts` | the ask fetchers `createAsk`, `readAsk` and `cancelAsk` (`syncAsks.test.ts`) |
+| `app/utils/askToPlayFlow.ts` | `runAsk`: ask, poll, and withdraw on cancel, with every outcome, and the ask lines (`askToPlayFlow.test.ts`) |
 | `app/components/friends/playWithState.ts` | which "Play with" dialog is open (`playWithState.test.ts`) |
 | `app/components/friends/PlayWithModal.tsx` | the "Play with" dialog (lazy, mounted by the dock); `PlayWithView.tsx` draws it (`PlayWithView.test.tsx`) |
 | `app/components/friends/playWithGame.ts` | the launch and spectate calls, the dialog's pings |
@@ -52,6 +54,7 @@ Every call sends the signed-in user's bearer and acts on that account only; the 
 | `requests.received` | `{ id, name }`: requests sent to you, minus anyone you block |
 | `requests.sent` | `{ id, name }`: your requests still waiting |
 | `blocked` | `{ id, name }`: your blocks |
+| `joinable` | `{ id, answer }`: who you can play with, sorted by id ([below](#who-you-can-play-with)) |
 
 - `playing` is `null` or `{ server_id, map_name, spectator }`, with `server_id` the id of a row of
   the public server list. It is `null` when the friend isn't on a listed server, their setting is
@@ -60,6 +63,10 @@ Every call sends the signed-in user's bearer and acts on that account only; the 
   trimmed and cut to 64 characters (an empty name shows the id), lists stop at 1000 rows and
   repeat ids are dropped. `requests` that isn't an object reads as two empty lists. Fields of the
   first version of the body (`trusts_you`, `join`, `added_you`) are ignored.
+- `joinable` covers the players on listed servers you could play together with: `answer` is
+  `play` (link up without asking) or `ask` (ask first). A row with any other answer, or with a bad
+  id, is dropped like the others; a missing list reads as nobody. Anyone not in it reads as not
+  joinable, and the list never says why.
 
 Writes answer the fresh `GET` body:
 
@@ -98,7 +105,10 @@ server browser), so they agree after a write.
   one that starts or joins while the window is hidden waits for it to show.
   `refreshMs: null` reads once on mount (Settings, a profile).
 - Cadences: the pill 60 s (`SYNC_ME_IDLE_REFRESH_MS`), the open dock and the server browser 30 s
-  (`SYNC_ME_OPEN_REFRESH_MS`). When the dock closes, the poll goes back to 60 s.
+  (`SYNC_ME_OPEN_REFRESH_MS`). When the dock closes, the poll goes back to 60 s. The server
+  browser also calls `refresh` each time it reads the server list again (its refresh button and
+  its 60 s auto-refresh, not the first read on open, which the attach already does), so its Play
+  buttons follow both.
 - A write sets the fresh body at once. A read that started before the write landed is dropped,
   so it can't bring back old lists.
 - A failed read keeps the lists and sets `error` (a 503 leaves them as they were). A failed write
@@ -206,8 +216,17 @@ Signed in, from the same store (30 s while open):
 
 Signed out, neither the icon nor the toggle shows. Only mutual friends count; a request doesn't.
 
-On the desktop app, occupied rows and synced group headers carry Play together
-([below](#play-together)).
+On the desktop app, occupied rows and synced group headers carry Play together, Ask to play or
+Not joinable ([below](#the-buttons)).
+
+### Who you can play with
+
+`joinable` answers, for each player on a listed server you could play together with, whether you
+link up without asking (`play`: they are Open, or a friend who isn't Off) or ask first (`ask`:
+they are Ask and not your friend). Anyone else (Off, Friends only without friendship, a block
+either way, a spectator, a server that doesn't group) is left out, so the launcher reads them as
+not joinable and never learns why. `playAnswers(data)` turns the list into a map by id; it is
+`null` until the first read lands.
 
 ## Play together
 
@@ -221,28 +240,45 @@ none of its buttons.
 |---|---|---|
 | Dock, a friend playing | Play, Watch | that friend |
 | Dock, a friend spectating | Watch | that friend |
-| Servers page, an occupied row | Play together (before Watch) | a friend on it, else its first player (`rowTarget`) |
-| Servers page, a synced group header | Play together | a friend in the group, else its first player (`groupTarget`) |
+| Servers page, an occupied row | Play together, Ask to play or Not joinable (before Watch) | its best player (`rowPick`) |
+| Servers page, a synced group header | Play together, Ask to play or Not joinable | the best player in the group (`groupPick`) |
 
 - A target is a player, never a spectator, never you, and only with an account id. A row or
-  header without one has no Play together.
+  header without one has no button.
+- **The best player** is a friend in `joinable` first, then anyone answered `play`, then anyone
+  answered `ask`; ties go to the first in the list (a group walks its servers in order). Players
+  missing from `joinable` never count.
+- **The three states** (`togetherButton`), the same on rows and headers:
+  - `play`: **Play together**, opens the [dialog](#the-play-with--dialog) on the picker;
+  - `ask`: **Ask to play**, opens the dialog [asking first](#ask-to-play);
+  - nobody qualifies: **Not joinable**, disabled. The label says it, so nothing hides behind
+    hover; its tooltip only repeats "Nobody here can be joined right now.". It reads the same for
+    every reason.
+- A free row keeps its own Play: an empty server asks nobody. Watch stays on every occupied row.
 - **Your own Sync Privacy Off** disables Play and Play together ("Your Sync Privacy is Off, so
   you can't play together." as the tooltip), and one hint with "Change it in Settings › Friends" shows once:
-  above the Playing now rows in the dock, above the table on the Servers page. Watch stays.
+  above the Playing now rows in the dock, above the table on the Servers page. Watch stays. On
+  the Servers page the button then reads Play together, disabled, whatever the answers say.
+- Until the first `/sync/me` read lands, the Servers page's button reads Play together,
+  disabled ("Checking who you can play with").
 - A missing or unsupported install disables them all with the row Play's reason
-  (`gameDisabledReason`). Signed out, the Servers page's Play together says "Sign in to play
-  together.".
+  (`gameDisabledReason`); Play together and Ask to play keep their label. Signed out, the
+  Servers page's button reads Play together and says "Sign in to play together.".
+- The dock keeps its rules: its friend rows show Play and Watch for friends playing, and a
+  friend who is Off already shows as not playing.
 
 ### The "Play with <name>" dialog
 
-`playWith.open(target, servers?)` opens it; the dock mounts `PlayWithModal` through
+`playWith.open(target, servers?, { ask })` opens it; the dock mounts `PlayWithModal` through
 `LazyModalGate`, so its code loads on the first open; Play in the dock's sheet closes the sheet
 first. The Servers page passes its list (with its pings); the dialog always reads the server list
 fresh, keeps known pings and pings the rest. When that read fails with nothing to show, it says
 "The server list can't be read right now. Try again in a minute."
 
-- **Header:** their map's square screenshot, the map name, and one line: "Friends link up without
-  asking." for a friend, "<name> is asked first and sees it between runs." for anyone else.
+- **Header:** their map's square screenshot, the map name, and one line (`relationLine`):
+  "Friends link up without asking." for a friend; "You link up with <name> without asking." for
+  someone answered `play`; "<name> said yes. You link up without a second ask." after an
+  accepted ask; "<name> is asked first and sees it between runs." for anyone else.
   Then "You get your own server on their map, linked with theirs."
 - **Their server** is the one they play on in the fresh list (by player id), else the one the
   button named; the map follows it.
@@ -272,7 +308,8 @@ fresh, keeps known pings and pings the rest. When that read fails with nothing t
    running game the link, with `SyncHold=<hold id>` and `SyncJoin=<their id>-<nonce>`
    ([game.md](game.md)). The running game is never closed. The nonce is 1 to 999 999 999 from
    `crypto.getRandomValues`, never the same twice in a row.
-4. "Linking up with <name>" (or "Asking <name> to link up"): this happens in game once you spawn,
+4. "Linking up with <name>" (or "Asking <name> to link up" when they would be asked; after an
+   accepted ask, or for someone answered `play`, no ask happens): this happens in game once you spawn,
    so the step stays current under "Unreal Tournament has the link. You link up once you spawn.",
    and the footer says Close.
 
@@ -294,6 +331,42 @@ while polling doesn't stop the wait. Cancel, Escape or closing the dialog aborts
 stops and nothing launches; the hold then expires on its own. The backdrop doesn't close the
 dialog while the steps run.
 
+### Ask to play
+
+Ask to play opens the same dialog in an asking state, under their map and "You get your own
+server on their map, linked with theirs.", with no picker yet, and `runAsk` (`askToPlayFlow.ts`) runs:
+
+- `POST /sync/me/asks {"target": "<id>"}` answers `202 {"ask", "state"}`; the ask id is 16
+  lowercase hex characters, and `state` is `waiting`, `accepted` or `declined`. While it is sent
+  the dialog says "Asking <name>…". The `POST` goes out a tick after the dialog mounts, so a
+  development double mount still sends one ask.
+- **Waiting:** "Asked <name>. They see it between runs.", with Cancel.
+  `GET /sync/me/asks/<ask id>` answers `{"state"}` (`waiting`, `accepted`, `declined` or
+  `expired`), once every 2 s (`ASK_POLL_MS`) for at most 2 minutes (`ASK_WAIT_MS`), and only
+  while the dialog is open. A network blip doesn't stop the wait.
+- **Accepted:** the dialog moves straight on to the picker, with the steps of Play together;
+  the last step reads "Linking up with <name>", since no second ask happens.
+- **Declined, expired, gone (a 404 while waiting), or still waiting after 2 minutes:**
+  "<name> can't play right now.", with Close. They all look the same.
+- An immediate `accepted` (they changed to Open meanwhile) skips the waiting; an immediate
+  `declined` shows the same line.
+- **Cancel, Escape, the backdrop or closing the dialog** stops the polling and withdraws the ask:
+  `DELETE /sync/me/asks/<ask id>` answers 204. An ask that lands after the dialog closed is
+  withdrawn too; a failed withdrawal is ignored (the ask then expires on its own). The 2-minute
+  stop and a refusal while waiting also withdraw it.
+- **Errors** show in the dialog, in place, with Close:
+
+| Cause | Says |
+|---|---|
+| 404 | "That player isn't on a server right now." |
+| 400, 429, 503 | the body's `message`, else as the other `/sync/me` errors |
+| 401 | "Sign in again to manage your friends." |
+| a body that isn't the contract | "That answer couldn't be read. Try again in a minute." |
+| no answer | "Play together can't be reached right now. Try again in a minute." |
+
+A target that isn't a player id, or an ask id that isn't 16 lowercase hex characters, is refused
+before any request.
+
 ### Watch
 
 Watch spectates through the existing Spec path (`joinServer(…, asSpectator: true)`), with no hold
@@ -309,8 +382,9 @@ Watch is the row's own.
   own header holds the title and close. Every control is 44 px on touch, and at 380 px and
   narrower a received request's buttons show their icons only. Moving to another page (a row's name opens the profile) closes the sheet.
 - **The web** has everything above. Neither the web nor phones can start the game, so they have
-  no Play, Play together or Watch, and no Off hint; `e2e/play-together.spec.ts` checks the Servers
-  page, the dock card and the phone sheet.
+  no Play, Play together, Ask to play, Not joinable or Watch, and no Off hint;
+  `e2e/play-together.spec.ts` checks the Servers page (with your own setting Off, and with a
+  `joinable` list), the dock card and the phone sheet.
 - The mobile crawl covers the dock's sheet as the `friends-dock` modal of `home:signed-in`, with
   the synthetic `/sync/me` body in `e2e/mobile/fixtures/synthetic/friends.ts`. Settings › Friends
   is a section of the Settings modal the crawl already opens, like Privacy; `e2e/friends.spec.ts`

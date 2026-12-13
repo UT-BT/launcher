@@ -26,15 +26,22 @@ const SERVERS = [
     server(4, { map_name: 'CTF-BT-TestHarbor' }),
 ]
 
-const SYNC_ME: SyncMe = {
+const OFF_SYNC_ME: SyncMe = {
     mode: 4,
     max_list: 100,
     friends: [{ ...ANN, playing: { server_id: SERVERS[0].id, map_name: 'CTF-BT-TestSkyline', spectator: false } }],
     requests: { received: [], sent: [] },
     blocked: [],
+    joinable: [],
 }
 
-async function serve(page: Page) {
+const ASK_SYNC_ME: SyncMe = {
+    ...OFF_SYNC_ME,
+    mode: 2,
+    joinable: [{ id: ANN.id, answer: 'play' }, { id: BOB.id, answer: 'ask' }],
+}
+
+async function serve(page: Page, syncMe: SyncMe = OFF_SYNC_ME) {
     await page.addInitScript(viewer => {
         localStorage.setItem('utbt:analyticsConsent:v1', 'denied')
         localStorage.setItem('utbt:serversPageTutorial:v1', JSON.stringify({ seen: true, version: 1 }))
@@ -56,7 +63,7 @@ async function serve(page: Page) {
             return
         }
         if (path === '/sync/me') {
-            await route.fulfill({ json: SYNC_ME, headers: { 'Cache-Control': 'no-store' } })
+            await route.fulfill({ json: syncMe, headers: { 'Cache-Control': 'no-store' } })
             return
         }
         if (path === '/users/me') {
@@ -71,7 +78,7 @@ async function serve(page: Page) {
     })
 }
 
-const PLAY_BUTTONS = /^(Play|Play together|Watch|Play with .*|Watch .*)$/
+const PLAY_BUTTONS = /^(Play|Play together|Ask to play|Not joinable|Watch|Play with .*|Watch .*)$/
 
 async function expectNoPlayButtons(page: Page) {
     await expect(page.getByRole('button', { name: PLAY_BUTTONS })).toHaveCount(0)
@@ -94,14 +101,26 @@ test.describe('the web', () => {
         await expect(card.getByRole('list', { name: 'Playing now' })).toContainText(ANN.name)
         await expectNoPlayButtons(page)
     })
+
+    test('shows no Ask to play or Not joinable when your sync data says who you can play with', async ({ page }) => {
+        await serve(page, ASK_SYNC_ME)
+        const synced = page.waitForResponse(response => new URL(response.url()).pathname === '/sync/me')
+        await page.goto('/servers')
+        await synced
+        const table = page.getByRole('main').getByRole('table')
+        await expect(table.locator('[data-sync-group]')).toHaveCount(1)
+        await expect(table.getByRole('img', { name: 'Friend', exact: true })).toHaveCount(1)
+        await expectNoPlayButtons(page)
+        await expect(page.getByText(/^(Ask to play|Not joinable)$/)).toHaveCount(0)
+    })
 })
 
 test.describe('on a phone', () => {
     const { defaultBrowserType: _browser, ...pixel } = devices['Pixel 7']
     test.use(pixel)
 
-    test('shows no Play, Play together or Watch on server cards or in the dock sheet', async ({ page }) => {
-        await serve(page)
+    test('shows no Play, Play together, Ask to play or Watch on server cards or in the dock sheet', async ({ page }) => {
+        await serve(page, ASK_SYNC_ME)
         await page.goto('/servers')
         await expect(page.locator('[data-server-row]').first()).toBeVisible()
         await expect(page.getByRole('img', { name: 'Friend', exact: true }).first()).toBeVisible()

@@ -19,6 +19,7 @@ const DATA: SyncMe = {
         sent: [{ id: '31', name: 'Hal' }],
     },
     blocked: [{ id: '41', name: 'Ida' }],
+    joinable: [],
 }
 
 describe('friendRelation', () => {

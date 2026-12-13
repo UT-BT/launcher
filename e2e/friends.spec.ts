@@ -34,6 +34,7 @@ const START: SyncMe = {
     ],
     requests: { received: [DAN, HAL], sent: [GIL] },
     blocked: [EVE],
+    joinable: [],
 }
 
 interface Write {

@@ -22,7 +22,7 @@ import {
 } from '@/app/components/pages/servers/ServerCells'
 import { OwnOffHint } from '@/app/components/friends/FriendPlayButtons'
 import { playWith } from '@/app/components/friends/playWithState'
-import { PLAY_LINES, gameDisabledReason, groupTarget, rowTarget, type PlayTarget } from '@/app/utils/playTogether'
+import { gameDisabledReason, groupPick, playAnswers, rowPick, togetherButton, type PlayAnswers, type PlayPick } from '@/app/utils/playTogether'
 import { SYNC_MODE_OFF } from '@/app/utils/syncMe'
 import { MAP_FLOOR_REM, serverColumnSpecs } from '@/app/components/pages/servers/serverColumns'
 import { GROUP_EDGE, ServerTableRow, serverRowKey, type ServerRowCells } from '@/app/components/pages/servers/ServerTableRow'
@@ -51,6 +51,7 @@ import {
 } from '@/app/components/shared/DataTable'
 
 const AUTO_REFRESH_MS = 60_000
+const NO_ANSWERS: PlayAnswers = new Map()
 
 const SEARCH_LABEL = 'Search maps, servers and players'
 const EMPTY_LINE = 'No servers match your filters.'
@@ -160,11 +161,16 @@ export function ServerBrowserPage({
         }
     }, [logger, onCachesChange])
 
-    const fetchServers = useCallback(async (opts?: { silent?: boolean }) => {
+    const accessToken = userProfile?.accessToken || null
+    const sync = useSyncMe(accessToken, { refreshMs: SYNC_ME_OPEN_REFRESH_MS })
+    const refreshSync = sync.refresh
+
+    const fetchServers = useCallback(async (opts?: { silent?: boolean; withSync?: boolean }) => {
         const silent = opts?.silent === true
         if (!silent) setLoading(true)
         setError(null)
         try {
+            if (opts?.withSync !== false) void refreshSync()
             const data = await fetchGatewayServers()
             onCachesChange(() => ({
                 servers: data,
@@ -177,10 +183,10 @@ export function ServerBrowserPage({
         } finally {
             if (!silent) setLoading(false)
         }
-    }, [logger, onCachesChange, pingAllServers])
+    }, [logger, onCachesChange, pingAllServers, refreshSync])
 
     useEffect(() => {
-        fetchServers({ silent: caches.servers.length > 0 })
+        fetchServers({ silent: caches.servers.length > 0, withSync: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
@@ -209,12 +215,11 @@ export function ServerBrowserPage({
 
     const filters = useMemo(() => sanitizeServerFilters(state.filters), [state.filters])
 
-    const accessToken = userProfile?.accessToken || null
-    const sync = useSyncMe(accessToken, { refreshMs: SYNC_ME_OPEN_REFRESH_MS })
     const friendIds = useMemo(
         () => accessToken && sync.data ? new Set<string>(sync.data.friends.map(friend => friend.id)) : null,
         [accessToken, sync.data],
     )
+    const answers = useMemo(() => playAnswers(accessToken ? sync.data : null), [accessToken, sync.data])
 
     const sections = useMemo(
         () => buildServerSections(caches.servers, filters, friendIds),
@@ -303,10 +308,21 @@ export function ServerBrowserPage({
 
     const selfId = userProfile?.id != null ? String(userProfile.id) : null
     const ownOff = sync.data?.mode === SYNC_MODE_OFF
-    const togetherFor = (target: PlayTarget | null): RowTogether | null => rowJoin && target ? {
-        disabledReason: !accessToken ? PLAY_LINES.signedOut : ownOff ? PLAY_LINES.ownOff : rowJoin.disabledReason,
-        onOpen: () => playWith.open(target, caches.servers),
-    } : null
+    const togetherFor = (pick: PlayPick | null): RowTogether | null => {
+        if (!rowJoin || !pick) return null
+        const button = togetherButton(pick, {
+            signedIn: Boolean(accessToken), ownOff, loaded: answers !== null, gameReason: rowJoin.disabledReason,
+        })
+        const open = button.open
+        return {
+            label: button.label,
+            tooltip: button.tooltip,
+            disabledReason: button.disabledReason,
+            onOpen: () => {
+                if (open) playWith.open(open.target, caches.servers, { ask: open.ask })
+            },
+        }
+    }
 
     const favoriteOf = (server: Server) => ({
         isFavorited: favoriteServerIds.has(server.id),
@@ -325,7 +341,7 @@ export function ServerBrowserPage({
                 <ServerRowActions
                     server={server}
                     join={rowJoin}
-                    together={togetherFor(rowTarget(server, friendIds, selfId))}
+                    together={togetherFor(rowPick(server, friendIds, selfId, answers ?? NO_ANSWERS))}
                     favorite={favoriteOf(server)}
                 />
             )
@@ -369,7 +385,7 @@ export function ServerBrowserPage({
             case 'server': return <SyncedGroupCounts counts={[servers]} />
             case 'player': return <SyncedGroupCounts counts={others} />
             case 'actions': {
-                const together = togetherFor(groupTarget(group, friendIds, selfId))
+                const together = togetherFor(groupPick(group, friendIds, selfId, answers ?? NO_ANSWERS))
                 return together && (
                     <div className="flex justify-end" data-group-actions>
                         <PlayTogetherButton together={together} />

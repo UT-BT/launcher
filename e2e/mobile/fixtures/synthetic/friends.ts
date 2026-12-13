@@ -20,6 +20,7 @@ export const FRIENDS_SYNC_ME: SyncMe = {
         sent: [named(5)],
     },
     blocked: [named(8)],
+    joinable: [],
 }
 
 export const FRIENDS_SYNC_ME_ROUTE: FixtureRoute = { host: 'api', path: '/sync/me', reply: { json: FRIENDS_SYNC_ME } }

@@ -4,17 +4,26 @@ import { Button } from '@/app/components/ui/button'
 import { MapThumbnail } from '@/app/components/shared/MapThumbnail'
 import { PingCell } from '@/app/components/pages/servers/ServerCells'
 import { displayMapName } from '@/app/utils/format'
+import { askLines } from '@/app/utils/askToPlayFlow'
 import {
-    PLAY_LINES, choiceLine, relationLine, showAllLabel, shownChoices, type PlayChoice, type PlayTarget,
+    PLAY_LINES, choiceLine, relationLine, showAllLabel, shownChoices, type PlayChoice, type PlayLink, type PlayTarget,
 } from '@/app/utils/playTogether'
 import { serverLabel } from '@/app/utils/server-utils'
 
-export type PlayWithPhase = 'pick' | 'running' | 'started'
+export type AskPhase = 'sending' | 'asking' | 'cannot' | 'askFailed'
+
+export type PlayWithPhase = AskPhase | 'pick' | 'running' | 'started'
+
+const ASK_PHASES: readonly PlayWithPhase[] = ['sending', 'asking', 'cannot', 'askFailed']
+
+const isAskPhase = (phase: PlayWithPhase): phase is AskPhase => ASK_PHASES.includes(phase)
+
+const CLOSE_PHASES: readonly PlayWithPhase[] = ['started', 'cannot', 'askFailed']
 
 export interface PlayWithBodyProps {
     target: PlayTarget
     mapName: string
-    friend: boolean
+    link: PlayLink
     loading: boolean
     choices: PlayChoice[]
     showAll: boolean
@@ -123,13 +132,36 @@ function Steps({ steps, done, started }: { steps: string[]; done: number; starte
     )
 }
 
+function ErrorLine({ error }: { error: string }) {
+    return <p role="alert" className="rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p>
+}
+
+function askStatus(phase: AskPhase, name: string): string | null {
+    if (phase === 'sending') return askLines.asking(name)
+    if (phase === 'asking') return askLines.asked(name)
+    if (phase === 'cannot') return askLines.cannot(name)
+    return null
+}
+
+function Asking({ target, mapName, phase, error }: { target: PlayTarget; mapName: string; phase: AskPhase; error: string | null }) {
+    const status = askStatus(phase, target.name)
+    return (
+        <div className="space-y-4" data-play-with data-play-with-ask={phase}>
+            <Header mapName={mapName} line={PLAY_LINES.explanation} />
+            {error && <ErrorLine error={error} />}
+            {status && <p role="status" className="text-sm font-semibold text-foreground">{status}</p>}
+        </div>
+    )
+}
+
 export function PlayWithBody(props: PlayWithBodyProps) {
-    const { target, mapName, friend, loading, choices, phase, steps, done, error } = props
+    const { target, mapName, link, loading, choices, phase, steps, done, error } = props
+    if (isAskPhase(phase)) return <Asking target={target} mapName={mapName} phase={phase} error={error} />
     return (
         <div className="space-y-4" data-play-with>
-            <Header mapName={mapName} line={relationLine(target.name, friend)} />
+            <Header mapName={mapName} line={relationLine(target.name, link)} />
             <p className="text-sm text-foreground">{PLAY_LINES.explanation}</p>
-            {error && <p role="alert" className="rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p>}
+            {error && <ErrorLine error={error} />}
             {phase !== 'pick' ? (
                 <Steps steps={steps} done={done} started={phase === 'started'} />
             ) : loading && choices.length === 0 ? (
@@ -166,7 +198,7 @@ export function PlayWithFooter({ name, phase, canPlay, canWatch, onWatch, onCanc
                     Watch {name} instead
                 </Button>
             )}
-            {phase === 'started' ? (
+            {CLOSE_PHASES.includes(phase) ? (
                 <Button onClick={onCancel} className="touch:min-h-11">Close</Button>
             ) : (
                 <Button variant="ghost" onClick={onCancel} className="touch:min-h-11">Cancel</Button>

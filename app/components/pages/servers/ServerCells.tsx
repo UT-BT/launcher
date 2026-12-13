@@ -7,6 +7,7 @@ import { MapNavLink } from '@/app/components/shared/MapNavLink'
 import { MapThumbnail } from '@/app/components/shared/MapThumbnail'
 import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
 import { displayMapName } from '@/app/utils/format'
+import { PLAY_LABELS, PLAY_LINES } from '@/app/utils/playTogether'
 import {
     displayServerName, hasFreeSlot, isOccupied, isOneSlotServer, knownPing, serverLabel, serverTypeLabel,
     type Server, type ServerPlayer,
@@ -179,9 +180,10 @@ export interface RowTogether {
     disabledReason: string | null
     onOpen: () => void
     label?: string
+    tooltip?: string
 }
 
-export const PLAY_TOGETHER = 'Play together'
+export const PLAY_TOGETHER = PLAY_LABELS.together
 
 const ROW_BUTTON =
     'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-1 touch:min-h-11 rounded-md text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
@@ -220,7 +222,7 @@ export function PlayTogetherButton({ together }: { together: RowTogether }) {
     return (
         <RowButton
             label={together.label ?? PLAY_TOGETHER}
-            tooltip={together.disabledReason ?? 'Get your own server on their map, linked with theirs'}
+            tooltip={together.disabledReason ?? together.tooltip ?? PLAY_LINES.together}
             disabled={together.disabledReason !== null}
             onClick={together.onOpen}
             icon={<Users aria-hidden className="size-3" />}

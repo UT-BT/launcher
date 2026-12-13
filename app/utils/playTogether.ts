@@ -3,7 +3,7 @@ import {
     compareByPing, getServerType, isOccupied, knownPing, serverLabel, serverSyncGroup,
     type Server, type ServerPlayer, type SyncedGroup,
 } from '@/app/utils/server-utils'
-import { PLAYER_ID, type SyncFriend } from '@/app/utils/syncMe'
+import { PLAYER_ID, type PlayAnswer, type SyncFriend, type SyncMe } from '@/app/utils/syncMe'
 
 export interface PlayTarget {
     id: string
@@ -28,7 +28,19 @@ export const PLAY_LINES = {
     ownOff: "Your Sync Privacy is Off, so you can't play together.",
     signedOut: 'Sign in to play together.',
     inGame: 'Unreal Tournament has the link. You link up once you spawn.',
+    together: 'Get your own server on their map, linked with theirs',
+    askFirst: 'Ask first. They see it between runs.',
+    notJoinable: 'Nobody here can be joined right now.',
+    checking: 'Checking who you can play with',
 } as const
+
+export const PLAY_LABELS = {
+    together: 'Play together',
+    ask: 'Ask to play',
+    none: 'Not joinable',
+} as const
+
+export type PlayLink = 'friend' | 'open' | 'accepted' | 'ask'
 
 const sameMap = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
 
@@ -89,8 +101,11 @@ export function choiceLine(choice: PlayChoice, mapName: string): string {
     return choice.mark === 'on-map' ? `Already on ${map}` : `Switches to ${map}`
 }
 
-export function relationLine(name: string, friend: boolean): string {
-    return friend ? 'Friends link up without asking.' : `${name} is asked first and sees it between runs.`
+export function relationLine(name: string, link: PlayLink): string {
+    if (link === 'friend') return 'Friends link up without asking.'
+    if (link === 'open') return `You link up with ${name} without asking.`
+    if (link === 'accepted') return `${name} said yes. You link up without a second ask.`
+    return `${name} is asked first and sees it between runs.`
 }
 
 export const GAME_STEP = {
@@ -98,11 +113,11 @@ export const GAME_STEP = {
     open: 'Sending the link to Unreal Tournament',
 } as const
 
-export function playSteps({ server, mapName, name, friend, gameOpen }: {
+export function playSteps({ server, mapName, name, link, gameOpen }: {
     server: Server
     mapName: string
     name: string
-    friend: boolean
+    link: PlayLink
     gameOpen: boolean
 }): string[] {
     const label = serverLabel(server)
@@ -111,7 +126,7 @@ export function playSteps({ server, mapName, name, friend, gameOpen }: {
         `Holding ${label} for you`,
         sameMap(server.map_name, mapName) ? `${label} is already on ${map}` : `Switching ${label} to ${map}`,
         gameOpen ? GAME_STEP.open : GAME_STEP.start,
-        friend ? `Linking up with ${name}` : `Asking ${name} to link up`,
+        link === 'ask' ? `Asking ${name} to link up` : `Linking up with ${name}`,
     ]
 }
 
@@ -121,22 +136,71 @@ const linkablePlayers = (server: Server, selfId: string | null): ServerPlayer[] 
 const targetOn = (server: Server, p: ServerPlayer): PlayTarget =>
     ({ id: p.id, name: p.alias ?? p.name, serverId: server.id, mapName: server.map_name })
 
-export function rowTarget(server: Server, friendIds: ReadonlySet<string> | null, selfId: string | null): PlayTarget | null {
-    const players = linkablePlayers(server, selfId)
-    const p = players.find(candidate => friendIds?.has(candidate.id)) ?? players[0]
-    return p ? targetOn(server, p) : null
+export type PlayAnswers = ReadonlyMap<string, PlayAnswer>
+
+export type PlayPick =
+    | { answer: PlayAnswer; target: PlayTarget }
+    | { answer: null; target: null }
+
+const NOBODY: PlayPick = { answer: null, target: null }
+
+export function playAnswers(data: SyncMe | null): PlayAnswers | null {
+    return data ? new Map(data.joinable.map(entry => [entry.id, entry.answer])) : null
 }
 
-export function groupTarget(group: SyncedGroup, friendIds: ReadonlySet<string> | null, selfId: string | null): PlayTarget | null {
-    for (const server of group.listed) {
-        const friend = linkablePlayers(server, selfId).find(p => friendIds?.has(p.id))
-        if (friend) return targetOn(server, friend)
+function bestPick(servers: Server[], friendIds: ReadonlySet<string> | null, selfId: string | null, answers: PlayAnswers): PlayPick | null {
+    let best: PlayPick | null = null
+    let bestRank = Infinity
+    for (const server of servers) {
+        for (const p of linkablePlayers(server, selfId)) {
+            best ??= NOBODY
+            const answer = answers.get(p.id)
+            if (!answer) continue
+            const rank = friendIds?.has(p.id) ? 0 : answer === 'play' ? 1 : 2
+            if (rank < bestRank) {
+                bestRank = rank
+                best = { answer, target: targetOn(server, p) }
+            }
+        }
     }
-    for (const server of group.listed) {
-        const first = linkablePlayers(server, selfId)[0]
-        if (first) return targetOn(server, first)
+    return best
+}
+
+export function rowPick(server: Server, friendIds: ReadonlySet<string> | null, selfId: string | null, answers: PlayAnswers): PlayPick | null {
+    return bestPick([server], friendIds, selfId, answers)
+}
+
+export function groupPick(group: SyncedGroup, friendIds: ReadonlySet<string> | null, selfId: string | null, answers: PlayAnswers): PlayPick | null {
+    return bestPick(group.listed, friendIds, selfId, answers)
+}
+
+export interface TogetherButton {
+    label: string
+    tooltip: string
+    disabledReason: string | null
+    open: { target: PlayTarget; ask: boolean } | null
+}
+
+const disabledTogether = (reason: string, label: string = PLAY_LABELS.together): TogetherButton =>
+    ({ label, tooltip: reason, disabledReason: reason, open: null })
+
+export function togetherButton(pick: PlayPick, { signedIn, ownOff, loaded, gameReason }: {
+    signedIn: boolean
+    ownOff: boolean
+    loaded: boolean
+    gameReason: string | null
+}): TogetherButton {
+    if (!signedIn) return disabledTogether(PLAY_LINES.signedOut)
+    if (ownOff) return disabledTogether(PLAY_LINES.ownOff)
+    if (!loaded) return disabledTogether(PLAY_LINES.checking)
+    if (pick.answer === null) return disabledTogether(PLAY_LINES.notJoinable, PLAY_LABELS.none)
+    const ask = pick.answer === 'ask'
+    return {
+        label: ask ? PLAY_LABELS.ask : PLAY_LABELS.together,
+        tooltip: ask ? PLAY_LINES.askFirst : PLAY_LINES.together,
+        disabledReason: gameReason,
+        open: { target: pick.target, ask },
     }
-    return null
 }
 
 export function playTarget(friend: SyncFriend): PlayTarget | null {

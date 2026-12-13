@@ -10,7 +10,7 @@ describe('the Play with dialog state', () => {
         store.subscribe(listener)
         store.open(TARGET)
         const first = store.getSnapshot()
-        expect(first).toMatchObject({ target: TARGET, servers: null })
+        expect(first).toMatchObject({ target: TARGET, servers: null, ask: false })
         store.open(TARGET, [])
         expect(store.getSnapshot()?.id).not.toBe(first?.id)
         expect(store.getSnapshot()?.servers).toEqual([])
@@ -18,5 +18,11 @@ describe('the Play with dialog state', () => {
         expect(store.getSnapshot()).toBeNull()
         store.close()
         expect(listener).toHaveBeenCalledTimes(3)
+    })
+
+    it('opens on a target to ask first', () => {
+        const store = createPlayWith()
+        store.open(TARGET, [], { ask: true })
+        expect(store.getSnapshot()).toMatchObject({ target: TARGET, servers: [], ask: true })
     })
 })

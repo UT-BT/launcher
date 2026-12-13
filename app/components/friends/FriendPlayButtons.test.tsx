@@ -20,6 +20,7 @@ const DATA: SyncMe = {
     ],
     requests: { received: [], sent: [] },
     blocked: [],
+    joinable: [],
 }
 
 const PLAY: FriendPlay = { disabledReason: null, ownOff: false, onPlay: () => {}, onWatch: () => {} }

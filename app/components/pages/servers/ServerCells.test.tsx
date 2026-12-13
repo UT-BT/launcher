@@ -99,6 +99,19 @@ describe('Play together on a row', () => {
         expect(buttons(occupied, JOIN, { ...TOGETHER, label: 'Not joinable' })).toEqual(['Not joinable', 'Watch', 'Favorite DE 7'])
     })
 
+    it('says on its face that nobody is joinable, disabled, with Watch still there', () => {
+        const none: RowTogether = { ...TOGETHER, label: 'Not joinable', disabledReason: 'Nobody here can be joined right now.' }
+        const markup = render(<ServerRowActions server={occupied} join={JOIN} together={none} favorite={FAVORITE} />)
+        expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*?Not joinable<\/button>/)
+        expect(markup).toMatch(/<button(?![^>]*disabled="")[^>]*>.*?Watch<\/button>/)
+    })
+
+    it('takes its own tooltip, and the default one without', () => {
+        expect(render(<PlayTogetherButton together={{ ...TOGETHER, label: 'Ask to play', tooltip: 'Ask first. They see it between runs.' }} />))
+            .toContain('data-tooltip="Ask first. They see it between runs."')
+        expect(render(<PlayTogetherButton together={TOGETHER} />)).toContain('data-tooltip="Get your own server on their map, linked with theirs"')
+    })
+
     it('wraps the row actions inside their cell rather than letting them run into each other', () => {
         const markup = render(<ServerRowActions server={occupied} join={JOIN} together={TOGETHER} favorite={FAVORITE} />)
         expect(markup).toMatch(/class="[^"]*flex-wrap[^"]*" data-server-actions/)

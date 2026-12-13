@@ -31,7 +31,7 @@ const CHOICES = playChoices(SERVERS, THEIRS, 'CTF-BT-Their')
 const TARGET = { id: '42', name: 'Ann', serverId: 'srv-1', mapName: 'CTF-BT-Their' }
 
 const BODY: PlayWithBodyProps = {
-    target: TARGET, mapName: 'CTF-BT-Their', friend: true, loading: false, choices: CHOICES, showAll: false, selectedId: 'srv-3',
+    target: TARGET, mapName: 'CTF-BT-Their', link: 'friend', loading: false, choices: CHOICES, showAll: false, selectedId: 'srv-3',
     phase: 'pick', steps: [], done: 0, error: null, showPing: false, onSelect: () => {}, onShowAll: () => {},
 }
 
@@ -51,7 +51,13 @@ describe('the Play with dialog', () => {
     })
 
     it('tells you a player who is not a friend is asked first', () => {
-        expect(text(body({ friend: false }))).toContain('Ann is asked first and sees it between runs.')
+        expect(text(body({ link: 'ask' }))).toContain('Ann is asked first and sees it between runs.')
+    })
+
+    it('tells you a player who said yes is not asked again', () => {
+        const markup = body({ link: 'accepted' })
+        expect(text(markup)).toContain('Ann said yes. You link up without a second ask.')
+        expect(radios(markup)).toHaveLength(5)
     })
 
     it('lists five choices in pick order with their marks, the preselected one checked, then Show all', () => {
@@ -85,7 +91,7 @@ describe('the Play with dialog', () => {
     })
 
     it('ticks each step as it is done', () => {
-        const steps = playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', friend: true, gameOpen: false })
+        const steps = playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', link: 'friend', gameOpen: false })
         const states = (done: number, phase: PlayWithBodyProps['phase'] = 'running') =>
             [...body({ phase, steps, done }).matchAll(/data-step-state="(\w+)"/g)].map(match => match[1])
         expect(states(0)).toEqual(['current', 'waiting', 'waiting', 'waiting'])
@@ -96,6 +102,40 @@ describe('the Play with dialog', () => {
         expect(text(markup)).toContain('Holding DE 4 for you , done Switching DE 4 to Their Starting Unreal Tournament Linking up with Ann')
         expect(radios(markup)).toEqual([])
         expect(body({ phase: 'started', steps, done: 3 })).toContain('data-play-with-in-game')
+    })
+})
+
+describe('asking to play', () => {
+    const asking = (phase: PlayWithBodyProps['phase'], overrides: Partial<PlayWithBodyProps> = {}) => body({ phase, link: 'ask', ...overrides })
+
+    it('says it is asking while the ask is sent, with no pick', () => {
+        const markup = asking('sending')
+        expect(markup).toMatch(/role="status"[^>]*>Asking Ann…</)
+        expect(radios(markup)).toEqual([])
+        expect(markup).not.toContain('Pick a free server')
+    })
+
+    it('says who was asked and when they see it while it waits', () => {
+        const markup = asking('asking')
+        expect(markup).toMatch(/role="status"[^>]*>Asked Ann\. They see it between runs\.</)
+        expect(markup).toContain('data-play-with-ask="asking"')
+        expect(text(markup)).toContain('You get your own server on their map, linked with theirs.')
+        expect(markup).not.toContain('is asked first')
+        expect(radios(markup)).toEqual([])
+    })
+
+    it('says the same line for a decline and an expiry', () => {
+        const markup = asking('cannot')
+        expect(markup).toMatch(/role="status"[^>]*>Ann can(&#x27;|')t play right now\.</)
+        expect(markup).not.toContain('Asked Ann')
+        expect(radios(markup)).toEqual([])
+    })
+
+    it('shows an error in place, without a pick', () => {
+        const markup = asking('askFailed', { error: "That player isn't on a server right now." })
+        expect(markup).toMatch(/role="alert"[^>]*>That player isn(&#x27;|')t on a server right now\.</)
+        expect(markup).not.toContain('role="status"')
+        expect(radios(markup)).toEqual([])
     })
 })
 
@@ -116,5 +156,12 @@ describe('the dialog footer', () => {
     it('offers only Cancel while the steps run, and Close once the game has the link', () => {
         expect(footerButtons({ phase: 'running' })).toEqual(['Cancel'])
         expect(footerButtons({ phase: 'started' })).toEqual(['Close'])
+    })
+
+    it('offers only Cancel while asking, and Close once they cannot play or the ask failed', () => {
+        expect(footerButtons({ phase: 'sending' })).toEqual(['Cancel'])
+        expect(footerButtons({ phase: 'asking' })).toEqual(['Cancel'])
+        expect(footerButtons({ phase: 'cannot' })).toEqual(['Close'])
+        expect(footerButtons({ phase: 'askFailed' })).toEqual(['Close'])
     })
 })

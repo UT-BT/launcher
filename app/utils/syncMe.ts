@@ -22,12 +22,20 @@ export interface SyncRequests {
     sent: SyncPerson[]
 }
 
+export type PlayAnswer = 'play' | 'ask'
+
+export interface SyncJoinable {
+    id: string
+    answer: PlayAnswer
+}
+
 export interface SyncMe {
     mode: SyncMode
     max_list: number | null
     friends: SyncFriend[]
     requests: SyncRequests
     blocked: SyncPerson[]
+    joinable: SyncJoinable[]
 }
 
 export const SYNC_MODE_ASK: SyncMode = 2
@@ -125,7 +133,14 @@ function friend(raw: unknown): SyncFriend | null {
     return { ...base, playing: playing(raw.playing) }
 }
 
-function list<T extends SyncPerson>(raw: unknown, read: (row: unknown) => T | null): T[] {
+function joinable(raw: unknown): SyncJoinable | null {
+    if (!isRecord(raw)) return null
+    const id = playerId(raw.id)
+    if (!id || (raw.answer !== 'play' && raw.answer !== 'ask')) return null
+    return { id, answer: raw.answer }
+}
+
+function list<T extends { id: string }>(raw: unknown, read: (row: unknown) => T | null): T[] {
     if (!Array.isArray(raw)) return []
     const seen = new Set<string>()
     const rows: T[] = []
@@ -159,6 +174,7 @@ export function parseSyncMe(body: unknown): SyncMe | null {
         friends: list(body.friends, friend),
         requests: requests(body.requests),
         blocked: list(body.blocked, person),
+        joinable: list(body.joinable, joinable),
     }
 }
 
