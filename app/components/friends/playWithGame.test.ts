@@ -10,7 +10,7 @@ vi.mock('@/app/platform', () => ({
 }))
 vi.mock('@/app/hooks/useServerJoin', () => ({ desktopGamePort: () => port }))
 
-const { spectate, spectateServerById, WATCH_MESSAGES } = await import('./playWithGame')
+const { isGameOpen, spectate, spectateServerById, WATCH_MESSAGES } = await import('./playWithGame')
 
 const SERVER = { id: 'eu-1', ip: '203.0.113.7', hostport: 7777 }
 
@@ -63,5 +63,16 @@ describe('Watch', () => {
         fetchGatewayServers.mockRejectedValue(new Error('down'))
         expect(await spectateServerById('eu-1')).toBe(WATCH_MESSAGES.noList)
         expect(port.launchGame).not.toHaveBeenCalled()
+    })
+})
+
+describe('whether the game is open', () => {
+    it('follows the running game, and reads a failed check as closed', async () => {
+        port = fakePort(true)
+        expect(await isGameOpen()).toBe(true)
+        port = fakePort(false)
+        expect(await isGameOpen()).toBe(false)
+        port = { ...fakePort(false), isGameRunning: vi.fn(async () => { throw new Error('no game') }) }
+        expect(await isGameOpen()).toBe(false)
     })
 })

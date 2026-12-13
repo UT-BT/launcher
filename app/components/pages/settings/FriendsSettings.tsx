@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/app/components/ui/button'
 import { friendsDock } from '@/app/components/friends/friendsDockState'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
-import { saveSyncMode, type SyncMode } from '@/app/utils/syncMe'
+import { SYNC_PRIVACY, saveSyncMode, type SyncMode } from '@/app/utils/syncMe'
 import { SettingsSection } from './SettingsComponents'
 
 export const SYNC_MODE_OPTIONS: readonly { mode: SyncMode; label: string; line: string; detail: string }[] = [
@@ -36,19 +36,19 @@ export const SYNC_MODE_OPTIONS: readonly { mode: SyncMode; label: string; line: 
 
 export const SAVES_AT_ONCE = 'Saves at once and applies in game right away.'
 
-interface WhoCanJoinYouSettingProps {
+interface SyncPrivacySettingProps {
     mode: SyncMode
     saving: boolean
     error: string | null
     onChange: (mode: SyncMode) => void
 }
 
-export function WhoCanJoinYouSetting({ mode, saving, error, onChange }: WhoCanJoinYouSettingProps) {
+export function SyncPrivacySetting({ mode, saving, error, onChange }: SyncPrivacySettingProps) {
     const current = SYNC_MODE_OPTIONS.find(option => option.mode === mode) ?? SYNC_MODE_OPTIONS[1]
     return (
-        <SettingsSection title="Who can join you" description={SAVES_AT_ONCE} icon={UserCheck}>
+        <SettingsSection title={SYNC_PRIVACY} description={SAVES_AT_ONCE} icon={UserCheck}>
             <div className="space-y-3 p-4">
-                <div role="radiogroup" aria-label="Who can join you" className="grid gap-2 @md/panel:grid-cols-2">
+                <div role="radiogroup" aria-label={SYNC_PRIVACY} className="grid gap-2 @md/panel:grid-cols-2">
                     {SYNC_MODE_OPTIONS.map(option => {
                         const checked = option.mode === mode
                         return (
@@ -124,11 +124,11 @@ export function FriendsSettings({ accessToken, onLeave }: { accessToken: string;
         <div className="space-y-6">
             <div className="pl-1">
                 <h2 className="text-2xl font-bold tracking-tight">Friends</h2>
-                <p className="text-muted-foreground">Choose who can join you in game, and manage who you block.</p>
+                <p className="text-muted-foreground">Set your Sync Privacy: who sees you and joins you in game. Manage who you block.</p>
             </div>
             {sync.data ? (
                 <>
-                    <WhoCanJoinYouSetting mode={sync.data.mode} saving={saving} error={error} onChange={onChange} />
+                    <SyncPrivacySetting mode={sync.data.mode} saving={saving} error={error} onChange={onChange} />
                     <BlockedPlayersRow count={sync.data.blocked.length} onManage={manageBlocked} />
                 </>
             ) : sync.loaded ? (

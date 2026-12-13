@@ -14,6 +14,14 @@ export function launchPlayer(server: JoinTarget, options: JoinOptions): Promise<
     return joinServer(desktopGamePort(), server, false, options)
 }
 
+export async function isGameOpen(): Promise<boolean> {
+    try {
+        return await desktopGamePort().isGameRunning()
+    } catch {
+        return false
+    }
+}
+
 export async function spectate(server: JoinTarget): Promise<string | null> {
     try {
         const result = await joinServer(desktopGamePort(), server, true)

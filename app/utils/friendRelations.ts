@@ -24,6 +24,17 @@ export function addByName(relation: FriendRelation): { label: string; actionable
     return { label: ADD_BY_NAME[relation], actionable: relation === 'none' || relation === 'received' }
 }
 
+export interface BlockByName {
+    label: 'Block' | 'Unblock'
+    action: 'block' | 'unblock'
+    confirm: boolean
+}
+
+export function blockByName(relation: FriendRelation): BlockByName {
+    if (relation === 'blocked') return { label: 'Unblock', action: 'unblock', confirm: false }
+    return { label: 'Block', action: 'block', confirm: relation === 'friends' }
+}
+
 export const PILL_AVATARS = 3
 
 export interface DockCounts {

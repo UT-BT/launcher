@@ -141,7 +141,8 @@ is `'Unsupported'`.
   timeout; `999` means failed. The server browser pings unique IPs six at a time after
   each fetch, behind `capabilities.ping`.
 - **The Servers page** (`ServerBrowserPage.tsx`, cells in `pages/servers/ServerCells.tsx`,
-  columns in `pages/servers/serverColumns.ts`, rules in `app/utils/server-utils.ts`). It is built
+  table rows in `pages/servers/ServerTableRow.tsx`, columns in `pages/servers/serverColumns.ts`,
+  rules in `app/utils/server-utils.ts`). It is built
   for one-slot certified servers. One dense table, rows about 48 px:
   - Columns: a square map thumbnail (decorative), the map, the server, the player, watching,
     ping (desktop only, `capabilities.ping`) and the actions. There is no column menu and no
@@ -164,8 +165,16 @@ is `'Unsupported'`.
     server with players and a free slot gets both), and the favourite star. Play and Watch need
     `capabilities.game` and a valid install, and say why in their tooltip when disabled. The web
     and the phone cards show only the star. An occupied row also gets Play together before Watch
-    (`PlayTogetherButton`), aimed at a friend on it, else its first player; the column is
-    13.5 rem wide so all three fit at 1280 px ([friends.md](friends.md#play-together)).
+    (`PlayTogetherButton`), aimed at a friend on it, else its first player
+    ([friends.md](friends.md#play-together)). Its label comes from `RowTogether.label` ("Play
+    together" by default; a later change sets "Ask to play" or "Not joinable" in the same slot).
+  - **Fit.** The Actions column is `ACTIONS_WIDTH_REM` (16 rem): the widest of "Play together",
+    "Ask to play" and "Not joinable", then Watch and the star, with the cell's padding, so they
+    never overlap at 1280×720 or 1920×1080 with the sidebar expanded or collapsed. To make room,
+    Watching is 5.5 rem and the map's floor (`MAP_FLOOR_REM`) 8 rem; ping keeps 6 rem for
+    "998 ms". Row buttons never wrap their label, and the actions wrap inside their cell instead
+    of spilling out: a multi-slot server with Play, Play together, Watch and the star puts Watch
+    and the star on a second line, so nothing runs into its ping or slot count.
 - **Sections.** `buildServerSections(servers, filters, friendIds)` returns "Playing now"
   (synced groups first, ordered by their best ping, then the other occupied servers by ping) and
   "Free · N" (empty servers by ping). An unknown ping sorts last, then the server label. A server
@@ -180,7 +189,10 @@ is `'Unsupported'`.
   has no map. In the table the sync icon and "Synced group" (`SyncedGroupTitle`) sit in the Map
   column, the servers count in Server and the other counts in Player, and the Actions cell holds
   Play together on the desktop app ([friends.md](friends.md#play-together)); a card shows the
-  same as one line (`SyncedGroupHeader`), with no action. It counts
+  same as one line (`SyncedGroupHeader`), with no action. Each counts list stays on one line
+  (`SyncedGroupCounts` never wraps); in the table the Server and Player cells of a group row let
+  it run into the empty Watching and Ping cells beside them rather than break "· N friends" onto
+  a line of its own. It counts
   its servers
   (`member_count`, raised to the listed count), playing (players, never spectators), free
   (members with a free slot) and, signed in, friends (players or spectators). The counts cover
@@ -211,7 +223,11 @@ is `'Unsupported'`.
   friend icon, multi-slot players), `pages/servers/ServerGroup.test.tsx` (the header with no
   map), `pages/servers/serverColumns.test.ts` (every desktop column fits 1280 px with the
   sidebar expanded); `e2e/servers-page.spec.ts` (sections, groups, filters, the friend icon, the
-  1280×720 and 1920×1080 fit, a 360 px phone), `e2e/desktop-promo-servers.spec.ts` (type label
+  1280×720 and 1920×1080 fit, a 360 px phone, and "the page fits": at both sizes with the
+  sidebar expanded and collapsed, the group counts stay on one line and the friends pill clears
+  the last row; then `e2e/serverRowsHarness.html` renders the desktop app's rows, with Play
+  together, Ask to play, Not joinable, Watch, the star and a multi-slot row, at the table's real
+  width, and no two row buttons overlap and nothing leaves its cell), `e2e/desktop-promo-servers.spec.ts` (type label
   and lock) and `e2e/mobile/player-server-cards.spec.ts` (the cards).
 
 ### The game already running

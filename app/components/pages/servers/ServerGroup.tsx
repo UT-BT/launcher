@@ -21,7 +21,7 @@ export function SyncedGroupTitle() {
 
 export function SyncedGroupCounts({ counts }: { counts: string[] }) {
     return (
-        <ul className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+        <ul className="flex flex-nowrap items-center gap-x-2 whitespace-nowrap text-xs text-muted-foreground" data-group-counts>
             {counts.map((count, index) => (
                 <li key={count} className={cn('inline-flex items-center gap-2 whitespace-nowrap', index > 0 && "before:content-['·'] before:text-muted-foreground/50")}>
                     {count}

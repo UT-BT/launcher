@@ -68,7 +68,7 @@ web placeholder group below), and add the panel to each shell that shows it.
   Seasonal also dismisses Home's new-theme notice (`utbt:seasonalNotice:v1`). Dev builds add a
   "Season preview" select that writes the session preview. No IPC, works on both targets
   ([styling.md](../../../../agents/styling.md#the-seasonal-card)).
-- **Launcher Friends**: Who can join you and the blocked count, from the account's `/sync/me`
+- **Launcher Friends**: Sync Privacy and the blocked count, from the account's `/sync/me`
   data, not launcher state. A choice saves at once with `PUT /sync/me/mode`; Manage in Friends
   closes Settings and opens the Friends dock on Blocked.
 - **Launcher Privacy**: analytics consent (`app/utils/telemetry.ts`) and data deletion. Between

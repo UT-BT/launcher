@@ -25,7 +25,7 @@ export const PLAY_LINES = {
     explanation: 'You get your own server on their map, linked with theirs.',
     noFreeServer: 'No free server right now. Watch them instead, or try again in a minute.',
     ready: 'Ready: already linked with their group',
-    ownOff: "Your setting is Off, so you can't play together.",
+    ownOff: "Your Sync Privacy is Off, so you can't play together.",
     signedOut: 'Sign in to play together.',
     inGame: 'Unreal Tournament has the link. You link up once you spawn.',
 } as const
@@ -93,13 +93,24 @@ export function relationLine(name: string, friend: boolean): string {
     return friend ? 'Friends link up without asking.' : `${name} is asked first and sees it between runs.`
 }
 
-export function playSteps({ server, mapName, name, friend }: { server: Server; mapName: string; name: string; friend: boolean }): string[] {
+export const GAME_STEP = {
+    start: 'Starting Unreal Tournament',
+    open: 'Sending the link to Unreal Tournament',
+} as const
+
+export function playSteps({ server, mapName, name, friend, gameOpen }: {
+    server: Server
+    mapName: string
+    name: string
+    friend: boolean
+    gameOpen: boolean
+}): string[] {
     const label = serverLabel(server)
     const map = displayMapName(mapName)
     return [
         `Holding ${label} for you`,
         sameMap(server.map_name, mapName) ? `${label} is already on ${map}` : `Switching ${label} to ${map}`,
-        'Starting Unreal Tournament',
+        gameOpen ? GAME_STEP.open : GAME_STEP.start,
         friend ? `Linking up with ${name}` : `Asking ${name} to link up`,
     ]
 }

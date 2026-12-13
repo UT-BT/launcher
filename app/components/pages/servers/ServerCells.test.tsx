@@ -89,9 +89,20 @@ describe('Play together on a row', () => {
         expect(buttons(occupied, null, TOGETHER)).toEqual(['Favorite DE 7'])
     })
 
-    it('is disabled with the reason, such as your own setting Off', () => {
-        const markup = render(<PlayTogetherButton together={{ ...TOGETHER, disabledReason: 'Your setting is Off.' }} />)
-        expect(markup).toMatch(/data-tooltip="Your setting is Off\."[^]*<button[^>]*disabled=""/)
+    it('is disabled with the reason, such as your own Sync Privacy Off', () => {
+        const markup = render(<PlayTogetherButton together={{ ...TOGETHER, disabledReason: 'Your Sync Privacy is Off.' }} />)
+        expect(markup).toMatch(/data-tooltip="Your Sync Privacy is Off\."[^]*<button[^>]*disabled=""/)
+    })
+
+    it('reads the label it is given, in the same slot before Watch', () => {
+        expect(buttons(occupied, JOIN, { ...TOGETHER, label: 'Ask to play' })).toEqual(['Ask to play', 'Watch', 'Favorite DE 7'])
+        expect(buttons(occupied, JOIN, { ...TOGETHER, label: 'Not joinable' })).toEqual(['Not joinable', 'Watch', 'Favorite DE 7'])
+    })
+
+    it('wraps the row actions inside their cell rather than letting them run into each other', () => {
+        const markup = render(<ServerRowActions server={occupied} join={JOIN} together={TOGETHER} favorite={FAVORITE} />)
+        expect(markup).toMatch(/class="[^"]*flex-wrap[^"]*" data-server-actions/)
+        expect(markup).toMatch(/<button[^>]*class="[^"]*whitespace-nowrap/)
     })
 })
 

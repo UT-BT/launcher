@@ -33,6 +33,8 @@ export interface SyncMe {
 export const SYNC_MODE_ASK: SyncMode = 2
 export const SYNC_MODE_OFF: SyncMode = 4
 
+export const SYNC_PRIVACY = 'Sync Privacy'
+
 export const PLAYER_ID = /^[1-9]\d{0,19}$/
 
 const MAX_NAME_LENGTH = 64

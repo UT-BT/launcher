@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SyncMe } from './syncMe'
-import { addByName, dockCounts, friendRelation, splitFriends } from './friendRelations'
+import { addByName, blockByName, dockCounts, friendRelation, splitFriends } from './friendRelations'
 
 const playingAt = (map: string) => ({ server_id: 'srv', map_name: map, spectator: false })
 
@@ -47,6 +47,18 @@ describe('add by name', () => {
         ['blocked', 'Blocked', false],
     ] as const)('a %s result reads %s', (relation, label, actionable) => {
         expect(addByName(relation)).toEqual({ label, actionable })
+    })
+})
+
+describe('block from the search', () => {
+    it.each([
+        ['none', 'Block', 'block', false],
+        ['received', 'Block', 'block', false],
+        ['sent', 'Block', 'block', false],
+        ['friends', 'Block', 'block', true],
+        ['blocked', 'Unblock', 'unblock', false],
+    ] as const)('a %s result reads %s', (relation, label, action, confirm) => {
+        expect(blockByName(relation)).toEqual({ label, action, confirm })
     })
 })
 

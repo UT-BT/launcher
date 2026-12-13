@@ -9,7 +9,7 @@ import { abortableSleep, runPlayTogether, type FlowDeps, type FlowErrorKind } fr
 import type { Server } from '@/app/utils/server-utils'
 import { createHold, readHold } from '@/app/utils/syncHolds'
 import { PlayWithBody, PlayWithFooter, type PlayWithPhase } from './PlayWithView'
-import { WATCH_MESSAGES, launchPlayer, pingMissing, spectate } from './playWithGame'
+import { WATCH_MESSAGES, isGameOpen, launchPlayer, pingMissing, spectate } from './playWithGame'
 import { playWith, usePlayWith, type PlayWithRequest } from './playWithState'
 
 const nextNonce = createNonceSource()
@@ -62,6 +62,7 @@ function PlayWithDialog({ request, accessToken }: { request: PlayWithRequest; ac
     const [done, setDone] = useState(0)
     const [error, setError] = useState<string | null>(null)
     const [chosen, setChosen] = useState<Server | null>(null)
+    const [gameOpen, setGameOpen] = useState(false)
     const controller = useRef<AbortController | null>(null)
 
     useEffect(() => () => controller.current?.abort(), [])
@@ -89,6 +90,10 @@ function PlayWithDialog({ request, accessToken }: { request: PlayWithRequest; ac
         setPhase('running')
         setDone(0)
         setError(null)
+        setGameOpen(false)
+        void isGameOpen().then(open => {
+            if (!run.signal.aborted) setGameOpen(open)
+        })
         const deps: FlowDeps = {
             createHold: (hold, signal) => createHold(accessToken, hold, signal),
             readHold: (hold, signal) => readHold(accessToken, hold, signal),
@@ -150,7 +155,7 @@ function PlayWithDialog({ request, accessToken }: { request: PlayWithRequest; ac
                 showAll={showAll}
                 selectedId={selected?.server.id ?? null}
                 phase={phase}
-                steps={chosen ? playSteps({ server: chosen, mapName, name: target.name, friend }) : []}
+                steps={chosen ? playSteps({ server: chosen, mapName, name: target.name, friend, gameOpen }) : []}
                 done={done}
                 error={error ?? (listFailed && servers.length === 0 ? WATCH_MESSAGES.noList : null)}
                 showPing={capabilities.ping}

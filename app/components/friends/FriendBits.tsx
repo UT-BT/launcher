@@ -13,6 +13,26 @@ export const FRIEND_BUTTON_QUIET =
 export const FRIEND_BUTTON_DANGER =
     'border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/25 hover:text-red-200 hover:border-red-500/50'
 
+export function blockQuestion(name: string): string {
+    return `Block ${name}? They aren't told.`
+}
+
+export function ConfirmLine({ text, confirm, busy, onConfirm, onCancel }: {
+    text: string
+    confirm: string
+    busy: boolean
+    onConfirm: () => void
+    onCancel: () => void
+}) {
+    return (
+        <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-8 text-xs text-muted-foreground">
+            <span>{text}</span>
+            <button type="button" disabled={busy} onClick={onConfirm} className={cn(FRIEND_BUTTON, FRIEND_BUTTON_DANGER)}>{confirm}</button>
+            <button type="button" onClick={onCancel} className={cn(FRIEND_BUTTON, FRIEND_BUTTON_QUIET)}>Cancel</button>
+        </div>
+    )
+}
+
 export function RelationChip({ children, positive = false }: { children: ReactNode; positive?: boolean }) {
     return (
         <span

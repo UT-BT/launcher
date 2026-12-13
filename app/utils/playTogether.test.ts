@@ -128,18 +128,25 @@ describe('the lines', () => {
     })
 
     it('names every step, with the switch or the map already there, and the link or the ask', () => {
-        expect(playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', friend: true })).toEqual([
+        expect(playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', friend: true, gameOpen: false })).toEqual([
             'Holding DE 4 for you',
             'Switching DE 4 to Their',
             'Starting Unreal Tournament',
             'Linking up with Ann',
         ])
-        expect(playSteps({ server: server(4, { map_name: 'ctf-bt-their' }), mapName: 'CTF-BT-Their', name: 'Bob', friend: false })).toEqual([
+        expect(playSteps({ server: server(4, { map_name: 'ctf-bt-their' }), mapName: 'CTF-BT-Their', name: 'Bob', friend: false, gameOpen: false })).toEqual([
             'Holding DE 4 for you',
             'DE 4 is already on Their',
             'Starting Unreal Tournament',
             'Asking Bob to link up',
         ])
+    })
+
+    it('sends the link to the game instead of starting it when the game is already open', () => {
+        const open = playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', friend: true, gameOpen: true })
+        expect(open[2]).toBe('Sending the link to Unreal Tournament')
+        expect(open).not.toContain('Starting Unreal Tournament')
+        expect(playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', friend: true, gameOpen: false })[2]).toBe('Starting Unreal Tournament')
     })
 })
 

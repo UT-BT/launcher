@@ -178,10 +178,13 @@ export interface RowJoin {
 export interface RowTogether {
     disabledReason: string | null
     onOpen: () => void
+    label?: string
 }
 
+export const PLAY_TOGETHER = 'Play together'
+
 const ROW_BUTTON =
-    'inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 touch:min-h-11 rounded-md text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+    'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-1 touch:min-h-11 rounded-md text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
 
 function RowButton({ label, tooltip, disabled, onClick, icon, accent }: {
     label: string
@@ -216,7 +219,7 @@ function RowButton({ label, tooltip, disabled, onClick, icon, accent }: {
 export function PlayTogetherButton({ together }: { together: RowTogether }) {
     return (
         <RowButton
-            label="Play together"
+            label={together.label ?? PLAY_TOGETHER}
             tooltip={together.disabledReason ?? 'Get your own server on their map, linked with theirs'}
             disabled={together.disabledReason !== null}
             onClick={together.onOpen}
@@ -236,7 +239,7 @@ export function ServerRowActions({ server, join, together = null, favorite }: {
     const occupied = isOccupied(server)
     const disabled = join?.disabledReason ?? null
     return (
-        <div className="flex items-center justify-end gap-1.5" data-server-actions>
+        <div className="flex flex-wrap items-center justify-end gap-1" data-server-actions>
             {join && free && (
                 <RowButton
                     label="Play"

@@ -46,17 +46,17 @@ describe('dock friend rows on the desktop app', () => {
         ])
     })
 
-    it('disable Play with your own setting Off, with a hint that links to Settings › Friends, and keep Watch', () => {
+    it('disable Play with your own Sync Privacy Off, with a hint that links to Settings › Friends, and keep Watch', () => {
         const markup = render({ ...PLAY, ownOff: true })
         const all = buttons(markup)
         expect(all.find(button => button.label === 'Play with Ann')?.disabled).toBe(true)
         expect(all.find(button => button.label === 'Watch Ann')?.disabled).toBe(false)
-        expect(markup).toContain('data-tooltip="Your setting is Off, so you can&#x27;t play together."')
+        expect(markup).toContain('data-tooltip="Your Sync Privacy is Off, so you can&#x27;t play together."')
         expect(markup.match(/data-own-off-hint/g)).toHaveLength(1)
         expect(markup).toContain('Change it in Settings › Friends')
     })
 
-    it('show no hint while your setting is on', () => {
+    it('show no hint while your Sync Privacy is on', () => {
         expect(render(PLAY)).not.toContain('data-own-off-hint')
     })
 

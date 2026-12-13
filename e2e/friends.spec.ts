@@ -254,30 +254,106 @@ test.describe('desktop', () => {
         await pill(page).click()
         await card(page).getByRole('textbox', { name: 'Add a friend by name' }).fill('Fox')
         const results = card(page).getByRole('list', { name: 'Players found' })
-        await expect(results.locator(`[data-search-result="${FAY.id}"] button`)).toHaveText('Add')
-        await expect(results.locator(`[data-search-result="${DAN.id}"] button`)).toHaveText('Accept')
-        await expect(results.locator(`[data-search-result="${GIL.id}"] button`)).toHaveText('Requested')
-        await expect(results.locator(`[data-search-result="${ANN.id}"] button`)).toHaveText('Friends')
-        await expect(results.locator(`[data-search-result="${EVE.id}"] button`)).toHaveText('Blocked')
-        await expect(results.locator(`[data-search-result="${GIL.id}"] button`)).toBeDisabled()
+        const relation = (id: string) => results.locator(`[data-search-result="${id}"] [data-relation-button]`)
+        await expect(relation(FAY.id)).toHaveText('Add')
+        await expect(relation(DAN.id)).toHaveText('Accept')
+        await expect(relation(GIL.id)).toHaveText('Requested')
+        await expect(relation(ANN.id)).toHaveText('Friends')
+        await expect(relation(EVE.id)).toHaveText('Blocked')
+        await expect(relation(GIL.id)).toBeDisabled()
 
         await results.getByRole('button', { name: `Add ${FAY.name}` }).click()
-        await expect(results.locator(`[data-search-result="${FAY.id}"] button`)).toHaveText('Requested')
+        await expect(relation(FAY.id)).toHaveText('Requested')
         await results.getByRole('button', { name: `Accept ${DAN.name}` }).click()
-        await expect(results.locator(`[data-search-result="${DAN.id}"] button`)).toHaveText('Friends')
+        await expect(relation(DAN.id)).toHaveText('Friends')
         expect(writesOf(sync)).toEqual([`PUT /sync/me/friends/${FAY.id}`, `PUT /sync/me/friends/${DAN.id}`])
+    })
+
+    test('every add-by-name result has a visible Block beside its relation, which reads Unblock once you block them', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        await card(page).getByRole('textbox', { name: 'Add a friend by name' }).fill('Fox')
+        const results = card(page).getByRole('list', { name: 'Players found' })
+        const result = (id: string) => results.locator(`[data-search-result="${id}"]`)
+        const block = (id: string) => result(id).locator('[data-block-button]')
+        for (const person of [FAY, DAN, GIL, ANN]) {
+            await expect(block(person.id)).toBeVisible()
+            await expect(block(person.id)).toHaveText('Block')
+            await expect(result(person.id).locator('[data-relation-button]')).toBeVisible()
+        }
+        await expect(block(EVE.id)).toHaveText('Unblock')
+
+        await results.getByRole('button', { name: `Block ${FAY.name}` }).click()
+        await expect(block(FAY.id)).toHaveText('Unblock')
+        await expect(result(FAY.id).locator('[data-relation-button]')).toHaveText('Blocked')
+
+        await results.getByRole('button', { name: `Block ${DAN.name}` }).click()
+        await expect(block(DAN.id)).toHaveText('Unblock')
+
+        await results.getByRole('button', { name: `Block ${ANN.name}` }).click()
+        await expect(result(ANN.id)).toContainText(`Block ${ANN.name}? They aren't told.`)
+        expect(writesOf(sync)).toEqual([`PUT /sync/me/blocks/${FAY.id}`, `PUT /sync/me/blocks/${DAN.id}`])
+        await result(ANN.id).getByRole('button', { name: 'Block', exact: true }).click()
+        await expect(block(ANN.id)).toHaveText('Unblock')
+        await expect(result(ANN.id)).not.toContainText("They aren't told.")
+
+        await results.getByRole('button', { name: `Unblock ${EVE.name}` }).click()
+        await expect(block(EVE.id)).toHaveText('Block')
+        await expect(result(EVE.id).locator('[data-relation-button]')).toHaveText('Add')
+
+        sync.failNext = { status: 503, message: "Friends can't be changed right now. Try again in a minute." }
+        await results.getByRole('button', { name: `Block ${GIL.name}` }).click()
+        await expect(card(page).getByRole('alert')).toHaveText("Friends can't be changed right now. Try again in a minute.")
+        await expect(block(GIL.id)).toHaveText('Block')
+        await expect(result(GIL.id).locator('[data-relation-button]')).toHaveText('Requested')
+
+        expect(writesOf(sync)).toEqual([
+            `PUT /sync/me/blocks/${FAY.id}`, `PUT /sync/me/blocks/${DAN.id}`, `PUT /sync/me/blocks/${ANN.id}`,
+            `DELETE /sync/me/blocks/${EVE.id}`, `PUT /sync/me/blocks/${GIL.id}`,
+        ])
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 2 friends')
+        await tab(page, 'Requests').click()
+        await expect(card(page).getByRole('list', { name: 'Received' })).not.toContainText(DAN.name)
+        await tab(page, 'Blocked').click()
+        await expect(card(page).getByRole('list', { name: 'Blocked' })).toHaveText(new RegExp(`${FAY.name}.*${DAN.name}.*${ANN.name}`))
+    })
+
+    test('the Blocked tab has its own Block a player search', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        await tab(page, 'Blocked').click()
+        const search = card(page).getByRole('textbox', { name: 'Block a player' })
+        await expect(search).toBeVisible()
+        await search.fill('Fox')
+        const results = card(page).getByRole('list', { name: 'Players to block' })
+        await expect(results.locator('[data-search-result]')).toHaveCount(5)
+        await expect(results.locator('[data-relation-button]')).toHaveCount(0)
+        await expect(results.locator(`[data-search-result="${EVE.id}"] [data-block-button]`)).toHaveText('Unblock')
+
+        await results.getByRole('button', { name: `Block ${FAY.name}` }).click()
+        const blocked = card(page).getByRole('list', { name: 'Blocked' })
+        await expect(blocked).toContainText(FAY.name)
+        await expect(results.locator(`[data-search-result="${FAY.id}"] [data-block-button]`)).toHaveText('Unblock')
+
+        await results.getByRole('button', { name: `Unblock ${EVE.name}` }).click()
+        await expect(blocked).not.toContainText(EVE.name)
+        expect(writesOf(sync)).toEqual([`PUT /sync/me/blocks/${FAY.id}`, `DELETE /sync/me/blocks/${EVE.id}`])
     })
 
     test('the gear opens Settings › Friends, which saves at once and opens the dock on Blocked', async ({ page }) => {
         const sync = await serve(page)
         await page.goto('/servers')
         await pill(page).click()
-        await card(page).getByRole('button', { name: 'Friends settings' }).click()
+        await card(page).getByRole('button', { name: 'Sync Privacy' }).click()
         const settings = page.locator('[data-modal-backdrop]').filter({ has: page.getByRole('heading', { name: 'Settings', level: 3 }) })
         await expect(settings.getByRole('heading', { name: 'Friends', level: 2 })).toBeVisible()
         await expect(card(page)).toHaveCount(0)
+        await expect(settings.getByRole('heading', { name: 'Sync Privacy' })).toBeVisible()
+        await expect(page.getByText(/who can join you/i)).toHaveCount(0)
 
-        const group = settings.getByRole('radiogroup', { name: 'Who can join you' })
+        const group = settings.getByRole('radiogroup', { name: 'Sync Privacy' })
         const line = settings.locator('[data-mode-line]')
         await expect(group.getByRole('radio', { name: /^Ask/ })).toHaveAttribute('aria-checked', 'true')
         await expect(line).toHaveText('Friends join you straight away. Anyone else asks, and you see it between runs.')
@@ -389,12 +465,33 @@ test.describe('on a phone', () => {
         expect(writesOf(sync)).toEqual([`PUT /sync/me/friends/${DAN.id}`])
     })
 
+    test('search results keep Block visible beside their relation, inside the sheet and big enough for a finger', async ({ page }) => {
+        await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        const sheet = page.locator('[data-modal-backdrop]').filter({ has: page.locator('[data-friends-dock-panel]') })
+        await sheet.getByRole('textbox', { name: 'Add a friend by name' }).fill('Fox')
+        const results = sheet.getByRole('list', { name: 'Players found' })
+        await expect(results.locator('[data-search-result]')).toHaveCount(5)
+        const width = page.viewportSize()!.width
+        for (const button of await results.locator('[data-relation-button], [data-block-button]').all()) {
+            await expect(button).toBeVisible()
+            const box = (await button.boundingBox())!
+            expect(box.height).toBeGreaterThanOrEqual(44)
+            expect(box.x + box.width).toBeLessThanOrEqual(width)
+        }
+        await tab(page, 'Blocked').click()
+        await expect(sheet.getByRole('textbox', { name: 'Block a player' })).toBeVisible()
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect(overflow).toBeLessThanOrEqual(1)
+    })
+
     test('Settings › Friends fits a phone and its controls fit a finger', async ({ page }) => {
         await serve(page)
         await page.goto('/servers')
         await pill(page).click()
-        await page.getByRole('button', { name: 'Friends settings' }).click()
-        const group = page.getByRole('radiogroup', { name: 'Who can join you' })
+        await page.getByRole('button', { name: 'Sync Privacy' }).click()
+        const group = page.getByRole('radiogroup', { name: 'Sync Privacy' })
         await expect(group).toBeVisible()
         for (const control of [...await group.getByRole('radio').all(), page.getByRole('button', { name: 'Manage in Friends' })]) {
             const box = (await control.boundingBox())!

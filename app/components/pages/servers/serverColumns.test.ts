@@ -4,10 +4,11 @@ import { MAP_FLOOR_REM, serverColumnSpecs } from './serverColumns'
 
 const SIDEBAR_EXPANDED_PX = 256
 const CONTENT_PADDING_PX = 64
+const MAIN_RIGHT_PADDING_PX = 4
 const TABLE_BORDER_PX = 2
 const SCROLLBAR_GUTTER_REM = 1
 
-const tableRem = (windowPx: number) => (windowPx - SIDEBAR_EXPANDED_PX - CONTENT_PADDING_PX - TABLE_BORDER_PX) / 16 - SCROLLBAR_GUTTER_REM
+const tableRem = (windowPx: number) => (windowPx - SIDEBAR_EXPANDED_PX - CONTENT_PADDING_PX - MAIN_RIGHT_PADDING_PX - TABLE_BORDER_PX) / 16 - SCROLLBAR_GUTTER_REM
 
 const layoutAt = (windowPx: number, caps: { ping: boolean; game: boolean }) => {
     const columns: ResponsiveColumn[] = serverColumnSpecs(caps)

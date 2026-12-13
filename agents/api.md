@@ -68,7 +68,7 @@ Anything that needs the main process goes over IPC: see
 | Account state blob (`fetchUserState` / `mergeUserState`, used only by `app/utils/userState.ts`) | [state-patterns.md](state-patterns.md) |
 | Sidebar "new" badges (`fetchNavBadges` / `markSectionSeen`) | [navigation.md](navigation.md) |
 | Web sign-in (`/auth/discord/token`, `/auth/discord/refresh`) | [web-target.md](web-target.md) |
-| Your Friends, blocks and Who can join you (`/sync/me`) | [friends.md](features/friends.md) |
+| Your Friends, blocks and Sync Privacy (`/sync/me`) | [friends.md](features/friends.md) |
 
 `fetchAuditLog` / `fetchAuditLogCount` take `actors` (`staff` / `players` / `all`);
 `staff`, the default, keeps player-written rows, such as a mapper replacing their own

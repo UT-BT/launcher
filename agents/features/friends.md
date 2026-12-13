@@ -18,12 +18,12 @@ game's own changes show here on the next read.
 | `app/utils/syncMe.ts` | the `/sync/me` types, `parseSyncMe`, the six fetchers, `SyncMeError` and the plain messages (`syncMe.test.ts`) |
 | `app/utils/syncMeStore.ts` | the one shared store: reads, the live poll at its owners' shortest cadence, writes that answer the fresh body (`syncMeStore.test.ts`) |
 | `app/hooks/useSyncMe.ts` | `useSyncMe(accessToken, { refreshMs })`: the store as `{ data, loaded, error, refresh, write }` |
-| `app/utils/friendRelations.ts` | your relation to a player, the add-by-name labels, the pill's counts and the playing / not playing split (`friendRelations.test.ts`) |
+| `app/utils/friendRelations.ts` | your relation to a player, the add-by-name and Block/Unblock labels, the pill's counts and the playing / not playing split (`friendRelations.test.ts`) |
 | `app/components/friends/friendsDockState.ts` | the dock's open state and tab, shared by the shell, the dock and Settings (`friendsDockState.test.ts`) |
 | `app/components/friends/FriendsDock.tsx` | the pill, the desktop card and the phone sheet; opens from an old `/friends` link |
 | `app/components/friends/FriendsDockPanel.tsx` | the card's content: header, add by name, the three tabs and their rows (lazy, loaded on the first open) |
-| `app/components/friends/FriendSearch.tsx` | add a friend by name over the players search |
-| `app/components/friends/FriendBits.tsx` | the shared button styles and the relation chip |
+| `app/components/friends/FriendSearch.tsx` | the players search: add by name with Block beside it, and the Blocked tab's "Block a player" |
+| `app/components/friends/FriendBits.tsx` | the shared button styles, the ask-once line (`ConfirmLine`, `blockQuestion`) and the relation chip |
 | `app/components/friends/ProfileFriendActions.tsx` | the profile buttons (`ProfileFriendActions.test.tsx`) |
 | `app/components/pages/settings/FriendsSettings.tsx` | Settings › Friends (`FriendsSettings.test.tsx`) |
 | `app/utils/playTogether.ts` | Play together's pick, its lines and steps, who a button aims at, the nonce (`playTogether.test.ts`) |
@@ -46,7 +46,7 @@ Every call sends the signed-in user's bearer and acts on that account only; the 
 
 | Field | Holds |
 |---|---|
-| `mode` | "Who can join you": 1 Open, 2 Ask, 3 Friends only, 4 Off; missing or unknown reads as Ask |
+| `mode` | Sync Privacy: 1 Open, 2 Ask, 3 Friends only, 4 Off; missing or unknown reads as Ask |
 | `max_list` | the cap on each list; `null` when absent |
 | `friends` | `{ id, name, playing }`: mutual friends, playing first, then by name |
 | `requests.received` | `{ id, name }`: requests sent to you, minus anyone you block |
@@ -65,7 +65,7 @@ Writes answer the fresh `GET` body:
 
 | Fetcher | Call | Means |
 |---|---|---|
-| `saveSyncMode(token, mode)` | `PUT /sync/me/mode` with `{ "mode": 1-4 }` | Who can join you |
+| `saveSyncMode(token, mode)` | `PUT /sync/me/mode` with `{ "mode": 1-4 }` | Sync Privacy |
 | `addFriend(token, id)` | `PUT /sync/me/friends/<id>` | send a request, or accept theirs |
 | `removeFriend(token, id)` | `DELETE /sync/me/friends/<id>` | cancel, decline or remove |
 | `blockPlayer(token, id)` | `PUT /sync/me/blocks/<id>` | block; also ends any friendship or request |
@@ -109,7 +109,10 @@ server browser), so they agree after a write.
 
 Signed in only, on every page, on the desktop app and the web. `AppLayout` lazy-loads
 `FriendsDock` once there is an access token, and leaves a 4 rem spacer under the page content so
-the pill never hides the end of a page. Signed out there is no dock.
+the pill never hides the end of a page. That one spacer covers every page with a table or list
+that reaches the bottom: scrolled to the end, the last row and its buttons sit above the pill
+(`e2e/servers-page.spec.ts` checks the Servers page at 1280×720 and 1920×1080, sidebar expanded
+and collapsed). Signed out there is no dock.
 
 - **Pill**, fixed bottom right (`DOCK_POSITION`: 1 rem from the edge, inside the safe area and
   above the tab bar): up to three avatars of friends playing, "Friends", "N playing", and a red
@@ -120,11 +123,16 @@ the pill never hides the end of a page. Signed out there is no dock.
   height inside a 720p window and never reaches the window's own controls. It takes focus when it
   opens; Escape or the collapse button closes it and gives focus back to the pill. It stays open
   while you move between pages.
-- **Header**: "Friends", "N playing · M friends", a gear that closes the dock and opens Settings
-  on Friends, and the collapse button.
+- **Header**: "Friends", "N playing · M friends", a gear named "Sync Privacy" (its label and
+  tooltip) that closes the dock and opens Settings on Friends, and the collapse button.
 - **Add by name**: a players search (2 characters, 300 ms, six results, you left out). Each
-  result's button reads Add, Accept, Requested, Friends or Blocked (`addByName`); only Add and
-  Accept act. A result's button follows the write at once.
+  result has two visible buttons:
+  - its relation: Add, Accept, Requested, Friends or Blocked (`addByName`); only Add and Accept act;
+  - Block, or Unblock once you block them (`blockByName`). Blocking a friend asks once in the
+    result ("Block Ann? They aren't told."), as the friend row's menu does; anyone else is blocked
+    at once. A block drops their friendship or request, as every other Block does.
+
+  Both buttons follow the write at once; a failed write shows its message under the search.
 - **Tabs** (`role="tablist"`, arrow keys move between them; Requests carries the received count):
   - **Friends**: "Playing now" rows (avatar and name through `PlayerInfo`, the map under it) and
     "Not playing" rows (name only). No server: the map is all a row says. Each row has a ⋯ menu
@@ -133,7 +141,10 @@ the pill never hides the end of a page. Signed out there is no dock.
     Watch before ⋯ ([Play together](#play-together)); a spectating friend has Watch only.
   - **Requests**: Received rows with Accept, Decline and Block, under "They aren't told if you
     decline or block."; Sent rows say "Waiting for them to accept", with Cancel.
-  - **Blocked**: "A blocked player isn't told.", each row with Unblock.
+  - **Blocked**: its own "Block a player" search first (the same `FriendSearch` with
+    `purpose="block"`: Block or Unblock only, no relation button, results listed as "Players to
+    block"), then "A blocked player isn't told." and each row with Unblock. Its errors show at the
+    top of the tab.
 - A row's name opens the player's profile.
 
 `friendsDock` (`friendsDockState.ts`) holds `{ open, tab }`; `open(tab)` opens on a tab, and the
@@ -150,7 +161,8 @@ Friends page, route, sidebar entry or route contract row any more.
 `launcher-friends` in the Launcher group of Settings, on desktop (after Demos) and the web (after
 Appearance), shown only while signed in. The gear in the dock opens Settings on it.
 
-- **Who can join you**: four radio buttons, each with its own line: Open "Anyone can join you
+- **Sync Privacy** (the section and its radio group carry the name; it was "Who can join you"):
+  four radio buttons, each with its own line: Open "Anyone can join you
   without asking.", Ask "Friends join without asking. Anyone else asks first.", Friends only
   "Only friends can see you and join you.", Off "Nobody can see you or join you.". Under them one
   line follows the setting:
@@ -214,8 +226,8 @@ none of its buttons.
 
 - A target is a player, never a spectator, never you, and only with an account id. A row or
   header without one has no Play together.
-- **Your own setting Off** disables Play and Play together ("Your setting is Off, so you can't
-  play together." as the tooltip), and one hint with "Change it in Settings › Friends" shows once:
+- **Your own Sync Privacy Off** disables Play and Play together ("Your Sync Privacy is Off, so
+  you can't play together." as the tooltip), and one hint with "Change it in Settings › Friends" shows once:
   above the Playing now rows in the dock, above the table on the Servers page. Watch stays.
 - A missing or unsupported install disables them all with the row Play's reason
   (`gameDisabledReason`). Signed out, the Servers page's Play together says "Sign in to play
@@ -254,10 +266,12 @@ fresh, keeps known pings and pings the rest. When that read fails with nothing t
    `{ hold, state }` (`switching` or `ready`); the hold id is 16 lowercase hex characters.
 2. "Switching <server> to <map>" (or "<server> is already on <map>"): while `switching`,
    `GET /sync/me/holds/<hold id>` once a second for at most 60 s, until `ready`.
-3. "Starting Unreal Tournament": `joinServer(…, { syncHold, syncJoin })` launches the game or
-   hands the running game the link, with `SyncHold=<hold id>` and `SyncJoin=<their id>-<nonce>`
-   ([game.md](game.md)). The nonce is 1 to 999 999 999 from `crypto.getRandomValues`, never the
-   same twice in a row.
+3. "Starting Unreal Tournament", or "Sending the link to Unreal Tournament" when the game is
+   already open (`isGameOpen` in `playWithGame.ts`, asked once when Play together starts; a failed
+   check reads as closed): `joinServer(…, { syncHold, syncJoin })` launches the game or hands the
+   running game the link, with `SyncHold=<hold id>` and `SyncJoin=<their id>-<nonce>`
+   ([game.md](game.md)). The running game is never closed. The nonce is 1 to 999 999 999 from
+   `crypto.getRandomValues`, never the same twice in a row.
 4. "Linking up with <name>" (or "Asking <name> to link up"): this happens in game once you spawn,
    so the step stays current under "Unreal Tournament has the link. You link up once you spawn.",
    and the footer says Close.

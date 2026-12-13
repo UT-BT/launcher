@@ -5,16 +5,18 @@ import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/app/components/ui/dropdown-menu'
 import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
+import { Tooltip } from '@/app/components/ui/tooltip'
 import { capabilities } from '@/app/platform'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
+import type { PlayerListRow } from '@/app/utils/api'
 import { displayMapName } from '@/app/utils/format'
 import { dockCounts, friendRelation, splitFriends } from '@/app/utils/friendRelations'
 import { gameDisabledReason, type InstallationStatus } from '@/app/utils/playTogether'
 import { SYNC_ME_OPEN_REFRESH_MS } from '@/app/utils/syncMeStore'
 import {
-    SYNC_MODE_OFF, addFriend, blockPlayer, removeFriend, unblockPlayer, type SyncFriend, type SyncMe, type SyncPerson,
+    SYNC_MODE_OFF, SYNC_PRIVACY, addFriend, blockPlayer, removeFriend, unblockPlayer, type SyncFriend, type SyncMe, type SyncPerson,
 } from '@/app/utils/syncMe'
-import { FRIEND_BUTTON, FRIEND_BUTTON_ACCENT, FRIEND_BUTTON_DANGER, FRIEND_BUTTON_QUIET } from './FriendBits'
+import { ConfirmLine, FRIEND_BUTTON, FRIEND_BUTTON_ACCENT, FRIEND_BUTTON_QUIET, blockQuestion } from './FriendBits'
 import { FriendPlayButtons, OwnOffHint, type FriendPlay } from './FriendPlayButtons'
 import { FriendSearch } from './FriendSearch'
 import { playWith } from './playWithState'
@@ -69,22 +71,6 @@ function PersonRow({ person, line, actions, below }: { person: SyncPerson; line?
     )
 }
 
-function ConfirmLine({ text, confirm, busy, onConfirm, onCancel }: {
-    text: string
-    confirm: string
-    busy: boolean
-    onConfirm: () => void
-    onCancel: () => void
-}) {
-    return (
-        <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-8 text-xs text-muted-foreground">
-            <span>{text}</span>
-            <button type="button" disabled={busy} onClick={onConfirm} className={cn(FRIEND_BUTTON, FRIEND_BUTTON_DANGER)}>{confirm}</button>
-            <button type="button" onClick={onCancel} className={cn(FRIEND_BUTTON, FRIEND_BUTTON_QUIET)}>Cancel</button>
-        </div>
-    )
-}
-
 function FriendRow({ friend, busy, write, play }: { friend: SyncFriend; busy: boolean; write: Write; play: FriendPlay | null }) {
     const [confirming, setConfirming] = useState<'remove' | 'block' | null>(null)
     return (
@@ -125,7 +111,7 @@ function FriendRow({ friend, busy, write, play }: { friend: SyncFriend; busy: bo
             )}
             below={confirming && (
                 <ConfirmLine
-                    text={confirming === 'remove' ? `Remove ${friend.name} from Friends?` : `Block ${friend.name}? They aren't told.`}
+                    text={confirming === 'remove' ? `Remove ${friend.name} from Friends?` : blockQuestion(friend.name)}
                     confirm={confirming === 'remove' ? 'Remove' : 'Block'}
                     busy={busy}
                     onCancel={() => setConfirming(null)}
@@ -241,32 +227,35 @@ function RequestsTab({ data, busy, write }: { data: SyncMe; busy: ReadonlySet<st
     )
 }
 
-function BlockedTab({ data, busy, write }: { data: SyncMe; busy: ReadonlySet<string>; write: Write }) {
+function BlockedTab({ data, busy, write, search }: { data: SyncMe; busy: ReadonlySet<string>; write: Write; search: ReactNode }) {
     return (
-        <Section title="Blocked" note={DOCK_LINES.blockedNote}>
-            {data.blocked.length === 0 ? <Empty>{DOCK_LINES.noneBlocked}</Empty> : (
-                <ul aria-label="Blocked">
-                    {data.blocked.map(person => (
-                        <PersonRow
-                            key={person.id}
-                            person={person}
-                            actions={(
-                                <button
-                                    type="button"
-                                    aria-label={`Unblock ${person.name}`}
-                                    disabled={busy.has(person.id)}
-                                    onClick={() => write(person.id, 'blocked', token => unblockPlayer(token, person.id))}
-                                    className={cn(FRIEND_BUTTON, FRIEND_BUTTON_QUIET)}
-                                >
-                                    <Undo2 className="size-3.5" />
-                                    Unblock
-                                </button>
-                            )}
-                        />
-                    ))}
-                </ul>
-            )}
-        </Section>
+        <div className="space-y-3">
+            {search}
+            <Section title="Blocked" note={DOCK_LINES.blockedNote}>
+                {data.blocked.length === 0 ? <Empty>{DOCK_LINES.noneBlocked}</Empty> : (
+                    <ul aria-label="Blocked">
+                        {data.blocked.map(person => (
+                            <PersonRow
+                                key={person.id}
+                                person={person}
+                                actions={(
+                                    <button
+                                        type="button"
+                                        aria-label={`Unblock ${person.name}`}
+                                        disabled={busy.has(person.id)}
+                                        onClick={() => write(person.id, 'blocked', token => unblockPlayer(token, person.id))}
+                                        className={cn(FRIEND_BUTTON, FRIEND_BUTTON_QUIET)}
+                                    >
+                                        <Undo2 className="size-3.5" />
+                                        Unblock
+                                    </button>
+                                )}
+                            />
+                        ))}
+                    </ul>
+                )}
+            </Section>
+        </div>
     )
 }
 
@@ -372,6 +361,16 @@ export function FriendsDockPanel({ accessToken, selfId, sheet, installationStatu
         },
     } : null
 
+    const relationOf = (id: string) => data ? friendRelation(data, id) : 'none'
+    const searchFor = (where: FriendsDockTab | 'add') => ({
+        accessToken,
+        selfId,
+        relationOf,
+        busyIds: busy,
+        onBlock: (player: PlayerListRow) => write(String(player.id), where, token => blockPlayer(token, String(player.id))),
+        onUnblock: (player: PlayerListRow) => write(String(player.id), where, token => unblockPlayer(token, String(player.id))),
+    })
+
     const received = data?.requests.received.length ?? 0
     const tabError = errors[tab]
 
@@ -382,14 +381,16 @@ export function FriendsDockPanel({ accessToken, selfId, sheet, installationStatu
                     {!sheet && <h2 className="text-base font-bold leading-tight text-foreground">Friends</h2>}
                     <p className="text-xs text-muted-foreground tabular-nums" data-dock-summary>{dockSummary(data)}</p>
                 </div>
-                <button
-                    type="button"
-                    aria-label="Friends settings"
-                    onClick={openFriendsSettings}
-                    className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hairline/10 hover:text-foreground cursor-pointer touch:size-11"
-                >
-                    <Settings className="size-4" />
-                </button>
+                <Tooltip content={SYNC_PRIVACY} side="bottom">
+                    <button
+                        type="button"
+                        aria-label={SYNC_PRIVACY}
+                        onClick={openFriendsSettings}
+                        className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hairline/10 hover:text-foreground cursor-pointer touch:size-11"
+                    >
+                        <Settings className="size-4" />
+                    </button>
+                </Tooltip>
                 {!sheet && (
                     <button
                         type="button"
@@ -403,10 +404,8 @@ export function FriendsDockPanel({ accessToken, selfId, sheet, installationStatu
             </div>
             <div className={cn('space-y-3', sheet ? 'pb-3' : 'px-4 pt-3 pb-2')}>
                 <FriendSearch
-                    accessToken={accessToken}
-                    selfId={selfId}
-                    relationOf={id => data ? friendRelation(data, id) : 'none'}
-                    busyIds={busy}
+                    {...searchFor('add')}
+                    purpose="add"
                     onAdd={player => write(String(player.id), 'add', token => addFriend(token, String(player.id)))}
                 />
                 {errors.add && <p role="alert" className="text-xs text-red-300">{errors.add}</p>}
@@ -433,7 +432,7 @@ export function FriendsDockPanel({ accessToken, selfId, sheet, installationStatu
                 ) : tab === 'requests' ? (
                     <RequestsTab data={data} busy={busy} write={write} />
                 ) : (
-                    <BlockedTab data={data} busy={busy} write={write} />
+                    <BlockedTab data={data} busy={busy} write={write} search={<FriendSearch {...searchFor('blocked')} purpose="block" />} />
                 )}
             </div>
         </div>

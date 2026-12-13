@@ -85,7 +85,7 @@ describe('the Play with dialog', () => {
     })
 
     it('ticks each step as it is done', () => {
-        const steps = playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', friend: true })
+        const steps = playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', friend: true, gameOpen: false })
         const states = (done: number, phase: PlayWithBodyProps['phase'] = 'running') =>
             [...body({ phase, steps, done }).matchAll(/data-step-state="(\w+)"/g)].map(match => match[1])
         expect(states(0)).toEqual(['current', 'waiting', 'waiting', 'waiting'])

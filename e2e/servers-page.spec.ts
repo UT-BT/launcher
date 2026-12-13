@@ -1,3 +1,4 @@
+import path from 'path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { horizontalOverflow } from './layout'
 import { mockApi, railWidth, SIDEBAR_COLLAPSED_KEY } from './sidebarRail'
@@ -36,7 +37,7 @@ const SERVERS = [
     },
 ]
 
-async function openServers(page: Page, { signedIn = false, collapsed = false }: { signedIn?: boolean; collapsed?: boolean } = {}) {
+async function openServers(page: Page, { signedIn = false, collapsed = false, servers = SERVERS }: { signedIn?: boolean; collapsed?: boolean; servers?: unknown[] } = {}) {
     await page.addInitScript(({ signedIn, collapsed, viewer, key }) => {
         localStorage.setItem('utbt:serversPageTutorial:v1', JSON.stringify({ seen: true, version: 1 }))
         localStorage.setItem(key, JSON.stringify(collapsed))
@@ -51,7 +52,7 @@ async function openServers(page: Page, { signedIn = false, collapsed = false }: 
         const url = new URL(route.request().url())
         const path = url.pathname.replace(/\/$/, '')
         if (url.hostname === 'gateway.utbt.net') {
-            await route.fulfill({ json: path === '/server-info' ? SERVERS : [] })
+            await route.fulfill({ json: path === '/server-info' ? servers : [] })
             return
         }
         if (path === '/sync/me') {
@@ -243,3 +244,90 @@ test('on a 360 px phone rows stack in the same sections with chips, no Play or W
     await expect(page.getByRole('group', { name: 'Region' }).getByRole('button', { name: 'UK' })).toBeAttached()
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
 })
+
+const HARNESS = `/@fs/${path.resolve(__dirname, 'serverRowsHarness.html').replace(/\\/g, '/').replace(/^\/+/, '')}`
+
+const MANY_SERVERS = [
+    ...SERVERS,
+    ...Array.from({ length: 24 }, (_, i) => row(`extra-${i}`, 20 + i, 'Germany', { map_name: `CTF-BT-Extra${i}` })),
+]
+
+interface Box { x: number; y: number; width: number; height: number }
+
+const overlaps = (a: Box, b: Box) =>
+    a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5
+
+async function harnessProblems(page: Page): Promise<string[]> {
+    return page.evaluate(() => {
+        const problems: string[] = []
+        const box = (el: Element) => el.getBoundingClientRect()
+        const hit = (a: DOMRect, b: DOMRect) =>
+            a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+        const inside = (inner: DOMRect, outer: DOMRect) =>
+            inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5
+        const shell = document.querySelector('table')!.parentElement!
+        if (shell.scrollWidth > shell.clientWidth) problems.push(`the table scrolls sideways by ${shell.scrollWidth - shell.clientWidth} px`)
+        for (const tr of document.querySelectorAll('tr[data-server-row]')) {
+            const id = tr.getAttribute('data-server-row')
+            for (const td of tr.querySelectorAll(':scope > td')) {
+                for (const child of td.querySelectorAll(':scope > *, [data-server-actions] > *, [data-server-player] > *')) {
+                    if (!inside(box(child), box(td))) problems.push(`${id}: ${child.textContent || child.tagName} leaves its cell`)
+                }
+            }
+            const actions = [...tr.querySelectorAll('[data-server-actions] button')]
+            actions.forEach((a, i) => actions.slice(i + 1).forEach(b => {
+                if (hit(box(a), box(b))) problems.push(`${id}: ${a.textContent || a.getAttribute('aria-label')} overlaps ${b.textContent || b.getAttribute('aria-label')}`)
+            }))
+        }
+        for (const tr of document.querySelectorAll('tr[data-sync-group]')) {
+            const items = [...tr.querySelectorAll('[data-group-counts] li')]
+            if (new Set(items.map(li => Math.round(box(li).top))).size !== 1) problems.push('the group counts wrap')
+            const button = tr.querySelector('[data-group-actions] button')
+            for (const list of tr.querySelectorAll('[data-group-counts]')) {
+                if (button && hit(box(list), box(button))) problems.push('the group counts run into Play together')
+            }
+        }
+        return problems
+    })
+}
+
+test.describe('the page fits', () => {
+    test.skip(({ isMobile }) => isMobile, 'desktop layout only')
+
+    for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
+        for (const collapsed of [false, true]) {
+            const sidebar = collapsed ? 'collapsed' : 'expanded'
+            test(`at ${viewport.width}×${viewport.height} with the sidebar ${sidebar}: no row buttons overlap, group counts stay on one line, and the pill clears the last row`, async ({ page }) => {
+                await page.setViewportSize(viewport)
+                await openServers(page, { signedIn: true, collapsed, servers: MANY_SERVERS })
+                if (collapsed) expect(await railWidth(page)).toBeLessThan(200)
+                else expect(await railWidth(page)).toBeGreaterThan(200)
+                const last = serverRow(page, 'extra-23')
+                await expect(last).toBeVisible()
+                const pill = page.locator('[data-friends-pill]')
+                await expect(pill).toBeVisible()
+
+                const counts = table(page).locator('tr[data-sync-group="7"] [data-group-counts] li')
+                await expect(counts).toHaveCount(4)
+                const tops = new Set((await counts.evaluateAll(items => items.map(li => Math.round(li.getBoundingClientRect().top)))))
+                expect(tops.size).toBe(1)
+
+                await page.getByRole('main').evaluate(main => { main.scrollTop = main.scrollHeight })
+                await expect.poll(async () => overlaps((await pill.boundingBox())!, (await last.boundingBox())!)).toBe(false)
+                const pillBox = (await pill.boundingBox())!
+                const lastBox = (await last.boundingBox())!
+                expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(pillBox.y)
+
+                const shellWidth = (await table(page).locator('xpath=..').boundingBox())!.width
+                await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort())
+                await page.goto(`${HARNESS}?width=${Math.round(shellWidth)}`)
+                await expect(page.locator('thead th')).toHaveCount(7)
+                await expect(page.locator('tr[data-server-row="s44"] [data-server-actions] button')).toHaveCount(4)
+                await expect(page.locator('tr[data-server-row="s43"]')).toContainText('Not joinable')
+                await expect(page.locator('tr[data-server-row="s42"]')).toContainText('Ask to play')
+                expect(await harnessProblems(page)).toEqual([])
+            })
+        }
+    }
+})
+

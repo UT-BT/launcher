@@ -25,6 +25,7 @@ import { playWith } from '@/app/components/friends/playWithState'
 import { PLAY_LINES, gameDisabledReason, groupTarget, rowTarget, type PlayTarget } from '@/app/utils/playTogether'
 import { SYNC_MODE_OFF } from '@/app/utils/syncMe'
 import { MAP_FLOOR_REM, serverColumnSpecs } from '@/app/components/pages/servers/serverColumns'
+import { GROUP_EDGE, ServerTableRow, serverRowKey, type ServerRowCells } from '@/app/components/pages/servers/ServerTableRow'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
 import { SYNC_ME_OPEN_REFRESH_MS } from '@/app/utils/syncMeStore'
 import type { Server } from '@/app/utils/server-utils'
@@ -45,8 +46,7 @@ import { useDesktopPromo } from '@/app/components/desktopPromo/useDesktopPromo'
 import { useDeviceEnvironment } from '@/app/device/useDeviceEnvironment'
 import type { UserProfile } from '@/app/utils/api'
 import {
-    DataTableShell, DataTableHeaderRow, DataTableHeaderCell, DataTableRow,
-    DataTableCell, DataTableEmpty, DataTableSkeletonRow,
+    DataTableShell, DataTableHeaderRow, DataTableHeaderCell, DataTableEmpty, DataTableSkeletonRow,
     type ResponsiveColumn,
 } from '@/app/components/shared/DataTable'
 
@@ -70,9 +70,6 @@ const filtersEqual = (a: FilterState, b: FilterState): boolean => {
     )
 }
 
-const rowKey = (row: ServerRow): string =>
-    row.kind === 'section' ? `section-${row.section}` : row.kind === 'group' ? `group-${row.group.id}` : row.server.id
-
 const CHIP =
     'inline-flex h-8 touch:min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer'
 
@@ -82,8 +79,6 @@ const chipClass = (active: boolean) => cn(
         ? 'border-accent-500/50 bg-accent-500/20 text-accent-200'
         : 'border-hairline/10 bg-card/50 text-muted-foreground hover:border-hairline/20 hover:text-foreground',
 )
-
-const GROUP_EDGE = 'border-l-2 border-accent-500/40'
 
 interface ServerBrowserPageProps {
     userProfile?: UserProfile
@@ -343,11 +338,11 @@ export function ServerBrowserPage({
     }))
 
     const firstServerId = rows.find(row => row.kind === 'server')?.server.id
-    const firstSectionKey = rows[0] ? rowKey(rows[0]) : null
+    const firstSectionKey = rows[0] ? serverRowKey(rows[0]) : null
 
     const sectionHeading = (row: Extract<ServerRow, { kind: 'section' }>) => (
         <span
-            ref={rowKey(row) === firstSectionKey ? firstSectionRef as React.RefObject<HTMLSpanElement> : undefined}
+            ref={serverRowKey(row) === firstSectionKey ? firstSectionRef as React.RefObject<HTMLSpanElement> : undefined}
             role="heading"
             aria-level={2}
             className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
@@ -385,50 +380,7 @@ export function ServerBrowserPage({
         }
     }
 
-    const renderRow = (row: ServerRow) => {
-        if (row.kind === 'section') {
-            return (
-                <DataTableRow key={rowKey(row)} className="hover:bg-transparent">
-                    {visibleColumns.map(column => (
-                        <DataTableCell key={column.id} align={column.align} className="pt-4 pb-1.5 overflow-visible whitespace-nowrap">
-                            {sectionCell(column.id, row)}
-                        </DataTableCell>
-                    ))}
-                </DataTableRow>
-            )
-        }
-        if (row.kind === 'group') {
-            return (
-                <DataTableRow key={rowKey(row)} className="bg-accent-500/[0.06] hover:bg-accent-500/[0.08]" data-sync-group={row.group.id}>
-                    {visibleColumns.map((column, index) => (
-                        <DataTableCell key={column.id} align={column.align} className={cn('py-1.5', index === 0 && GROUP_EDGE)}>
-                            {groupCell(column.id, row.group)}
-                        </DataTableCell>
-                    ))}
-                </DataTableRow>
-            )
-        }
-        const member = row.groupId !== null
-        return (
-            <DataTableRow
-                key={rowKey(row)}
-                className={cn(member && 'bg-accent-500/[0.03]')}
-                data-server-row={row.server.id}
-                data-sync-member={member ? '' : undefined}
-            >
-                {visibleColumns.map((column, index) => (
-                    <DataTableCell
-                        key={column.id}
-                        ref={cellRef(column.id, row.server)}
-                        align={column.align}
-                        className={cn('py-1', member && index === 0 && GROUP_EDGE)}
-                    >
-                        {serverCell(column.id, row.server)}
-                    </DataTableCell>
-                ))}
-            </DataTableRow>
-        )
-    }
+    const rowCells: ServerRowCells = { section: sectionCell, group: groupCell, server: serverCell, cellRef }
 
     const serverFace = (server: Server) => (
         <div className="flex min-w-0 items-center gap-3" data-server-row={server.id}>
@@ -615,7 +567,7 @@ export function ServerBrowserPage({
                     compactAriaLabel: 'Servers',
                     cards: {
                         rows,
-                        rowKey,
+                        rowKey: serverRowKey,
                         face: cardFace,
                         rowClassName: cardClass,
                         placeholder: serverCardPlaceholder,
@@ -642,7 +594,7 @@ export function ServerBrowserPage({
                     ) : rows.length === 0 ? (
                         <DataTableEmpty colSpan={visibleColumns.length} message={EMPTY_LINE} />
                     ) : (
-                        rows.map(renderRow)
+                        rows.map(row => <ServerTableRow key={serverRowKey(row)} row={row} columns={visibleColumns} cells={rowCells} />)
                     )}
                 </tbody>
             </DataTableShell>

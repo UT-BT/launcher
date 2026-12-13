@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { SyncMode } from '@/app/utils/syncMe'
-import { BlockedPlayersRow, WhoCanJoinYouSetting } from './FriendsSettings'
+import { BlockedPlayersRow, SyncPrivacySetting } from './FriendsSettings'
 
 const render = (mode: SyncMode, error: string | null = null) => renderToStaticMarkup(
-    <WhoCanJoinYouSetting mode={mode} saving={false} error={error} onChange={() => undefined} />,
+    <SyncPrivacySetting mode={mode} saving={false} error={error} onChange={() => undefined} />,
 )
 
 const checked = (markup: string) => [...markup.matchAll(/<button[^>]*role="radio"[^>]*aria-checked="true"[^>]*>.*?<\/button>/g)]
@@ -12,7 +12,14 @@ const checked = (markup: string) => [...markup.matchAll(/<button[^>]*role="radio
 
 const modeLine = (markup: string) => markup.match(/data-mode-line="[^"]*"[^>]*>([^<]+)</)?.[1]
 
-describe('Who can join you in Settings', () => {
+describe('Sync Privacy in Settings', () => {
+    it('is called Sync Privacy, as its title and its radio group', () => {
+        const markup = render(2)
+        expect(markup).toContain('Sync Privacy')
+        expect(markup).toContain('role="radiogroup" aria-label="Sync Privacy"')
+        expect(markup).not.toMatch(/who can join you/i)
+    })
+
     it('offers the four options, each with its own line', () => {
         const markup = render(2)
         for (const text of [
