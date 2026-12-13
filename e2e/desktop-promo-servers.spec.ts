@@ -263,18 +263,16 @@ test.describe('on macOS', () => {
     })
 })
 
-test('a row takes its badge, flag and lock from the server fields', async ({ page, isMobile }) => {
+test('a row takes its type label and lock from the server fields', async ({ page, isMobile }) => {
     test.skip(isMobile, 'the phone cards spec covers the card face')
     await openServers(page)
     const duel = page.getByRole('row').filter({ hasText: 'UTBT Test Server One' })
     const locked = page.getByRole('row').filter({ hasText: 'UTBT Test Server Two' })
 
-    await expect(duel.getByRole('img', { name: 'Duel', exact: true })).toBeVisible()
-    await expect(duel.getByRole('img', { name: 'Germany', exact: true })).toBeVisible()
+    await expect(duel.locator('[data-server-type]')).toHaveText('Duel')
     await expect(duel.getByRole('img', { name: 'Password required' })).toHaveCount(0)
 
-    await expect(locked.getByRole('img', { name: 'Casual', exact: true })).toBeVisible()
-    await expect(locked.getByRole('img', { name: 'Australia', exact: true })).toBeVisible()
+    await expect(locked.locator('[data-server-type]')).toHaveText('Casual')
     await expect(locked.getByRole('img', { name: 'Password required' })).toBeVisible()
     await expect(locked.getByText('Password required')).toHaveCount(0)
 })

@@ -1,4 +1,5 @@
 import { asStringArray, type ActiveTitle, type ServerListingFields } from '@/app/utils/api'
+import { displayMapName } from '@/app/utils/format'
 
 export interface ServerPlayer {
     id: string
@@ -39,61 +40,45 @@ export interface ServerSyncGroup {
 }
 
 export type ServerType = 'Certified' | 'Duel' | 'Casual'
-export type ServerSortField =
-    | 'type' | 'name' | 'map' | 'region' | 'ping' | 'players' | 'spectators'
-export type SortDir = 'asc' | 'desc'
-export type CapacityValue = 'empty' | 'full' | 'has-players'
 
 export interface FilterState {
-    types: ServerType[]
     regions: string[]
-    capacity: CapacityValue[]
-    favoritesOnly: boolean
-    syncedOnly: boolean
     friendsOnly: boolean
+    syncedOnly: boolean
+    search: string
 }
 
 export const DEFAULT_FILTERS: FilterState = {
-    types: [],
     regions: [],
-    capacity: [],
-    favoritesOnly: false,
-    syncedOnly: false,
     friendsOnly: false,
+    syncedOnly: false,
+    search: '',
 }
 
-const SERVER_TYPE_VALUES = new Set<string>(['Certified', 'Duel', 'Casual'])
-const CAPACITY_VALUES = new Set<string>(['empty', 'full', 'has-players'])
+export const SEARCH_MAX_LENGTH = 64
+const MAX_SAVED_REGIONS = 32
+const MAX_REGION_LENGTH = 64
 
 export function sanitizeServerFilters(v: unknown): FilterState {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return { ...DEFAULT_FILTERS }
     const raw = v as Record<string, unknown>
     return {
-        types: asStringArray(raw.types).filter((t): t is ServerType => SERVER_TYPE_VALUES.has(t)),
-        regions: asStringArray(raw.regions),
-        capacity: asStringArray(raw.capacity).filter((c): c is CapacityValue => CAPACITY_VALUES.has(c)),
-        favoritesOnly: Boolean(raw.favoritesOnly),
-        syncedOnly: raw.syncedOnly === true,
+        regions: [...new Set(asStringArray(raw.regions).filter(region => region.length > 0 && region.length <= MAX_REGION_LENGTH))]
+            .slice(0, MAX_SAVED_REGIONS),
         friendsOnly: raw.friendsOnly === true,
+        syncedOnly: raw.syncedOnly === true,
+        search: typeof raw.search === 'string' ? raw.search.slice(0, SEARCH_MAX_LENGTH) : '',
     }
 }
 
 export interface ServerPresetFilters {
     filters: FilterState
-    sortBy: ServerSortField
-    sortDir: SortDir
 }
 
 export interface ServerPreset {
     id: string
     name: string
     filters: ServerPresetFilters
-}
-
-const TYPE_RANK: Record<ServerType, number> = {
-    Certified: 0,
-    Duel: 1,
-    Casual: 2,
 }
 
 export const trimServerName = (originalName: string): string => {
@@ -116,102 +101,109 @@ export const getServerType = (server: Pick<Server, 'ruleset' | 'tournament'>): S
     return server.tournament === true ? 'Duel' : 'Certified'
 }
 
-const compareRegions = (a: string | null, b: string | null): number => {
-    if (a === b) return 0
-    if (a === null) return 1
-    if (b === null) return -1
-    return a.localeCompare(b)
+export const isOneSlotServer = (server: Pick<Server, 'ruleset' | 'tournament' | 'max_players'>): boolean =>
+    getServerType(server) === 'Certified' && server.max_players === 1
+
+export const serverTypeLabel = (server: Pick<Server, 'ruleset' | 'tournament' | 'max_players'>): ServerType | null =>
+    isOneSlotServer(server) ? null : getServerType(server)
+
+const REGION_CODES: Record<string, string> = {
+    'united kingdom': 'UK',
+    'great britain': 'UK',
+    'germany': 'DE',
+    'poland': 'PL',
+    'netherlands': 'NL',
+    'norway': 'NO',
+    'australia': 'AU',
+    'united states': 'US',
+    'us': 'US',
+    'usa': 'US',
+    'brazil': 'BR',
+    'hungary': 'HU',
+    'france': 'FR',
+    'spain': 'ES',
+    'canada': 'CA',
+    'russia': 'RU',
+    'chile': 'CL',
+    'argentina': 'AR',
+    'sweden': 'SE',
+    'finland': 'FI',
+    'denmark': 'DK',
+    'italy': 'IT',
+    'belgium': 'BE',
+    'middle east': 'ME',
 }
 
-export const sortServers = (
-    servers: Server[],
-    sortBy: ServerSortField,
-    sortDir: SortDir,
-): Server[] => {
-    const dir = sortDir === 'asc' ? 1 : -1
-    return [...servers].sort((a, b) => {
-        let cmp = 0
-        switch (sortBy) {
-            case 'type': {
-                cmp = TYPE_RANK[getServerType(a)] - TYPE_RANK[getServerType(b)]
-                break
-            }
-            case 'name':
-                cmp = trimServerName(a.hostname).localeCompare(trimServerName(b.hostname))
-                break
-            case 'map':
-                cmp = a.map_name.localeCompare(b.map_name)
-                break
-            case 'region':
-                cmp = compareRegions(a.region, b.region)
-                break
-            case 'ping':
-                cmp = (a.ping ?? Number.POSITIVE_INFINITY) - (b.ping ?? Number.POSITIVE_INFINITY)
-                break
-            case 'players':
-                cmp = a.player_count - b.player_count
-                if (cmp === 0) cmp = a.max_players - b.max_players
-                break
-            case 'spectators':
-                cmp = a.spectators - b.spectators
-                break
-        }
-        if (cmp === 0) cmp = trimServerName(a.hostname).localeCompare(trimServerName(b.hostname))
-        return cmp * dir
-    })
+const MAX_REGION_CODE = 8
+
+export const regionCode = (region: string | null): string | null => {
+    if (!region) return null
+    const words = region.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    if (words.length === 0) return null
+    const whole = REGION_CODES[words.join(' ')]
+    if (whole) return whole
+    for (let split = words.length - 1; split > 0; split--) {
+        const country = REGION_CODES[words.slice(0, split).join(' ')]
+        if (country) return `${country}-${words.slice(split).join('').slice(0, 3).toUpperCase()}`
+    }
+    const code = words.length > 1 ? words.map(word => word[0]).join('') : words[0].slice(0, 3)
+    return code.toUpperCase().slice(0, MAX_REGION_CODE)
+}
+
+export const serverNumber = (server: Pick<Server, 'hostname'>): string | null =>
+    server.hostname.match(/#(\d{1,4})\b/)?.[1] ?? null
+
+export const serverLabel = (server: Pick<Server, 'hostname' | 'region'>): string => {
+    const code = regionCode(server.region)
+    const number = serverNumber(server)
+    if (code && number) return `${code} ${number}`
+    return displayServerName(server)
+}
+
+export const hasFreeSlot = (server: Pick<Server, 'player_count' | 'max_players'>): boolean =>
+    server.player_count < server.max_players
+
+export const isOccupied = (server: Pick<Server, 'player_count'>): boolean => server.player_count > 0
+
+const UNREACHABLE_PING = 999
+
+export const knownPing = (server: Pick<Server, 'ping'>): number | null =>
+    typeof server.ping === 'number' && server.ping > 0 && server.ping < UNREACHABLE_PING ? server.ping : null
+
+export const compareByPing = (a: Server, b: Server): number => {
+    const pa = knownPing(a) ?? Number.POSITIVE_INFINITY
+    const pb = knownPing(b) ?? Number.POSITIVE_INFINITY
+    if (pa !== pb) return pa < pb ? -1 : 1
+    const byName = serverLabel(a).localeCompare(serverLabel(b))
+    return byName !== 0 ? byName : a.id.localeCompare(b.id)
 }
 
 export const hasFriendOn = (server: Pick<Server, 'players'>, friendIds: ReadonlySet<string>): boolean =>
     server.players.some(player => friendIds.has(player.id))
 
-export const friendsOnServer = (server: Pick<Server, 'players'>, friendNames: ReadonlyMap<string, string>): string[] => {
-    const names = new Map<string, string>()
-    for (const player of server.players) {
-        const name = friendNames.get(player.id)
-        if (name !== undefined) names.set(player.id, name)
-    }
-    return [...names.values()].sort((a, b) => a.localeCompare(b))
+export const searchTerm = (search: string): string => search.trim().toLowerCase().slice(0, SEARCH_MAX_LENGTH)
+
+export const matchesSearch = (server: Server, term: string): boolean => {
+    if (term.length === 0) return true
+    const fields = [
+        server.map_name, displayMapName(server.map_name), server.hostname, displayServerName(server), serverLabel(server),
+        server.region ?? '',
+        ...server.players.flatMap(player => [player.name, player.alias ?? '']),
+    ]
+    return fields.some(field => field.toLowerCase().includes(term))
 }
 
 export const filterServers = (
     servers: Server[],
     filters: FilterState,
-    favoriteServerIds: Set<string>,
     friendIds: ReadonlySet<string> | null = null,
 ): Server[] => {
+    const term = searchTerm(filters.search)
     return servers.filter(server => {
-        if (filters.types.length > 0) {
-            if (!filters.types.includes(getServerType(server))) return false
-        }
-
-        if (filters.regions.length > 0) {
-            if (server.region === null || !filters.regions.includes(server.region)) return false
-        }
-
-        if (filters.capacity.length > 0) {
-            const isEmpty = server.player_count === 0
-            const isFull = server.player_count >= server.max_players
-            const hasPlayers = server.player_count > 0 && !isFull
-            const matches =
-                (filters.capacity.includes('empty') && isEmpty) ||
-                (filters.capacity.includes('full') && isFull) ||
-                (filters.capacity.includes('has-players') && hasPlayers)
-            if (!matches) return false
-        }
-
-        if (filters.favoritesOnly && !favoriteServerIds.has(server.id)) {
-            return false
-        }
-
-        if (filters.syncedOnly && serverSyncGroup(server) === null) {
-            return false
-        }
-
-        if (filters.friendsOnly && friendIds && !hasFriendOn(server, friendIds)) {
-            return false
-        }
-
-        return true
+        if (filters.regions.length > 0 && (server.region === null || !filters.regions.includes(server.region))) return false
+        if (filters.syncedOnly && serverSyncGroup(server) === null) return false
+        if (filters.friendsOnly && friendIds && !hasFriendOn(server, friendIds)) return false
+        return matchesSearch(server, term)
     })
 }
 
@@ -231,24 +223,52 @@ export const serverSyncGroup = (server: Pick<Server, 'sync_group'>): ServerSyncG
     return { id, map_name, member_count }
 }
 
-export interface ServerGroupBlock {
+export interface SyncedGroup {
     id: number
-    mapName: string
-    memberCount: number
     members: Server[]
     listed: Server[]
+    servers: number
+    playing: number
+    free: number
+    friends: number | null
 }
 
-export type ServerListEntry =
+export type PlayingEntry =
+    | { kind: 'group'; group: SyncedGroup }
     | { kind: 'server'; server: Server }
-    | { kind: 'group'; group: ServerGroupBlock }
 
-const listedGroups = (sorted: Server[]): Map<number, ServerGroupBlock> => {
-    const groups = new Map<number, ServerGroupBlock>()
-    for (const server of sorted) {
+export interface ServerSections {
+    playing: PlayingEntry[]
+    free: Server[]
+}
+
+export type ServerSectionId = 'playing' | 'free'
+
+export type ServerRow =
+    | { kind: 'section'; section: ServerSectionId; label: string }
+    | { kind: 'group'; group: SyncedGroup }
+    | { kind: 'server'; server: Server; groupId: number | null }
+
+const compareMembers = (a: Server, b: Server): number => {
+    const occupied = Number(isOccupied(b)) - Number(isOccupied(a))
+    return occupied !== 0 ? occupied : compareByPing(a, b)
+}
+
+const friendsIn = (servers: Server[], friendIds: ReadonlySet<string> | null): number | null => {
+    if (!friendIds) return null
+    const ids = new Set<string>()
+    for (const server of servers) {
+        for (const player of server.players) if (friendIds.has(player.id)) ids.add(player.id)
+    }
+    return ids.size
+}
+
+const listedGroups = (servers: Server[]): Map<number, { memberCount: number; listed: Server[] }> => {
+    const groups = new Map<number, { memberCount: number; listed: Server[] }>()
+    for (const server of servers) {
         const group = serverSyncGroup(server)
         if (!group) continue
-        const block = groups.get(group.id) ?? { id: group.id, mapName: group.map_name, memberCount: 0, members: [], listed: [] }
+        const block = groups.get(group.id) ?? { memberCount: 0, listed: [] }
         block.listed.push(server)
         block.memberCount = Math.max(block.memberCount, group.member_count, block.listed.length)
         groups.set(group.id, block)
@@ -256,57 +276,83 @@ const listedGroups = (sorted: Server[]): Map<number, ServerGroupBlock> => {
     return groups
 }
 
-export const buildServerList = (
+export const buildServerSections = (
     servers: Server[],
     filters: FilterState,
-    favoriteServerIds: Set<string>,
-    sortBy: ServerSortField,
-    sortDir: SortDir,
     friendIds: ReadonlySet<string> | null = null,
-): ServerListEntry[] => {
-    const sorted = sortServers(servers, sortBy, sortDir)
-    const groups = listedGroups(sorted)
-    const entries: ServerListEntry[] = []
-    for (const server of filterServers(sorted, filters, favoriteServerIds, friendIds)) {
+): ServerSections => {
+    const groups = listedGroups(servers)
+    const shown = filterServers(servers, filters, friendIds)
+    const membersById = new Map<number, Server[]>()
+    const single: Server[] = []
+    for (const server of shown) {
         const id = serverSyncGroup(server)?.id
-        const block = id === undefined ? undefined : groups.get(id)
-        if (!block) {
-            entries.push({ kind: 'server', server })
+        if (id === undefined) {
+            single.push(server)
             continue
         }
-        if (block.members.length === 0) entries.push({ kind: 'group', group: block })
-        block.members.push(server)
+        membersById.set(id, [...(membersById.get(id) ?? []), server])
     }
-    return entries
-}
-
-export const listedServers = (entries: ServerListEntry[]): Server[] =>
-    entries.flatMap(entry => entry.kind === 'server' ? [entry.server] : entry.group.members)
-
-export interface ServerGroupHeader {
-    mapName: string | null
-    players: number
-    servers: number
-}
-
-export const serverGroupHeader = (group: ServerGroupBlock): ServerGroupHeader => {
-    const maps = new Set(group.listed.map(server => server.map_name))
+    const blocks: SyncedGroup[] = [...membersById].map(([id, members]) => {
+        const { memberCount, listed } = groups.get(id)!
+        return {
+            id,
+            members: [...members].sort(compareMembers),
+            listed: [...listed].sort(compareMembers),
+            servers: memberCount,
+            playing: listed.reduce((sum, server) => sum + server.player_count, 0),
+            free: listed.filter(hasFreeSlot).length,
+            friends: friendsIn(listed, friendIds),
+        }
+    })
+    const best = (group: SyncedGroup): Server => [...group.members].sort(compareByPing)[0]
+    blocks.sort((a, b) => compareByPing(best(a), best(b)) || a.id - b.id)
     return {
-        mapName: maps.size === 1 ? [...maps][0] : null,
-        players: group.listed.reduce((sum, server) => sum + server.player_count, 0),
-        servers: group.memberCount,
+        playing: [
+            ...blocks.map(group => ({ kind: 'group' as const, group })),
+            ...single.filter(isOccupied).sort(compareByPing).map(server => ({ kind: 'server' as const, server })),
+        ],
+        free: single.filter(server => !isOccupied(server)).sort(compareByPing),
     }
 }
+
+export const PLAYING_NOW = 'Playing now'
+
+export const freeSectionLabel = (count: number): string => `Free · ${count}`
+
+export const serverRows = (sections: ServerSections): ServerRow[] => {
+    const rows: ServerRow[] = []
+    if (sections.playing.length > 0) {
+        rows.push({ kind: 'section', section: 'playing', label: PLAYING_NOW })
+        for (const entry of sections.playing) {
+            if (entry.kind === 'server') {
+                rows.push({ kind: 'server', server: entry.server, groupId: null })
+                continue
+            }
+            rows.push({ kind: 'group', group: entry.group })
+            for (const server of entry.group.members) rows.push({ kind: 'server', server, groupId: entry.group.id })
+        }
+    }
+    if (sections.free.length > 0) {
+        rows.push({ kind: 'section', section: 'free', label: freeSectionLabel(sections.free.length) })
+        for (const server of sections.free) rows.push({ kind: 'server', server, groupId: null })
+    }
+    return rows
+}
+
+export const sectionServers = (sections: ServerSections): Server[] => [
+    ...sections.playing.flatMap(entry => entry.kind === 'server' ? [entry.server] : entry.group.members),
+    ...sections.free,
+]
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
-export const serverGroupSummary = (header: ServerGroupHeader): string =>
-    `${plural(header.players, 'player', 'players')} on ${plural(header.servers, 'server', 'servers')}`
-
-export const hasFreeSlot = (server: Pick<Server, 'player_count' | 'max_players'>): boolean =>
-    server.player_count < server.max_players
-
-export const serverGroupHasFreeSlot = (group: ServerGroupBlock): boolean => group.listed.some(hasFreeSlot)
+export const syncedGroupCounts = (group: SyncedGroup): string[] => [
+    plural(group.servers, 'server', 'servers'),
+    `${group.playing} playing`,
+    `${group.free} free`,
+    ...(group.friends === null ? [] : [plural(group.friends, 'friend', 'friends')]),
+]
 
 export interface SyncGroupTag {
     id: number
@@ -315,8 +361,8 @@ export interface SyncGroupTag {
 
 export const syncGroupsByServerId = (servers: Server[]): Map<string, SyncGroupTag> => {
     const byId = new Map<string, SyncGroupTag>()
-    for (const block of listedGroups(servers).values()) {
-        for (const server of block.listed) byId.set(server.id, { id: block.id, memberCount: block.memberCount })
+    for (const [id, block] of listedGroups(servers)) {
+        for (const server of block.listed) byId.set(server.id, { id, memberCount: block.memberCount })
     }
     return byId
 }
@@ -376,25 +422,4 @@ export const getRegionFlag = (region: string): string => {
 
     const code = regionMap[normalizedRegion] || 'aq'
     return `https://flagcdn.com/w40/${code}.png`
-}
-
-export const getGameStatusText = (
-    server: Pick<Server, 'remaining_time_seconds' | 'ruleset' | 'red_team_score' | 'blue_team_score'>,
-): string => {
-    const remainingTime = server.remaining_time_seconds
-    if (remainingTime > 0) {
-        const m = Math.floor(remainingTime / 60)
-        const s = remainingTime % 60
-        return `${m}:${s.toString().padStart(2, '0')} left`
-    }
-
-    if (isCertifiedServer(server)) {
-        return 'Overtime'
-    }
-
-    if (server.red_team_score === server.blue_team_score) {
-        return 'Overtime'
-    }
-
-    return 'Match Ended'
 }

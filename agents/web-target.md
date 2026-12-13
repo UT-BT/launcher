@@ -48,7 +48,7 @@ loads on first paint. Build commands are in [build.md](build.md).
 |---|---|---|
 | Launch / join / spectate, sidebar Play + Join Server | hidden | `capabilities.game` in `SidebarActions`, `ServerBrowserPage`, `FavoriteServersCard`, and in `useServerJoin` / `launchStandaloneGame` before any IPC call |
 | Friends dock, Settings › Friends | identical; neither has Play together or Watch | none: the dock and the section show whenever signed in ([friends.md](features/friends.md#phones-and-the-web)) |
-| Ping column and server pings | hidden, skipped | `capabilities.ping` in `ServerBrowserPage` (`displayColumnOrder`) and `FavoriteServersCard` |
+| Ping column and server pings | hidden, skipped | `capabilities.ping` in `ServerBrowserPage` (`serverColumnSpecs` in `pages/servers/serverColumns.ts`) and `FavoriteServersCard` |
 | Settings modal | web modal with Appearance, Friends (signed in) and Privacy, plus an "Unreal Tournament settings" placeholder for promo-eligible visitors; game panels never fetched | `capabilities.settingsModal` + target-specific lazy modal in `AppLayout`; the placeholder entry on `capabilities.desktopPromo` + `eligible` in `SettingsLayout` |
 | Install banner and patches | off (`validateInstallation` returns early) | `capabilities.install` in `Main.tsx` |
 | Map favorites ini side-sync | skipped; account favorites unchanged | `capabilities.ini` in `useFavorites` |

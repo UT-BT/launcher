@@ -729,8 +729,9 @@ the cards replace the whole table including `DataTableSkeletonRow` and `DataTabl
 
 References: the five event tables
 ([events.md](features/events.md#phone-cards), standings with `cards.panel`), `WorldRecordsPage.tsx`,
-`PlayersPage.tsx` and `ServerBrowserPage.tsx` (with ColumnsMenu, `hiddenByUser`, `onCompactChange`
-and the card sort), `CapItAllPage.tsx`, `mapDetail/LeaderboardCard.tsx` (a panel with actions),
+`PlayersPage.tsx` (with ColumnsMenu, `hiddenByUser`, `onCompactChange`
+and the card sort), `ServerBrowserPage.tsx` (section and group rows that span the card grid through
+`rowClassName`, no panel), `CapItAllPage.tsx`, `mapDetail/LeaderboardCard.tsx` (a panel with actions),
 `home/LatestRecordsCard.tsx` (every column essential, no panel), `teams/TeamActivityPanel.tsx`
 (card sort over a client-sorted feed), the seven profile tabs in `playerDetail/`
 (`RecentCapsCard.tsx` with a panel of actions, `WorldRecordsCard.tsx` with no panel), the admin

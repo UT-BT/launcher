@@ -1,8 +1,8 @@
 # Friends
 
 The Friends dock, the signed-in player's sync data it reads and writes under `/sync/me`, the
-Friends section of Settings, the profile's friend buttons and Block, and the friend marker and
-Friends filter in the server browser. Read it before touching any of them. The server browser
+Friends section of Settings, the profile's friend buttons and Block, and the friend icon and
+Friends playing toggle on the Servers page. Read it before touching any of them. The Servers page
 itself, groups and the join path are in [game.md](game.md); profiles in [records.md](records.md);
 the settings modal in [settings/README.md](../../app/components/pages/settings/README.md).
 
@@ -23,7 +23,7 @@ game's own changes show here on the next read.
 | `app/components/friends/FriendsDock.tsx` | the pill, the desktop card and the phone sheet; opens from an old `/friends` link |
 | `app/components/friends/FriendsDockPanel.tsx` | the card's content: header, add by name, the three tabs and their rows (lazy, loaded on the first open) |
 | `app/components/friends/FriendSearch.tsx` | add a friend by name over the players search |
-| `app/components/friends/FriendBits.tsx` | the shared button styles, the relation chip and the server browser's friend marker |
+| `app/components/friends/FriendBits.tsx` | the shared button styles and the relation chip |
 | `app/components/friends/ProfileFriendActions.tsx` | the profile buttons (`ProfileFriendActions.test.tsx`) |
 | `app/components/pages/settings/FriendsSettings.tsx` | Settings › Friends (`FriendsSettings.test.tsx`) |
 
@@ -170,19 +170,21 @@ Signed in, on anyone else's profile, the hero shows one control from your relati
 A "More player actions" menu holds Block or Unblock. They read the store (one read on open) and
 write through it; an error shows under them, and nothing shows until the first read lands.
 
-## Server browser
+## Servers page
 
 Signed in, from the same store (30 s while open):
 
-- **Friend marker.** A server with friends on it (players or spectators, matched by player id)
-  shows a line under its name: a friend icon with the count ("2 friends" for screen readers) and
-  the friends' names, in the table row and on the phone card face.
-- **Friends filter.** A "Friends" checkbox next to "Synced" (`FilterState.friendsOnly`) keeps
-  only those servers. It is saved with the other filters and presets; a saved state without it
-  loads with it off, and signed out it does nothing. Signed in, it lists no server until the
-  first read of your friends lands.
+- **Friend icon.** A friend playing on a server gets the friend icon left of their name in the
+  player cell (`FriendIcon` in `pages/servers/ServerCells.tsx`), with "Friend" as its tooltip and
+  screen-reader label, in the table row and on the phone card. There is no count. A synced
+  group's header counts the friends on its servers, spectators included.
+- **Friends playing.** A toggle next to "Synced" (`FilterState.friendsOnly`) keeps only the
+  servers with a friend on them, players or spectators, matched by player id. It is saved with
+  the other filters and presets; a saved state without it loads with it off, and signed out it
+  does nothing. Until the first read of your friends lands, or while it fails, the page
+  behaves as signed out: no toggle, no icon, no friends count, and a saved `friendsOnly` does nothing.
 
-Signed out, neither the marker nor the filter shows. Only mutual friends count; a request doesn't.
+Signed out, neither the icon nor the toggle shows. Only mutual friends count; a request doesn't.
 
 ## Phones and the web
 

@@ -25,6 +25,7 @@ launcher packaging, not the game: lib/main/README.md.
 | `app/utils/serverJoin.ts` | pure Join/Spec/Play decisions (running check, `User.ini` class writes) behind a `GameLaunchPort`; Vitest |
 | `app/hooks/useServerJoin.ts` | `useServerJoin` (Join/Spec for the server browser and Home, with the notice it shows) and `launchStandaloneGame` (sidebar Play) |
 | `app/components/layout/sidebar/SidebarActions.tsx` | sidebar Join Server and Play |
+| `app/components/pages/ServerBrowserPage.tsx`, `app/components/pages/servers/`, `app/utils/server-utils.ts` | the Servers page: its table and cards, cells, columns, synced group header and tutorial, and the pure sections, filters and labels (Vitest beside each) |
 | `app/platform/` | capability flags, `saveMapZip` / `saveDemoFile` with their web fallbacks, the gateway server list (normaliser tested in `gateway.test.ts`) |
 | `app/hooks/useMapDownload.ts`, `app/hooks/useDemoDownload.ts`, `app/components/shared/` | download state, and the `*DownloadStatusModal` reason → message tables |
 | `app/components/window/` | titlebar, window controls, the Game Profiles and Demo Uploads modals; desktop only |
@@ -114,7 +115,7 @@ is `'Unsupported'`.
 - **Play** (sidebar) first resets `User.ini` `[DefaultPlayer]` to a player (below), then
   `game.launchGameStandalone()` spawns `System/UnrealTournament.exe` detached, with
   `System` as the working directory. A launch failure only logs.
-- **Join / Spec** (server browser rows and compact cards, Home's favorite servers card)
+- **Join / Spec** (Play and Watch on the Servers page rows, Home's favorite servers card)
   hand the link to the game when it runs (below). With the game closed, they write
   `User.ini` `[DefaultPlayer]`, then call `game.launchGame(ip, hostport)`:
   - Spec sets `OverrideClass=Botpack.CHSpectator`.
@@ -133,59 +134,81 @@ is `'Unsupported'`.
 - `joinServer` returns `launched` (game was closed), `joined` (link handed to the running
   game) or `busy` (another Join or Spec is still in flight). `useServerJoin` shows no notice
   for any of them. It holds one `notice` (`{ title, message }`) for a thrown error only
-  ("Launch Error"). The server browser shows it in its `ErrorModal`, Home in a `Modal`.
+  ("Launch Error"). The Servers page shows it in its `ErrorModal`, Home in a `Modal`.
 - **Ping.** `pingServer` accepts IPv4 only (schema) and runs one `ping` with a 1 s
   timeout; `999` means failed. The server browser pings unique IPs six at a time after
   each fetch, behind `capabilities.ping`.
-- **Badge, region and lock.** The server browser, its cards and Home's favorite servers card
-  read the server's own fields ([api.md](../api.md)), never its name. `getServerType(server)`
-  is Duel for `ruleset` `certified` with `tournament` true, Certified for any other certified
-  server, else Casual; `getGameStatusText(server)` takes the certified state from `ruleset`
-  too. The flag, the Region filter and the region sort use `region`; a server without one
-  has no flag and sorts after the servers with one in ascending order. `displayServerName`
-  still strips a trailing `(region)` from the name, because existing names carry one. A lock labelled "Password required" shows on the
-  row, the card face and the panel's type when `password_protected` is true, and nothing
-  shows for false or null. On the row it is an icon with a tooltip. On touch, the card face
-  shows the lock and "Password required" as text on a line under the name, and the panel's
-  type has the same text after it; a mouse keeps the icon. `e2e/desktop-promo-servers.spec.ts`
-  checks the row and `e2e/mobile/player-server-cards.spec.ts` the card.
-- **Server browser phone cards.** The table is tiered
-  ([shared-components.md](../shared-components.md#column-tiers-and-phone-cards)). The face holds
-  the favourite, the type icon, the server name, the lock (on touch, a "Password required"
-  line), players n/max, the region flag, the map, the status and, with `capabilities.game`, Join and Spec. The expand panel holds the type in words,
-  ping (desktop), and the player and spectator lists: each shows its count, then every name in
-  the same rows as the desktop dropdowns (`PlayerInfo`, or the spectator bot's Twitch row). Players and spectators are detail
-  columns for that reason, although the n/max count is on the face too; the thumbnail is
-  decorative. The body has no tap action, as there is no server page. The panel and the card
-  sort control list every column, including those hidden in Columns (`hiddenByUser`). `e2e/mobile/player-server-cards.spec.ts` checks the
-  cards.
-- **Synced groups.** Servers whose rows share a `sync_group` ([api.md](../api.md)) show as one
-  block. `buildServerList` in `server-utils.ts` filters, sorts and groups in one pass: a block
-  takes the place of its best member under the current sort and direction, its members follow
-  in the same order, and servers with no group sort as before. A group whose members all fail
-  the filters shows nothing; a partly filtered one shows its header with the members that pass.
-  - Table: a header row (`ServerGroupHeading` in `pages/servers/ServerGroup.tsx`) with the map
-    thumbnail and name when every listed member is on one map, else the group's map
-    (`sync_group.map_name`) as the thumbnail under the title "Synced group", and "N players on
-    M servers". N counts every listed member's players (never
-    spectators) and M is `member_count`. The member rows are the normal rows, tinted and edged
-    under the header. "Group details" on the header opens a `DataTableExpandRow`
-    (`ServerGroupDetail`): the group's players, then spectators, in one list each, then the
-    linked servers with Join on each one with a free slot (with `capabilities.game` only) and a
-    line saying joining puts you in the group. When no member has a free slot, the line instead
-    gives the way in through a free server of the same type and `!sync join <name>`.
-  - Phone cards: one card per group, the heading over the members' own card faces. Its panel
-    lists the group's type, best ping, players and spectators, then the linked servers.
-  - The "Synced" checkbox in Filters (`syncedOnly`) keeps only grouped servers; it is saved
-    with the other filters and presets, and a saved state without it loads with it off.
-  - `server-utils.test.ts` and `pages/servers/ServerGroup.test.tsx` cover the rules and the
-    header text; `e2e/server-browser-groups.spec.ts` checks the table, filter, details and a
-    360 px phone.
-- **Friends.** Signed in, a server with friends on it shows a friend marker under its name, and
-  a "Friends" checkbox next to "Synced" (`friendsOnly`, saved like the others) keeps only those
-  servers. `buildServerList` and `filterServers` take the friend ids as their last argument;
-  without them (signed out) the filter does nothing. The page reads `/sync/me` every 30 s through
-  `useSyncMe` ([friends.md](friends.md#server-browser)); `e2e/friends.spec.ts` checks the marker.
+- **The Servers page** (`ServerBrowserPage.tsx`, cells in `pages/servers/ServerCells.tsx`,
+  columns in `pages/servers/serverColumns.ts`, rules in `app/utils/server-utils.ts`). It is built
+  for one-slot certified servers. One dense table, rows about 48 px:
+  - Columns: a square map thumbnail (decorative), the map, the server, the player, watching,
+    ping (desktop only, `capabilities.ping`) and the actions. There is no column menu and no
+    sort header; the sections set the order.
+  - **Server**: `serverLabel(server)`, the region code and the number from the name ("DE 7",
+    "UK 3", "US-MIA 2"; `regionCode` maps the `region` field, a city after a country, also a
+    two-word one, gets three letters). Without a region or a number it falls back to `displayServerName`, which is also
+    the label's tooltip. A server that isn't one-slot certified (`isOneSlotServer`: certified, not
+    tournament, `max_players` 1) gets a small type label from `getServerType` (Certified, Duel or
+    Casual), read from `ruleset` and `tournament`, never from the name. A lock labelled
+    "Password required" follows when `password_protected` is true: an icon with a tooltip on a
+    mouse, the words on touch.
+  - **Player**: the player through `PlayerInfo`, with the friend icon left of a friend's name
+    (below), or "Free" on an empty server. A server that isn't one-slot lists its first player
+    (a friend first), then "+N", then its slots ("3/12").
+  - **Watching**: the spectator count with an eye ("2 watching" for screen readers), empty
+    when nobody watches.
+  - **Ping**: three bars and the ms. A failed (`999`) or missing ping is unknown ("—").
+  - **Actions**: Play on a server with a free slot, Watch on an occupied one (a multi-slot
+    server with players and a free slot gets both), and the favourite star. Play and Watch need
+    `capabilities.game` and a valid install, and say why in their tooltip when disabled. The web
+    and the phone cards show only the star. `ServerRowActions` is the one place a third button
+    goes; the column is 13.5 rem wide so one fits at 1280 px.
+- **Sections.** `buildServerSections(servers, filters, friendIds)` returns "Playing now"
+  (synced groups first, ordered by their best ping, then the other occupied servers by ping) and
+  "Free · N" (empty servers by ping). An unknown ping sorts last, then the server label. A server
+  counts as occupied when `player_count` is above 0; spectators alone leave it free.
+  `serverRows(sections)` flattens them into the rows the table and the cards both render
+  (a section heading, a group header, a server), so card N always matches row N. In the table
+  every one of those rows has one cell per column, never a spanning cell, because the mobile
+  crawl compares only full rows with the cards: a section heading sits in the Map column. An
+  empty section isn't shown.
+- **Synced groups.** Servers whose rows share a `sync_group` ([api.md](../api.md)) form one
+  block in Playing now, never a map grouping. The header row (`pages/servers/ServerGroup.tsx`)
+  has no map. In the table the sync icon and "Synced group" (`SyncedGroupTitle`) sit in the Map
+  column, the servers count in Server and the other counts in Player, and the Actions cell is
+  free for a group action; a card shows the same as one line (`SyncedGroupHeader`). It counts
+  its servers
+  (`member_count`, raised to the listed count), playing (players, never spectators), free
+  (members with a free slot) and, signed in, friends (players or spectators). The counts cover
+  every listed member, also those the filters hide. The member rows follow, occupied first, each
+  part by ping, tinted and edged, each showing its own map. A group whose members all fail the
+  filters shows nothing; a partly filtered one shows the members that pass. There is no group
+  detail.
+- **Filters** (`FilterState`): one search over maps, server names and labels, regions and
+  player names (`searchTerm`, at most 64 characters, case ignored); a Region chip row (All and
+  each region present, labelled by code with the region as the tooltip; one region at a time);
+  and two toggles, "Friends playing" (signed in only, below) and "Synced". The chips scroll
+  sideways on a narrow screen. Saved filters (presets) store the filters only.
+  `sanitizeServerFilters` loads any saved state: the old type, capacity and favourites filters
+  and the sort are dropped, regions are bounded (32, each 1-64 characters), and a toggle is on
+  only when it is exactly `true`.
+- **Friends.** Signed in, a friend's name gets the friend icon (`FriendIcon`, "Friend" as its
+  tooltip and screen-reader label), and "Friends playing" (`friendsOnly`) keeps the servers with
+  a friend on them. Signed out, or before the first read of your friends lands, neither shows
+  and a saved `friendsOnly` does nothing. The page
+  reads `/sync/me` every 30 s through `useSyncMe` ([friends.md](friends.md#servers-page)).
+- **Phone cards.** On touch, the table shows only when every non-decorative column fits;
+  otherwise each row is a stacked card: the thumbnail, the map over the player or Free, the
+  server (with its type label and lock) over the ping and watching, and the star. Section
+  headings and group headers span the card grid. There is no expand panel, no sort control and
+  no Play or Watch. The body has no tap action, as there is no server page.
+- **Tests.** `server-utils.test.ts` (sections, grouping, sort, region, toggles, search, old
+  saved filters, labels), `pages/servers/ServerCells.test.tsx` (Play and Watch per row, the
+  friend icon, multi-slot players), `pages/servers/ServerGroup.test.tsx` (the header with no
+  map), `pages/servers/serverColumns.test.ts` (every desktop column fits 1280 px with the
+  sidebar expanded); `e2e/servers-page.spec.ts` (sections, groups, filters, the friend icon, the
+  1280×720 and 1920×1080 fit, a 360 px phone), `e2e/desktop-promo-servers.spec.ts` (type label
+  and lock) and `e2e/mobile/player-server-cards.spec.ts` (the cards).
 
 ### The game already running
 

@@ -797,9 +797,8 @@ What the crawl expects of a card, so later card work passes these rules without 
 
 Decorative columns are declared per manifest entry
 ([Mobile route manifest](#mobile-route-manifest)). Today they are the thumbnail columns of Maps, the
-server browser and the History modal. A list that desktop shows only in a hover card, such as a
-server's player names, is not in a cell, so these rules can't see it; `player-server-cards.spec.ts`
-checks the server panel's name lists instead.
+server browser and the History modal. A list that desktop shows only in a hover card is not in a
+cell, so these rules can't see it; check it in the page's card spec instead.
 
 ### Interaction specs
 

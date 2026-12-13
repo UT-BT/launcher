@@ -405,7 +405,7 @@ shell ([teams.md](features/teams.md)).
 | `app/utils/titleStyles.ts` | Title-aware styling outside `PlayerInfo`. |
 | `app/utils/roles.ts` | Role badges (`ROLE_LABELS` for `utbt_role` 1 Moderator, 2 Admin, 3 Cup Admin) and staff gating (`ROLE`, `isStaff`, `canActOn`, the admin allow-lists). |
 | `app/utils/search.ts`: `fuzzyMatch` | Substring-first, ordered-subsequence fallback search. |
-| `app/utils/server-utils.ts` | Server names, types, regions, flags, status text, sorting, filtering and synced groups. |
+| `app/utils/server-utils.ts` | Server names and labels (region code and number), types and the one-slot check, region flags and codes, pings, the Servers page filters and search, its sections (Playing now, Free) and synced group blocks, and the group tags for Server Operations. |
 | `app/utils/api.ts` | Every fetcher and URL builder; see [api.md](api.md). |
 | `app/hooks/useCopyFeedback.ts` | Any copy-link button: `copy(key, text)` sets `copiedKey` for 1.5 s; a failed copy goes to `onError`. |
 

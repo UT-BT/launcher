@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { UserCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export const FRIEND_BUTTON =
@@ -13,20 +12,6 @@ export const FRIEND_BUTTON_QUIET =
 
 export const FRIEND_BUTTON_DANGER =
     'border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/25 hover:text-red-200 hover:border-red-500/50'
-
-export function FriendMarker({ names, className }: { names: string[]; className?: string }) {
-    if (names.length === 0) return null
-    const label = names.length === 1 ? '1 friend' : `${names.length} friends`
-    return (
-        <div className={cn('flex min-w-0 items-start gap-1.5 text-xs text-accent-300', className)} data-friend-marker>
-            <span role="img" aria-label={label} className="inline-flex shrink-0 items-center gap-1 font-bold tabular-nums">
-                <UserCheck aria-hidden className="size-3.5" />
-                {names.length}
-            </span>
-            <span className="min-w-0 break-words text-foreground/80">{names.join(', ')}</span>
-        </div>
-    )
-}
 
 export function RelationChip({ children, positive = false }: { children: ReactNode; positive?: boolean }) {
     return (

@@ -1,0 +1,127 @@
+import type { ReactElement, ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import { ThemeProvider } from '@/app/theme/ThemeProvider'
+import type { Server, ServerPlayer } from '@/app/utils/server-utils'
+import { PlayerCell, ServerName, ServerRowActions, WatchingCell, type RowJoin } from './ServerCells'
+
+function person(id: string, name: string, spectator = false): ServerPlayer {
+    return { id, name, alias: name, ping: 50, time: 0, team: 0, deaths: 0, is_spectator: spectator, active_title: null }
+}
+
+function server(overrides: Partial<Server> = {}): Server {
+    return {
+        id: 'srv',
+        ip: '192.0.2.1',
+        hostname: '[UTBT.NET] - BunnyTrack Certified Server #7 (Germany)',
+        hostport: 7777,
+        map_name: 'CTF-BT-Test',
+        player_count: 0,
+        max_players: 1,
+        spectators: 0,
+        time_limit_minutes: 0,
+        remaining_time_seconds: 0,
+        goal_team_score: 0,
+        red_team_score: 0,
+        blue_team_score: 0,
+        certified_records: true,
+        ruleset: 'certified',
+        region: 'Germany',
+        tournament: false,
+        password_protected: false,
+        players: [],
+        ...overrides,
+    }
+}
+
+vi.mock('@/app/components/ui/tooltip', () => ({
+    Tooltip: ({ content, children }: { content: ReactNode; children: ReactNode }) => <span data-tooltip={String(content)}>{children}</span>,
+}))
+
+const render = (element: ReactElement) => renderToStaticMarkup(<ThemeProvider>{element}</ThemeProvider>)
+
+const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+
+const JOIN: RowJoin = { disabledReason: null, onPlay: () => {}, onWatch: () => {} }
+const FAVORITE = { isFavorited: false, onToggle: () => {} }
+
+const buttons = (s: Server, join: RowJoin | null = JOIN) =>
+    [...render(<ServerRowActions server={s} join={join} favorite={FAVORITE} />).matchAll(/<button[^>]*>(.*?)<\/button>/g)]
+        .map(match => text(match[1]) || (match[0].match(/aria-label="([^"]+)"/)?.[1] ?? ''))
+
+describe('the row actions', () => {
+    it('offer Play on a free server and Watch on an occupied one, each with the favorite star', () => {
+        expect(buttons(server())).toEqual(['Play', 'Favorite DE 7'])
+        expect(buttons(server({ player_count: 1, players: [person('1', 'Ann')] }))).toEqual(['Watch', 'Favorite DE 7'])
+    })
+
+    it('offer both on a multi-slot server while a slot is free, and only Watch once it is full', () => {
+        const casual = { ruleset: 'casual' as const, max_players: 12 }
+        expect(buttons(server({ ...casual, player_count: 3 }))).toEqual(['Play', 'Watch', 'Favorite DE 7'])
+        expect(buttons(server({ ...casual, player_count: 12 }))).toEqual(['Watch', 'Favorite DE 7'])
+    })
+
+    it('keep only the star without the game, on the web and on phones', () => {
+        expect(buttons(server(), null)).toEqual(['Favorite DE 7'])
+        expect(buttons(server({ player_count: 1 }), null)).toEqual(['Favorite DE 7'])
+    })
+
+    it('are disabled with the reason when the game cannot start', () => {
+        const markup = render(
+            <ServerRowActions server={server()} join={{ ...JOIN, disabledReason: 'No valid UT99 installation found' }} favorite={FAVORITE} />,
+        )
+        expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*Play/)
+    })
+})
+
+describe('the player cell', () => {
+    const ann = server({ player_count: 1, players: [person('1', 'AnnFox'), person('9', 'Sid', true)] })
+
+    it('shows the player, and Free on an empty server', () => {
+        expect(text(render(<PlayerCell server={ann} friendIds={null} />))).toBe('AnnFox')
+        expect(text(render(<PlayerCell server={server()} friendIds={null} />))).toBe('Free')
+    })
+
+    it('puts the friend icon, labelled Friend, left of a friend\'s name when signed in', () => {
+        const markup = render(<PlayerCell server={ann} friendIds={new Set(['1'])} />)
+        expect(markup).toMatch(/data-tooltip="Friend"[^]*aria-label="Friend"[^]*AnnFox/)
+        expect(markup.match(/data-friend-icon/g)).toHaveLength(1)
+    })
+
+    it('has no friend icon signed out or for someone who is not a friend', () => {
+        expect(render(<PlayerCell server={ann} friendIds={null} />)).not.toContain('data-friend-icon')
+        expect(render(<PlayerCell server={ann} friendIds={new Set(['2'])} />)).not.toContain('data-friend-icon')
+    })
+
+    it('lists the first name then +N on a multi-slot server, a friend first, with its slots', () => {
+        const busy = server({
+            ruleset: 'casual', max_players: 12, player_count: 3,
+            players: [person('1', 'Amy'), person('2', 'Bo'), person('3', 'Zed')],
+        })
+        expect(text(render(<PlayerCell server={busy} friendIds={null} />))).toBe('Amy +2 3/12')
+        const withFriend = render(<PlayerCell server={busy} friendIds={new Set(['3'])} />)
+        expect(text(withFriend)).toBe('Zed +2 3/12')
+        expect(withFriend).toContain('data-friend-icon')
+        expect(text(render(<PlayerCell server={server({ ruleset: 'casual', max_players: 12 })} friendIds={null} />))).toBe('Free 0/12')
+    })
+})
+
+describe('the server and watching cells', () => {
+    it('name a one-slot server by region code and number, with no type label', () => {
+        const markup = render(<ServerName server={server()} touch={false} />)
+        expect(text(markup)).toBe('DE 7')
+        expect(markup).not.toContain('data-server-type')
+    })
+
+    it('label the type of a server that is not one-slot certified', () => {
+        expect(text(render(<ServerName server={server({ ruleset: 'casual', max_players: 12 })} touch={false} />))).toBe('DE 7 Casual')
+        expect(text(render(<ServerName server={server({ tournament: true, max_players: 2 })} touch={false} />))).toBe('DE 7 Duel')
+    })
+
+    it('count the watchers with the eye, and show nothing without any', () => {
+        const markup = render(<WatchingCell server={server({ spectators: 2 })} />)
+        expect(markup).toContain('aria-label="2 watching"')
+        expect(text(markup)).toBe('2')
+        expect(render(<WatchingCell server={server()} />)).toBe('')
+    })
+})

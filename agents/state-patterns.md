@@ -231,7 +231,8 @@ as `utbt:login-required`). Page pref keys are the `*_STATE_STORAGE_KEY` constant
 `Main.tsx`. Facts the use site doesn't show:
 
 - The page state keys (`utbt:serversState:v1`, `utbt:mapsPageState:v1`, …) hold only that
-  page's `*_PREF_KEYS`, never the query state. `MapsPage` keeps its column visibility and
+  page's `*_PREF_KEYS`, never the query state. The Servers page has no pref keys (no column
+  menu, no filter panel), so `utbt:serversState:v1` is no longer written. `MapsPage` keeps its column visibility and
   order in its own keys (`utbt:mapsColumns:v1`, `utbt:mapsColumnOrder:v1`).
 - Admin sections: column layout in `utbt:admin:<section>:cols:v2` (device-local, via
   `useAdminTable`), saved filters in `utbt:admin:<section>:filters:v1` (synced, via

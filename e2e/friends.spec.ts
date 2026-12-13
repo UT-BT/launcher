@@ -346,12 +346,12 @@ test.describe('desktop', () => {
         await expect(page.locator('[data-profile-friend-actions]')).toHaveCount(0)
     })
 
-    test('the server browser still marks servers with a friend', async ({ page }) => {
+    test('the server list marks a friend with the friend icon before their name', async ({ page }) => {
         await serve(page)
         await page.goto('/servers')
-        const marked = page.getByRole('main').getByRole('table').locator('tbody > tr').filter({ has: page.locator('[data-friend-marker]') })
+        const marked = page.getByRole('main').getByRole('table').locator('tbody > tr').filter({ has: page.getByRole('img', { name: 'Friend', exact: true }) })
         await expect(marked).toHaveCount(1)
-        await expect(marked.locator('[data-friend-marker]')).toContainText(`${ANN.name}, ${BOB.name}`)
+        await expect(marked.locator('[data-server-player]')).toHaveText(new RegExp(`^${ANN.name}\\s*1/12$`))
         await expect(page.locator('[data-friend-join]')).toHaveCount(0)
     })
 })

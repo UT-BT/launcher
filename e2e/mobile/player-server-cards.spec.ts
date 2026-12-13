@@ -48,77 +48,59 @@ function panelValue(card: Locator, label: string): Locator {
 test.describe('Players, Cap It All and Servers cards', () => {
     test.use({ viewport: PHONE, contextOptions: { screen: PHONE } })
 
-    test('the server card face keeps name, map, players, flag and status, and the panel lists player and spectator names', async ({ page }) => {
+    test('a server card stacks the map, the player or Free, the server and the star, with no Play or Watch', async ({ page }) => {
         await open(page, servers)
         const cards = await cardsShown(page, 'Servers')
-        const card = cards.filter({ hasText: 'FuriumMineCE2' }).filter({ hasText: '2/2' })
+        await expect(cards.first()).toHaveText('Playing now')
+        const card = cards.filter({ has: page.locator('[data-server-row]') }).filter({ hasText: 'FuriumMineCE2' }).filter({ hasText: 'UK 1' })
         await expect(card).toHaveCount(1)
+        await expect(card.locator('[data-server-player]')).toHaveText(/^gxls.*\+1\s*2\/2$/)
+        await expect(card.locator('[data-server-type]')).toHaveText('Certified')
+        await expect(card.getByRole('img', { name: '2 watching' })).toBeVisible()
         await expect(card.getByRole('button', { name: /^Favorite / })).toBeVisible()
-        await expect(card.getByRole('img', { name: 'United Kingdom' })).toBeVisible()
-        await expect(card.getByText('2/2', { exact: true })).toBeVisible()
-        await expect(card.getByText('gxls')).toHaveCount(0)
+        await expect(card.getByRole('button', { name: /^(Play|Watch|Details)$/ })).toHaveCount(0)
+        await expect(card.getByText('UTBT Spectator Bot')).toHaveCount(0)
 
-        await openPanel(card)
-        await expect(card.getByRole('term')).toHaveText(['Type', 'Players', 'Spectators'])
-        const playerList = panelValue(card, 'Players')
-        await expect(playerList.getByText('gxls', { exact: true })).toBeVisible()
-        await expect(playerList.getByText('NinThomas', { exact: true })).toBeVisible()
-        const spectatorList = panelValue(card, 'Spectators')
-        await expect(spectatorList.getByText('2', { exact: true })).toBeVisible()
-        await expect(spectatorList.getByText('UTBT Spectator Bot')).toHaveCount(2)
-        await expect(panelValue(card, 'Type')).toHaveText('Certified')
-
-        const spectated = cards.filter({ hasText: 'AztecCE' }).filter({ hasText: 'Certified #6' })
-        await openPanel(spectated)
-        await expect(panelValue(spectated, 'Spectators').getByText('ch3kz', { exact: true })).toBeVisible()
-        await expect(panelValue(spectated, 'Players')).toHaveText('0/2')
+        const free = cards.filter({ hasText: 'PisoMojado' })
+        await expect(free).toContainText('DE 7')
+        await expect(free.locator('[data-server-free]')).toHaveText('Free')
+        await expect(free.locator('[data-server-type]')).toHaveCount(0)
     })
 
-    test('the server card takes its badge, flag and lock from the server fields, not the name', async ({ page }) => {
+    test('a server card takes its type label and lock from the server fields, not the name', async ({ page }) => {
         await open(page, servers)
         const cards = await cardsShown(page, 'Servers')
         const lock = 'Password required'
 
         const locked = cards.filter({ hasText: lock })
         await expect(locked).toHaveCount(1)
-        await expect(locked).toContainText('Certified #4')
+        await expect(locked).toContainText('US-SEA 4')
         await expect(locked.getByText(lock, { exact: true })).toBeVisible()
         await expect(locked.getByRole('img', { name: lock })).toHaveCount(0)
-        await expect(locked.getByRole('img', { name: 'Casual', exact: true })).toBeVisible()
-        await expect(locked.getByRole('img', { name: 'US Seattle', exact: true })).toBeVisible()
+        await expect(locked.locator('[data-server-type]')).toHaveText('Casual')
+        await expect(locked.locator('[data-server-free]')).toHaveText('Free')
         await expect(locked.getByText('0/12', { exact: true })).toBeVisible()
-        await openPanel(locked)
-        await expect(panelValue(locked, 'Type')).toHaveText(`Casual${lock}`)
-        await expect(panelValue(locked, 'Type').getByText(lock, { exact: true })).toBeVisible()
 
-        const duel = cards.filter({ hasText: 'Duel #1' })
+        const duel = cards.filter({ has: page.locator('[data-server-type]', { hasText: /^Duel$/ }) }).filter({ hasText: 'DE 1' })
         await expect(duel).toHaveCount(1)
-        await expect(duel.getByRole('img', { name: 'Duel', exact: true })).toBeVisible()
-        await expect(duel.getByRole('img', { name: 'Germany', exact: true })).toBeVisible()
         await expect(duel.getByText(lock)).toHaveCount(0)
-        await openPanel(duel)
-        await expect(panelValue(duel, 'Type')).toHaveText('Duel')
     })
 
-    test('servers sort by a field picked on the cards, and the table header shows the same sort', async ({ page }) => {
+    test('servers sit in Playing now and Free on the cards as in the table, with no sort control', async ({ page }) => {
         await open(page, servers)
         const cards = await cardsShown(page, 'Servers')
-        const field = page.getByRole('combobox', { name: 'Sort by' })
-        const direction = page.getByRole('button', { name: /^(Ascending|Descending)$/ })
-        await expect(field).toHaveValue('players')
-        await expect(direction).toHaveText('Descending')
-        await expect(cards.first()).toContainText('2/2')
-
-        await field.selectOption('name')
-        await expect(direction).toHaveText('Ascending')
-        await expect(cards.first()).toContainText('Casual #1')
-        await direction.tap()
-        await expect(direction).toHaveText('Descending')
-        await expect(cards.first()).toContainText('Duel #2')
+        await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveCount(0)
+        const headings = page.getByRole('main').getByRole('heading', { level: 2 })
+        await expect(headings).toHaveText(['Playing now', /^Free · \d+$/])
+        const order = async () => page.getByRole('main').locator('[data-server-row], [data-server-section]').evaluateAll(nodes =>
+            nodes.slice(0, 6).map(node => node.getAttribute('data-server-row') ?? node.getAttribute('data-server-section')))
+        const onCards = await order()
+        expect(onCards[0]).toBe('playing')
+        await expect(cards.nth(1).locator('[data-server-player]')).toBeVisible()
 
         await page.setViewportSize(DESKTOP_WIDTH)
-        await expect(page.getByRole('main').getByRole('columnheader', { name: 'Server' })).toHaveAttribute('aria-sort', 'descending')
-        await expect(page.getByRole('main').getByRole('columnheader', { name: 'Players' })).not.toHaveAttribute('aria-sort', /.+/)
+        await expect(page.getByRole('main').getByRole('table')).toBeVisible()
+        expect(await order()).toEqual(onCards)
     })
 
     test('players sort by a field picked on the cards, and the face holds rank, player, points and world records', async ({ page }) => {
