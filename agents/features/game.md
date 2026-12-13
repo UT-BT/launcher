@@ -124,13 +124,15 @@ is `'Unsupported'`.
 - **`launchGame`** (main) checks the stored path and exe, requires `ip` to match
   `^[a-zA-Z0-9.-]+$`, and spawns the exe with `unreal://<ip>:<port>` as its only argument.
   The schema requires a positive integer port, so a server whose `hostport` normalised to
-  `0` fails before main runs. Join passes no password or URL options except the join option
-  (below), which nothing in the app sends today; the stream cams are the only launch that sends a
+  `0` fails before main runs. Join passes no password or URL options except the hold and join
+  options (below), which only Play together sends; the stream cams are the only launch that sends a
   server password (lib/main/README.md).
-- **The join option.** `joinServer(port, server, asSpectator, { syncJoin })` passes
-  `syncJoin` (`<friend id>-<nonce>`, or `null` when absent) to both `launchGame` and
-  `joinRunningGame`, so it reaches the game whether it runs or not. Main appends it as
-  `?SyncJoin=<value>` after any class option and refuses any other shape.
+- **The hold and join options.** `joinServer(port, server, asSpectator, { syncJoin, syncHold })`
+  passes `syncJoin` (`<account id>-<nonce>`) and `syncHold` (the hold id, 16 lowercase hex
+  characters), each `null` when absent, to both `launchGame` and `joinRunningGame`, so they reach
+  the game whether it runs or not. Main appends `?SyncHold=<id>` then `?SyncJoin=<value>` after any
+  class option, so the join option stays last, and refuses any other shape. Play together sends
+  both ([friends.md](friends.md#play-together)); Watch sends neither.
 - `joinServer` returns `launched` (game was closed), `joined` (link handed to the running
   game) or `busy` (another Join or Spec is still in flight). `useServerJoin` shows no notice
   for any of them. It holds one `notice` (`{ title, message }`) for a thrown error only
@@ -161,8 +163,9 @@ is `'Unsupported'`.
   - **Actions**: Play on a server with a free slot, Watch on an occupied one (a multi-slot
     server with players and a free slot gets both), and the favourite star. Play and Watch need
     `capabilities.game` and a valid install, and say why in their tooltip when disabled. The web
-    and the phone cards show only the star. `ServerRowActions` is the one place a third button
-    goes; the column is 13.5 rem wide so one fits at 1280 px.
+    and the phone cards show only the star. An occupied row also gets Play together before Watch
+    (`PlayTogetherButton`), aimed at a friend on it, else its first player; the column is
+    13.5 rem wide so all three fit at 1280 px ([friends.md](friends.md#play-together)).
 - **Sections.** `buildServerSections(servers, filters, friendIds)` returns "Playing now"
   (synced groups first, ordered by their best ping, then the other occupied servers by ping) and
   "Free · N" (empty servers by ping). An unknown ping sorts last, then the server label. A server
@@ -175,8 +178,9 @@ is `'Unsupported'`.
 - **Synced groups.** Servers whose rows share a `sync_group` ([api.md](../api.md)) form one
   block in Playing now, never a map grouping. The header row (`pages/servers/ServerGroup.tsx`)
   has no map. In the table the sync icon and "Synced group" (`SyncedGroupTitle`) sit in the Map
-  column, the servers count in Server and the other counts in Player, and the Actions cell is
-  free for a group action; a card shows the same as one line (`SyncedGroupHeader`). It counts
+  column, the servers count in Server and the other counts in Player, and the Actions cell holds
+  Play together on the desktop app ([friends.md](friends.md#play-together)); a card shows the
+  same as one line (`SyncedGroupHeader`), with no action. It counts
   its servers
   (`member_count`, raised to the listed count), playing (players, never spectators), free
   (members with a free slot) and, signed in, friends (players or spectators). The counts cover
@@ -219,10 +223,10 @@ is `'Unsupported'`.
   `favorites:game-closed` on a running → stopped edge; map favorites re-read the ini then
   ([api.md](../api.md)).
 - Join and Spec check it first. While the game runs, they write no ini and call
-  `game.joinRunningGame(ip, hostport, asSpectator, syncJoin)`, which hands the running game the link
+  `game.joinRunningGame(ip, hostport, asSpectator, syncJoin, syncHold)`, which hands the running game the link
   and starts no second client (lib/main/README.md). The link carries the class: Spec joins
   as a spectator, Join as a player, even in a game that started as a spectator.
-- Limit: the link sends only `OverrideClass` (and `SyncJoin` for Join a friend). A game that holds `Class=Botpack.CHSpectator`
+- Limit: the link sends only `OverrideClass` (and `SyncHold` and `SyncJoin` for Play together). A game that holds `Class=Botpack.CHSpectator`
   keeps it on a running-game Join; only the closed-game path resets `Class`.
 - The channel refuses while stream cams run, since the link could reach a cam instead of
   the player's game; its error shows as the "Launch Error" notice.

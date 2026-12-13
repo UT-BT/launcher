@@ -46,3 +46,8 @@ export const friendsDock = createFriendsDock()
 export function useFriendsDock(): FriendsDockState {
     return useSyncExternalStore(friendsDock.subscribe, friendsDock.getSnapshot, friendsDock.getSnapshot)
 }
+
+export function openFriendsSettings() {
+    friendsDock.close()
+    window.dispatchEvent(new CustomEvent('open-settings', { detail: { section: 'launcher-friends' } }))
+}

@@ -48,11 +48,13 @@ under a sanitized filename. Both refuse with `no-install` unless the install val
 `launchGame` spawns `System\UnrealTournament.exe unreal://<ip>:<port>`; the class comes
 from `User.ini` (`OverrideClass`, `Class`), which the renderer writes before the launch.
 
-Both channels take one more argument, the join option for Join a friend, or `null`. When set it
-goes last in the link as `?SyncJoin=<friend id>-<nonce>` (`launchGameUrl` and
-`runningGameJoinUrl` in `game-processes.ts`). The schema and the URL builder both require
-`^[1-9]\d{0,19}-\d{1,9}$` (`SYNC_JOIN_VALUE` in `game-schema.ts`), so the option can never add
-another option or change the address; the address keeps its own hostname check.
+Both channels take two more arguments for Play together, the join option and the hold option,
+each `null` when absent (`launchGameUrl` and `runningGameJoinUrl` in `game-processes.ts`). The hold
+goes after any class option as `?SyncHold=<hold id>`, and the join option goes last as
+`?SyncJoin=<account id>-<nonce>`. The schema and the URL builder both require
+`^[1-9]\d{0,19}-\d{1,9}$` for the join option (`SYNC_JOIN_VALUE`) and `^[0-9a-f]{16}$` for the
+hold (`SYNC_HOLD_VALUE`, both in `game-schema.ts`), so neither can add another option or change
+the address; the address keeps its own hostname check.
 
 `joinRunningGame` hands a server to a game that already runs. UT99 469 forwards a link
 itself: a second `UnrealTournament.exe <url>` started without `-NewWindow` finds the open

@@ -17,8 +17,13 @@ import {
     SyncIcon, SyncedGroupCounts, SyncedGroupHeader, SyncedGroupTitle, syncedGroupCountParts,
 } from '@/app/components/pages/servers/ServerGroup'
 import {
-    MapName, PingCell, PlayerCell, ServerName, ServerRowActions, ServerThumbnail, WatchingCell, type RowJoin,
+    MapName, PingCell, PlayTogetherButton, PlayerCell, ServerName, ServerRowActions, ServerThumbnail, WatchingCell,
+    type RowJoin, type RowTogether,
 } from '@/app/components/pages/servers/ServerCells'
+import { OwnOffHint } from '@/app/components/friends/FriendPlayButtons'
+import { playWith } from '@/app/components/friends/playWithState'
+import { PLAY_LINES, gameDisabledReason, groupTarget, rowTarget, type PlayTarget } from '@/app/utils/playTogether'
+import { SYNC_MODE_OFF } from '@/app/utils/syncMe'
 import { MAP_FLOOR_REM, serverColumnSpecs } from '@/app/components/pages/servers/serverColumns'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
 import { SYNC_ME_OPEN_REFRESH_MS } from '@/app/utils/syncMeStore'
@@ -296,12 +301,16 @@ export function ServerBrowserPage({
     const visibleColumns = columns.filter(column => !resolved || resolved.has(column.id))
 
     const rowJoin: RowJoin | null = capabilities.game ? {
-        disabledReason:
-            installationStatus === 'no-install' ? 'No valid UT99 installation found' :
-                installationStatus === 'unsupported' ? 'Unsupported game version' :
-                    installationStatus === 'valid' ? null : 'Checking your UT99 installation',
+        disabledReason: gameDisabledReason(installationStatus),
         onPlay: server => handleJoin(server, false),
         onWatch: server => handleJoin(server, true),
+    } : null
+
+    const selfId = userProfile?.id != null ? String(userProfile.id) : null
+    const ownOff = sync.data?.mode === SYNC_MODE_OFF
+    const togetherFor = (target: PlayTarget | null): RowTogether | null => rowJoin && target ? {
+        disabledReason: !accessToken ? PLAY_LINES.signedOut : ownOff ? PLAY_LINES.ownOff : rowJoin.disabledReason,
+        onOpen: () => playWith.open(target, caches.servers),
     } : null
 
     const favoriteOf = (server: Server) => ({
@@ -317,7 +326,14 @@ export function ServerBrowserPage({
             case 'player': return <PlayerCell server={server} friendIds={friendIds} />
             case 'watching': return <WatchingCell server={server} />
             case 'ping': return <PingCell server={server} />
-            case 'actions': return <ServerRowActions server={server} join={rowJoin} favorite={favoriteOf(server)} />
+            case 'actions': return (
+                <ServerRowActions
+                    server={server}
+                    join={rowJoin}
+                    together={togetherFor(rowTarget(server, friendIds, selfId))}
+                    favorite={favoriteOf(server)}
+                />
+            )
         }
     }
 
@@ -357,6 +373,14 @@ export function ServerBrowserPage({
             case 'map': return <SyncedGroupTitle />
             case 'server': return <SyncedGroupCounts counts={[servers]} />
             case 'player': return <SyncedGroupCounts counts={others} />
+            case 'actions': {
+                const together = togetherFor(groupTarget(group, friendIds, selfId))
+                return together && (
+                    <div className="flex justify-end" data-group-actions>
+                        <PlayTogetherButton together={together} />
+                    </div>
+                )
+            }
             default: return null
         }
     }
@@ -571,6 +595,8 @@ export function ServerBrowserPage({
                     </Button>
                 </div>
             )}
+
+            {rowJoin && accessToken && ownOff && <OwnOffHint className="shrink-0" />}
 
             {capabilities.desktopPromo && desktopPromo.ambientVisible && (
                 <DesktopAppNotice

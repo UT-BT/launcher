@@ -24,7 +24,7 @@ describe('joinServer', () => {
         const result = await joinServer(game.port, SERVER, true)
         expect(game.ini('OverrideClass')).toBe('Botpack.CHSpectator')
         expect(game.port.writeIniValue).toHaveBeenCalledWith('User.ini', 'DefaultPlayer', 'OverrideClass', 'Botpack.CHSpectator')
-        expect(game.port.launchGame).toHaveBeenCalledWith('10.0.0.1', 7777, null)
+        expect(game.port.launchGame).toHaveBeenCalledWith('10.0.0.1', 7777, null, null)
         expect(result).toEqual({ status: 'launched' })
     })
 
@@ -33,7 +33,7 @@ describe('joinServer', () => {
         await joinServer(game.port, SERVER, false)
         expect(game.ini('OverrideClass')).toBe('')
         expect(game.ini('Class')).toBe('')
-        expect(game.port.launchGame).toHaveBeenCalledWith('10.0.0.1', 7777, null)
+        expect(game.port.launchGame).toHaveBeenCalledWith('10.0.0.1', 7777, null, null)
     })
 
     it('Join as a player keeps a non-spectator Class', async () => {
@@ -50,7 +50,7 @@ describe('joinServer', () => {
         const game = fakeGame({ running: true, ini: { OverrideClass: '' } })
         const result = await joinServer(game.port, SERVER, asSpectator)
         expect(result).toEqual({ status: 'joined' })
-        expect(game.port.joinRunningGame).toHaveBeenCalledWith('10.0.0.1', 7777, asSpectator, null)
+        expect(game.port.joinRunningGame).toHaveBeenCalledWith('10.0.0.1', 7777, asSpectator, null, null)
         expect(game.port.launchGame).not.toHaveBeenCalled()
         expect(game.port.writeIniValue).not.toHaveBeenCalled()
     })
@@ -59,7 +59,7 @@ describe('joinServer', () => {
         const game = fakeGame()
         const result = await joinServer(game.port, SERVER, false, { syncJoin: '123456789012345678-4821' })
         expect(result).toEqual({ status: 'launched' })
-        expect(game.port.launchGame).toHaveBeenCalledWith('10.0.0.1', 7777, '123456789012345678-4821')
+        expect(game.port.launchGame).toHaveBeenCalledWith('10.0.0.1', 7777, '123456789012345678-4821', null)
         expect(game.port.joinRunningGame).not.toHaveBeenCalled()
     })
 
@@ -67,8 +67,22 @@ describe('joinServer', () => {
         const game = fakeGame({ running: true })
         const result = await joinServer(game.port, SERVER, false, { syncJoin: '123456789012345678-4821' })
         expect(result).toEqual({ status: 'joined' })
-        expect(game.port.joinRunningGame).toHaveBeenCalledWith('10.0.0.1', 7777, false, '123456789012345678-4821')
+        expect(game.port.joinRunningGame).toHaveBeenCalledWith('10.0.0.1', 7777, false, '123456789012345678-4821', null)
         expect(game.port.launchGame).not.toHaveBeenCalled()
+    })
+
+    it('a closed game is launched with the hold and the join option', async () => {
+        const game = fakeGame()
+        const result = await joinServer(game.port, SERVER, false, { syncJoin: '123-4821', syncHold: '0123456789abcdef' })
+        expect(result).toEqual({ status: 'launched' })
+        expect(game.port.launchGame).toHaveBeenCalledWith('10.0.0.1', 7777, '123-4821', '0123456789abcdef')
+    })
+
+    it('a running game gets the hold and the join option with the server link', async () => {
+        const game = fakeGame({ running: true })
+        const result = await joinServer(game.port, SERVER, false, { syncJoin: '123-4821', syncHold: '0123456789abcdef' })
+        expect(result).toEqual({ status: 'joined' })
+        expect(game.port.joinRunningGame).toHaveBeenCalledWith('10.0.0.1', 7777, false, '123-4821', '0123456789abcdef')
     })
 
     it('a second Join while the first is still starting returns busy and launches once', async () => {

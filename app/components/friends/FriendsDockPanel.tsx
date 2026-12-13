@@ -5,16 +5,21 @@ import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/app/components/ui/dropdown-menu'
 import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
+import { capabilities } from '@/app/platform'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
 import { displayMapName } from '@/app/utils/format'
 import { dockCounts, friendRelation, splitFriends } from '@/app/utils/friendRelations'
+import { gameDisabledReason, type InstallationStatus } from '@/app/utils/playTogether'
 import { SYNC_ME_OPEN_REFRESH_MS } from '@/app/utils/syncMeStore'
 import {
-    addFriend, blockPlayer, removeFriend, unblockPlayer, type SyncFriend, type SyncMe, type SyncPerson,
+    SYNC_MODE_OFF, addFriend, blockPlayer, removeFriend, unblockPlayer, type SyncFriend, type SyncMe, type SyncPerson,
 } from '@/app/utils/syncMe'
 import { FRIEND_BUTTON, FRIEND_BUTTON_ACCENT, FRIEND_BUTTON_DANGER, FRIEND_BUTTON_QUIET } from './FriendBits'
+import { FriendPlayButtons, OwnOffHint, type FriendPlay } from './FriendPlayButtons'
 import { FriendSearch } from './FriendSearch'
-import { friendsDock, useFriendsDock, type FriendsDockTab } from './friendsDockState'
+import { playWith } from './playWithState'
+import { spectateServerById } from './playWithGame'
+import { friendsDock, openFriendsSettings, useFriendsDock, type FriendsDockTab } from './friendsDockState'
 
 export const DOCK_LINES = {
     noFriends: "No friends yet. Add one by name, or from a player's profile.",
@@ -29,11 +34,6 @@ export const DOCK_LINES = {
 export function dockSummary(data: SyncMe | null): string {
     const counts = dockCounts(data)
     return `${counts.playing} playing · ${counts.friends} ${counts.friends === 1 ? 'friend' : 'friends'}`
-}
-
-export function openFriendsSettings() {
-    friendsDock.close()
-    window.dispatchEvent(new CustomEvent('open-settings', { detail: { section: 'launcher-friends' } }))
 }
 
 type Write = (id: string, tab: FriendsDockTab | 'add', call: (token: string) => Promise<SyncMe>) => void
@@ -85,40 +85,43 @@ function ConfirmLine({ text, confirm, busy, onConfirm, onCancel }: {
     )
 }
 
-function FriendRow({ friend, busy, write }: { friend: SyncFriend; busy: boolean; write: Write }) {
+function FriendRow({ friend, busy, write, play }: { friend: SyncFriend; busy: boolean; write: Write; play: FriendPlay | null }) {
     const [confirming, setConfirming] = useState<'remove' | 'block' | null>(null)
     return (
         <PersonRow
             person={friend}
             line={friend.playing ? displayMapName(friend.playing.map_name) : undefined}
             actions={(
-                <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger asChild>
-                        <button
-                            type="button"
-                            aria-label={`More actions for ${friend.name}`}
-                            className={cn(FRIEND_BUTTON, FRIEND_BUTTON_QUIET, 'border-transparent bg-transparent px-2')}
-                        >
-                            <MoreHorizontal className="size-4" />
-                        </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                            onClick={() => setConfirming('remove')}
-                            className="text-muted-foreground focus:text-foreground focus:bg-hairline/10 cursor-pointer touch:min-h-11"
-                        >
-                            <UserMinus className="mr-2 size-4" />
-                            <span>Remove friend</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onClick={() => setConfirming('block')}
-                            className="text-muted-foreground focus:text-foreground focus:bg-hairline/10 cursor-pointer touch:min-h-11"
-                        >
-                            <Ban className="mr-2 size-4" />
-                            <span>Block</span>
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <>
+                    {play && <FriendPlayButtons friend={friend} play={play} busy={busy} />}
+                    <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label={`More actions for ${friend.name}`}
+                                className={cn(FRIEND_BUTTON, FRIEND_BUTTON_QUIET, 'border-transparent bg-transparent px-2')}
+                            >
+                                <MoreHorizontal className="size-4" />
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                                onClick={() => setConfirming('remove')}
+                                className="text-muted-foreground focus:text-foreground focus:bg-hairline/10 cursor-pointer touch:min-h-11"
+                            >
+                                <UserMinus className="mr-2 size-4" />
+                                <span>Remove friend</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() => setConfirming('block')}
+                                className="text-muted-foreground focus:text-foreground focus:bg-hairline/10 cursor-pointer touch:min-h-11"
+                            >
+                                <Ban className="mr-2 size-4" />
+                                <span>Block</span>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </>
             )}
             below={confirming && (
                 <ConfirmLine
@@ -135,19 +138,22 @@ function FriendRow({ friend, busy, write }: { friend: SyncFriend; busy: boolean;
     )
 }
 
-function FriendsTab({ data, busy, write }: { data: SyncMe; busy: ReadonlySet<string>; write: Write }) {
+export function FriendsTab({ data, busy, write, play }: { data: SyncMe; busy: ReadonlySet<string>; write: Write; play: FriendPlay | null }) {
     if (data.friends.length === 0) return <Empty>{DOCK_LINES.noFriends}</Empty>
     const { playing, notPlaying } = splitFriends(data.friends)
     return (
         <div className="space-y-3">
             {playing.length > 0 && (
                 <Section title="Playing now">
-                    <ul aria-label="Playing now">{playing.map(friend => <FriendRow key={friend.id} friend={friend} busy={busy.has(friend.id)} write={write} />)}</ul>
+                    {play?.ownOff && <OwnOffHint className="px-1" />}
+                    <ul aria-label="Playing now">
+                        {playing.map(friend => <FriendRow key={friend.id} friend={friend} busy={busy.has(friend.id)} write={write} play={play} />)}
+                    </ul>
                 </Section>
             )}
             {notPlaying.length > 0 && (
                 <Section title="Not playing">
-                    <ul aria-label="Not playing">{notPlaying.map(friend => <FriendRow key={friend.id} friend={friend} busy={busy.has(friend.id)} write={write} />)}</ul>
+                    <ul aria-label="Not playing">{notPlaying.map(friend => <FriendRow key={friend.id} friend={friend} busy={busy.has(friend.id)} write={write} play={null} />)}</ul>
                 </Section>
             )}
         </div>
@@ -320,10 +326,11 @@ interface FriendsDockPanelProps {
     accessToken: string
     selfId: string | null
     sheet: boolean
+    installationStatus?: InstallationStatus
     onCollapse: () => void
 }
 
-export function FriendsDockPanel({ accessToken, selfId, sheet, onCollapse }: FriendsDockPanelProps) {
+export function FriendsDockPanel({ accessToken, selfId, sheet, installationStatus, onCollapse }: FriendsDockPanelProps) {
     const sync = useSyncMe(accessToken, { refreshMs: SYNC_ME_OPEN_REFRESH_MS })
     const { tab } = useFriendsDock()
     const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set())
@@ -342,6 +349,28 @@ export function FriendsDockPanel({ accessToken, selfId, sheet, onCollapse }: Fri
             if (message) setErrors(prev => ({ ...prev, [where]: message }))
         })
     }
+
+    const play: FriendPlay | null = capabilities.game ? {
+        disabledReason: gameDisabledReason(installationStatus),
+        ownOff: data?.mode === SYNC_MODE_OFF,
+        onPlay: target => {
+            if (sheet) friendsDock.close()
+            playWith.open(target)
+        },
+        onWatch: friend => {
+            if (!friend.playing) return
+            setBusy(prev => new Set(prev).add(friend.id))
+            setErrors(prev => ({ ...prev, friends: undefined }))
+            void spectateServerById(friend.playing.server_id).then(message => {
+                setBusy(prev => {
+                    const next = new Set(prev)
+                    next.delete(friend.id)
+                    return next
+                })
+                if (message) setErrors(prev => ({ ...prev, friends: message }))
+            })
+        },
+    } : null
 
     const received = data?.requests.received.length ?? 0
     const tabError = errors[tab]
@@ -400,7 +429,7 @@ export function FriendsDockPanel({ accessToken, selfId, sheet, onCollapse }: Fri
                         </div>
                     )
                 ) : tab === 'friends' ? (
-                    <FriendsTab data={data} busy={busy} write={write} />
+                    <FriendsTab data={data} busy={busy} write={write} play={play} />
                 ) : tab === 'requests' ? (
                     <RequestsTab data={data} busy={busy} write={write} />
                 ) : (

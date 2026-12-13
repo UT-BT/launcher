@@ -1,8 +1,8 @@
 # Friends
 
 The Friends dock, the signed-in player's sync data it reads and writes under `/sync/me`, the
-Friends section of Settings, the profile's friend buttons and Block, and the friend icon and
-Friends playing toggle on the Servers page. Read it before touching any of them. The Servers page
+Friends section of Settings, the profile's friend buttons and Block, the friend icon and
+Friends playing toggle on the Servers page, and Play together and Watch. Read it before touching any of them. The Servers page
 itself, groups and the join path are in [game.md](game.md); profiles in [records.md](records.md);
 the settings modal in [settings/README.md](../../app/components/pages/settings/README.md).
 
@@ -26,6 +26,13 @@ game's own changes show here on the next read.
 | `app/components/friends/FriendBits.tsx` | the shared button styles and the relation chip |
 | `app/components/friends/ProfileFriendActions.tsx` | the profile buttons (`ProfileFriendActions.test.tsx`) |
 | `app/components/pages/settings/FriendsSettings.tsx` | Settings › Friends (`FriendsSettings.test.tsx`) |
+| `app/utils/playTogether.ts` | Play together's pick, its lines and steps, who a button aims at, the nonce (`playTogether.test.ts`) |
+| `app/utils/syncHolds.ts` | the hold fetchers `createHold` and `readHold` (`syncHolds.test.ts`) |
+| `app/utils/playTogetherFlow.ts` | `runPlayTogether`: hold, poll, launch, with every error and cancel (`playTogetherFlow.test.ts`) |
+| `app/components/friends/playWithState.ts` | which "Play with" dialog is open (`playWithState.test.ts`) |
+| `app/components/friends/PlayWithModal.tsx` | the "Play with" dialog (lazy, mounted by the dock); `PlayWithView.tsx` draws it (`PlayWithView.test.tsx`) |
+| `app/components/friends/playWithGame.ts` | the launch and spectate calls, the dialog's pings |
+| `app/components/friends/FriendPlayButtons.tsx` | the dock row's Play and Watch, and the Off hint (`FriendPlayButtons.test.tsx`) |
 
 `app/components/friends/removedFlows.test.ts` fails if anything brings back the old Friends page
 or the friend Join it carried.
@@ -122,7 +129,8 @@ the pill never hides the end of a page. Signed out there is no dock.
   - **Friends**: "Playing now" rows (avatar and name through `PlayerInfo`, the map under it) and
     "Not playing" rows (name only). No server: the map is all a row says. Each row has a ⋯ menu
     with Remove friend and Block, and each asks once in the row ("Remove Ann from Friends?",
-    "Block Ann? They aren't told."). The space before ⋯ is where Play together and Watch go.
+    "Block Ann? They aren't told."). On the desktop app a playing friend's row has Play and
+    Watch before ⋯ ([Play together](#play-together)); a spectating friend has Watch only.
   - **Requests**: Received rows with Accept, Decline and Block, under "They aren't told if you
     decline or block."; Sent rows say "Waiting for them to accept", with Cancel.
   - **Blocked**: "A blocked player isn't told.", each row with Unblock.
@@ -186,6 +194,100 @@ Signed in, from the same store (30 s while open):
 
 Signed out, neither the icon nor the toggle shows. Only mutual friends count; a request doesn't.
 
+On the desktop app, occupied rows and synced group headers carry Play together
+([below](#play-together)).
+
+## Play together
+
+Play together gives you your own empty server on another player's map, linked with theirs. It
+replaces the old friend Join. Desktop app only (`capabilities.game`); the web and phones show
+none of its buttons.
+
+### The buttons
+
+| Where | Buttons | Aimed at |
+|---|---|---|
+| Dock, a friend playing | Play, Watch | that friend |
+| Dock, a friend spectating | Watch | that friend |
+| Servers page, an occupied row | Play together (before Watch) | a friend on it, else its first player (`rowTarget`) |
+| Servers page, a synced group header | Play together | a friend in the group, else its first player (`groupTarget`) |
+
+- A target is a player, never a spectator, never you, and only with an account id. A row or
+  header without one has no Play together.
+- **Your own setting Off** disables Play and Play together ("Your setting is Off, so you can't
+  play together." as the tooltip), and one hint with "Change it in Settings › Friends" shows once:
+  above the Playing now rows in the dock, above the table on the Servers page. Watch stays.
+- A missing or unsupported install disables them all with the row Play's reason
+  (`gameDisabledReason`). Signed out, the Servers page's Play together says "Sign in to play
+  together.".
+
+### The "Play with <name>" dialog
+
+`playWith.open(target, servers?)` opens it; the dock mounts `PlayWithModal` through
+`LazyModalGate`, so its code loads on the first open; Play in the dock's sheet closes the sheet
+first. The Servers page passes its list (with its pings); the dialog always reads the server list
+fresh, keeps known pings and pings the rest. When that read fails with nothing to show, it says
+"The server list can't be read right now. Try again in a minute."
+
+- **Header:** their map's square screenshot, the map name, and one line: "Friends link up without
+  asking." for a friend, "<name> is asked first and sees it between runs." for anyone else.
+  Then "You get your own server on their map, linked with theirs."
+- **Their server** is the one they play on in the fresh list (by player id), else the one the
+  button named; the map follows it.
+- **The pick** (`playChoices`), radio buttons:
+  - first, free servers in their synced group, by ping, marked "Ready: already linked with their
+    group";
+  - then empty servers in no group, by ping (an unknown ping last), marked "Already on <map>" or
+    "Switches to <map>".
+  - A choice has no players (spectators are fine), no password, isn't in tournament mode and is
+    the same type as their server.
+  - Five show, then "Show all N free servers". The lowest known ping is preselected (else the
+    first); a choice past the five stays shown while selected.
+  - With none: "No free server right now. Watch them instead, or try again in a minute."
+- **Footer:** "Watch <name> instead", Cancel, Play together.
+
+### After Play together
+
+`runPlayTogether` (`playTogetherFlow.ts`) runs, and the dialog ticks each step:
+
+1. "Holding <server> for you": `POST /sync/me/holds {"server_id", "map_name"}` answers
+   `{ hold, state }` (`switching` or `ready`); the hold id is 16 lowercase hex characters.
+2. "Switching <server> to <map>" (or "<server> is already on <map>"): while `switching`,
+   `GET /sync/me/holds/<hold id>` once a second for at most 60 s, until `ready`.
+3. "Starting Unreal Tournament": `joinServer(…, { syncHold, syncJoin })` launches the game or
+   hands the running game the link, with `SyncHold=<hold id>` and `SyncJoin=<their id>-<nonce>`
+   ([game.md](game.md)). The nonce is 1 to 999 999 999 from `crypto.getRandomValues`, never the
+   same twice in a row.
+4. "Linking up with <name>" (or "Asking <name> to link up"): this happens in game once you spawn,
+   so the step stays current under "Unreal Tournament has the link. You link up once you spawn.",
+   and the footer says Close.
+
+Errors stay in the dialog, above the pick shown again:
+
+| Cause | Says |
+|---|---|
+| 409, or the hold failed `taken` | "That server was just taken. Pick another one." |
+| 404, or the hold failed `offline` | "That server isn't available right now." |
+| the hold failed `unknown_map` | "That server can't load <map>. Pick another one." |
+| `expired` | "The hold ran out before the game started. Try again." |
+| still switching at 60 s | "That server didn't get ready in time. Pick another one." |
+| 400, 429, 503 | the body's `message` (as the other `/sync/me` errors), 401 as there |
+| no answer | "Play together can't be reached right now. Try again in a minute." |
+| the launch throws, or another Join is starting | its message, or "Another Join is still starting. Try again in a moment." |
+
+A server that was taken, offline, can't load the map or didn't get ready in time isn't preselected again. A network blip
+while polling doesn't stop the wait. Cancel, Escape or closing the dialog aborts the run: polling
+stops and nothing launches; the hold then expires on its own. The backdrop doesn't close the
+dialog while the steps run.
+
+### Watch
+
+Watch spectates through the existing Spec path (`joinServer(…, asSpectator: true)`), with no hold
+and no option. In the dock it reads the server list for the friend's `server_id` first ("That
+server isn't listed right now." when it is gone); its error shows in the Friends tab. "Watch
+<name> instead" in the dialog spectates their server and closes the dialog. On the Servers page,
+Watch is the row's own.
+
 ## Phones and the web
 
 - **Phones and touch screens** (touch, or below `lg`): the pill sits above the bottom tab bar and
@@ -193,7 +295,8 @@ Signed out, neither the icon nor the toggle shows. Only mutual friends count; a 
   own header holds the title and close. Every control is 44 px on touch, and at 380 px and
   narrower a received request's buttons show their icons only. Moving to another page (a row's name opens the profile) closes the sheet.
 - **The web** has everything above. Neither the web nor phones can start the game, so they have
-  no Play together or Watch.
+  no Play, Play together or Watch, and no Off hint; `e2e/play-together.spec.ts` checks the Servers
+  page, the dock card and the phone sheet.
 - The mobile crawl covers the dock's sheet as the `friends-dock` modal of `home:signed-in`, with
   the synthetic `/sync/me` body in `e2e/mobile/fixtures/synthetic/friends.ts`. Settings › Friends
   is a section of the Settings modal the crawl already opens, like Privacy; `e2e/friends.spec.ts`

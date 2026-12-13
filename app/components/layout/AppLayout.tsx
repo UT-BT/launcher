@@ -389,7 +389,11 @@ export function AppLayout({ children, currentView, onViewChange, getNavBadge, us
 
             {accessToken && (
                 <Suspense fallback={null}>
-                    <FriendsDock accessToken={accessToken} selfId={userProfile?.id != null ? String(userProfile.id) : null} />
+                    <FriendsDock
+                        accessToken={accessToken}
+                        selfId={userProfile?.id != null ? String(userProfile.id) : null}
+                        installationStatus={installationStatus}
+                    />
                 </Suspense>
             )}
 

@@ -6,10 +6,10 @@ export interface GameLaunchPort {
     readIniValue: (file: string, section: string, key: string) => Promise<string | undefined>
     writeIniValue: (file: string, section: string, key: string, value: string) => Promise<void>
     isGameRunning: () => Promise<boolean>
-    launchGame: (ip: string, port: number, syncJoin: string | null) => Promise<void>
+    launchGame: (ip: string, port: number, syncJoin: string | null, syncHold: string | null) => Promise<void>
     launchGameStandalone: () => Promise<void>
     /** Hands the server's link to the running game, as a spectator or as a player. */
-    joinRunningGame: (ip: string, port: number, asSpectator: boolean, syncJoin: string | null) => Promise<void>
+    joinRunningGame: (ip: string, port: number, asSpectator: boolean, syncJoin: string | null, syncHold: string | null) => Promise<void>
 }
 
 export interface JoinTarget {
@@ -19,6 +19,7 @@ export interface JoinTarget {
 
 export interface JoinOptions {
     syncJoin?: string
+    syncHold?: string
 }
 
 /**
@@ -54,9 +55,10 @@ export async function joinServer(
     }
     joinInFlight = true
     const syncJoin = options.syncJoin ?? null
+    const syncHold = options.syncHold ?? null
     try {
         if (await port.isGameRunning()) {
-            await port.joinRunningGame(server.ip, server.hostport, asSpectator, syncJoin)
+            await port.joinRunningGame(server.ip, server.hostport, asSpectator, syncJoin, syncHold)
             return { status: 'joined' }
         }
         if (asSpectator) {
@@ -64,7 +66,7 @@ export async function joinServer(
         } else {
             await resetToPlayerClass(port)
         }
-        await port.launchGame(server.ip, server.hostport, syncJoin)
+        await port.launchGame(server.ip, server.hostport, syncJoin, syncHold)
         return { status: 'launched' }
     } finally {
         joinInFlight = false

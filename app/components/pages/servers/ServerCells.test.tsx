@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/app/theme/ThemeProvider'
 import type { Server, ServerPlayer } from '@/app/utils/server-utils'
-import { PlayerCell, ServerName, ServerRowActions, WatchingCell, type RowJoin } from './ServerCells'
+import { PlayTogetherButton, PlayerCell, ServerName, ServerRowActions, WatchingCell, type RowJoin, type RowTogether } from './ServerCells'
 
 function person(id: string, name: string, spectator = false): ServerPlayer {
     return { id, name, alias: name, ping: 50, time: 0, team: 0, deaths: 0, is_spectator: spectator, active_title: null }
@@ -45,8 +45,10 @@ const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g,
 const JOIN: RowJoin = { disabledReason: null, onPlay: () => {}, onWatch: () => {} }
 const FAVORITE = { isFavorited: false, onToggle: () => {} }
 
-const buttons = (s: Server, join: RowJoin | null = JOIN) =>
-    [...render(<ServerRowActions server={s} join={join} favorite={FAVORITE} />).matchAll(/<button[^>]*>(.*?)<\/button>/g)]
+const TOGETHER: RowTogether = { disabledReason: null, onOpen: () => {} }
+
+const buttons = (s: Server, join: RowJoin | null = JOIN, together: RowTogether | null = null) =>
+    [...render(<ServerRowActions server={s} join={join} together={together} favorite={FAVORITE} />).matchAll(/<button[^>]*>(.*?)<\/button>/g)]
         .map(match => text(match[1]) || (match[0].match(/aria-label="([^"]+)"/)?.[1] ?? ''))
 
 describe('the row actions', () => {
@@ -71,6 +73,25 @@ describe('the row actions', () => {
             <ServerRowActions server={server()} join={{ ...JOIN, disabledReason: 'No valid UT99 installation found' }} favorite={FAVORITE} />,
         )
         expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*Play/)
+    })
+})
+
+describe('Play together on a row', () => {
+    const occupied = server({ player_count: 1, players: [person('1', 'Ann')] })
+
+    it('comes before Watch on an occupied row', () => {
+        expect(buttons(occupied, JOIN, TOGETHER)).toEqual(['Play together', 'Watch', 'Favorite DE 7'])
+    })
+
+    it('never shows on a free row, without someone to aim at, or without the game', () => {
+        expect(buttons(server(), JOIN, TOGETHER)).toEqual(['Play', 'Favorite DE 7'])
+        expect(buttons(occupied, JOIN, null)).toEqual(['Watch', 'Favorite DE 7'])
+        expect(buttons(occupied, null, TOGETHER)).toEqual(['Favorite DE 7'])
+    })
+
+    it('is disabled with the reason, such as your own setting Off', () => {
+        const markup = render(<PlayTogetherButton together={{ ...TOGETHER, disabledReason: 'Your setting is Off.' }} />)
+        expect(markup).toMatch(/data-tooltip="Your setting is Off\."[^]*<button[^>]*disabled=""/)
     })
 })
 

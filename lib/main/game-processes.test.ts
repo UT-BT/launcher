@@ -94,3 +94,50 @@ describe('the join option', () => {
         )
     })
 })
+
+describe('the hold option', () => {
+    const HOLD = '0123456789abcdef'
+    const JOIN = '123456789012345678-4821'
+
+    it('goes between the address and the join option on the launch link', () => {
+        expect(launchGameUrl('203.0.113.10', 7777, JOIN, HOLD)).toBe(
+            'unreal://203.0.113.10:7777?SyncHold=0123456789abcdef?SyncJoin=123456789012345678-4821',
+        )
+    })
+
+    it('goes between the class option and the join option on the running-game link', () => {
+        expect(runningGameJoinUrl('203.0.113.10', 7777, false, JOIN, HOLD)).toBe(
+            'unreal://203.0.113.10:7777?OverrideClass=?SyncHold=0123456789abcdef?SyncJoin=123456789012345678-4821',
+        )
+    })
+
+    it('stands alone without a join option', () => {
+        expect(launchGameUrl('203.0.113.10', 7777, null, HOLD)).toBe('unreal://203.0.113.10:7777?SyncHold=0123456789abcdef')
+        expect(runningGameJoinUrl('203.0.113.10', 7777, false, null, HOLD)).toBe(
+            'unreal://203.0.113.10:7777?OverrideClass=?SyncHold=0123456789abcdef',
+        )
+    })
+
+    it.each([
+        '',
+        '0123456789abcde',
+        '0123456789abcdef0',
+        '0123456789ABCDEF',
+        '0123456789abcdeg',
+        '0123456789abcd?x',
+        '01234567/203.0.1',
+        '0123456789abcdef?OverrideClass=Botpack.CHSpectator',
+    ])('refuses %j, so the option cannot add options or change the server', value => {
+        expect(() => launchGameUrl('203.0.113.10', 7777, JOIN, value)).toThrow(`Invalid hold option: ${value}`)
+        expect(() => runningGameJoinUrl('203.0.113.10', 7777, false, JOIN, value)).toThrow(`Invalid hold option: ${value}`)
+    })
+
+    it('still refuses an address that could carry extra options when both options are valid', () => {
+        expect(() => launchGameUrl('203.0.113.10?SyncHold=0123456789abcdef', 7777, JOIN, HOLD)).toThrow(
+            'Invalid server address: 203.0.113.10?SyncHold=0123456789abcdef',
+        )
+        expect(() => runningGameJoinUrl('203.0.113.10:7778', 7777, false, JOIN, HOLD)).toThrow(
+            'Invalid server address: 203.0.113.10:7778',
+        )
+    })
+})

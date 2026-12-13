@@ -8,15 +8,15 @@ export interface LaunchNotice {
     message: string
 }
 
-function desktopGamePort(): GameLaunchPort {
+export function desktopGamePort(): GameLaunchPort {
     const { ini, game } = window.conveyor
     return {
         readIniValue: (file, section, key) => ini.readIniValue(file, section, key),
         writeIniValue: (file, section, key, value) => ini.writeIniValue(file, section, key, value),
         isGameRunning: () => game.isGameRunning(),
-        launchGame: (ip, port, syncJoin) => game.launchGame(ip, port, syncJoin),
+        launchGame: (ip, port, syncJoin, syncHold) => game.launchGame(ip, port, syncJoin, syncHold),
         launchGameStandalone: () => game.launchGameStandalone(),
-        joinRunningGame: (ip, port, asSpectator, syncJoin) => game.joinRunningGame(ip, port, asSpectator, syncJoin),
+        joinRunningGame: (ip, port, asSpectator, syncJoin, syncHold) => game.joinRunningGame(ip, port, asSpectator, syncJoin, syncHold),
     }
 }
 

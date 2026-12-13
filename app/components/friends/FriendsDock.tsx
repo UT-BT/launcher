@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, type CSSProperties } from 'react'
 import { Users } from 'lucide-react'
 import { Modal } from '@/app/components/ui/modal'
+import { LazyModalGate } from '@/app/components/shared/LazyModalGate'
+import { capabilities } from '@/app/platform'
 import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
 import { useNavigation, type NavParams } from '@/app/components/navigation/NavigationContext'
 import { useDeviceEnvironment } from '@/app/device/useDeviceEnvironment'
@@ -8,9 +10,12 @@ import type { DeviceEnvironment } from '@/app/device/deviceEnvironment'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
 import { dockCounts } from '@/app/utils/friendRelations'
 import { SYNC_ME_IDLE_REFRESH_MS } from '@/app/utils/syncMeStore'
+import type { InstallationStatus } from '@/app/utils/playTogether'
 import { friendsDock, useFriendsDock } from './friendsDockState'
+import { usePlayWith } from './playWithState'
 
 const FriendsDockPanel = lazy(() => import('./FriendsDockPanel'))
+const PlayWithModal = lazy(() => import('./PlayWithModal'))
 
 const EDGE_GAP = '1rem'
 
@@ -65,8 +70,13 @@ function useCloseSheetOnNavigation(sheet: boolean) {
     }, [entry.id, sheet])
 }
 
-export function FriendsDock({ accessToken, selfId }: { accessToken: string; selfId: string | null }) {
+export function FriendsDock({ accessToken, selfId, installationStatus }: {
+    accessToken: string
+    selfId: string | null
+    installationStatus?: InstallationStatus
+}) {
     const sync = useSyncMe(accessToken, { refreshMs: SYNC_ME_IDLE_REFRESH_MS })
+    const playRequest = usePlayWith()
     const { open } = useFriendsDock()
     const sheet = useDeviceEnvironment(usesSheet)
     const pillRef = useRef<HTMLButtonElement>(null)
@@ -88,7 +98,13 @@ export function FriendsDock({ accessToken, selfId }: { accessToken: string; self
 
     const panel = (
         <Suspense fallback={<PanelLoading />}>
-            <FriendsDockPanel accessToken={accessToken} selfId={selfId} sheet={sheet} onCollapse={collapse} />
+            <FriendsDockPanel
+                accessToken={accessToken}
+                selfId={selfId}
+                sheet={sheet}
+                installationStatus={installationStatus}
+                onCollapse={collapse}
+            />
         </Suspense>
     )
 
@@ -162,6 +178,11 @@ export function FriendsDock({ accessToken, selfId }: { accessToken: string; self
                 >
                     {panel}
                 </Modal>
+            )}
+            {capabilities.game && (
+                <LazyModalGate open={playRequest !== null}>
+                    <PlayWithModal accessToken={accessToken} />
+                </LazyModalGate>
             )}
         </>
     )

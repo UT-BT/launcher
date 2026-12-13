@@ -14,6 +14,7 @@ const ACTION_MODALS: Record<string, string> = {
     'components/modals/ReviewModal.tsx': 'ReviewModal',
     'components/modals/WorldRecordProgressionModal.tsx': 'WorldRecordProgressionModal',
     'components/desktopPromo/DesktopPromoModal.tsx': 'DesktopPromoModal',
+    'components/friends/PlayWithModal.tsx': 'PlayWithModal',
     'components/layout/SignOutConfirm.tsx': 'SignOutConfirm',
     'components/shared/ConfirmModal.tsx': 'ConfirmModal',
     'components/shared/DemoDownloadStatusModal.tsx': 'DemoDownloadStatusModal',

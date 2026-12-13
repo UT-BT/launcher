@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Eye, Lock, Play, UserCheck } from 'lucide-react'
+import { Eye, Lock, Play, UserCheck, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/app/components/ui/tooltip'
 import { FavoriteStar } from '@/app/components/shared/FavoriteStar'
@@ -175,6 +175,11 @@ export interface RowJoin {
     onWatch: (server: Server) => void
 }
 
+export interface RowTogether {
+    disabledReason: string | null
+    onOpen: () => void
+}
+
 const ROW_BUTTON =
     'inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 touch:min-h-11 rounded-md text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
 
@@ -208,9 +213,23 @@ function RowButton({ label, tooltip, disabled, onClick, icon, accent }: {
     )
 }
 
-export function ServerRowActions({ server, join, favorite }: {
+export function PlayTogetherButton({ together }: { together: RowTogether }) {
+    return (
+        <RowButton
+            label="Play together"
+            tooltip={together.disabledReason ?? 'Get your own server on their map, linked with theirs'}
+            disabled={together.disabledReason !== null}
+            onClick={together.onOpen}
+            icon={<Users aria-hidden className="size-3" />}
+            accent
+        />
+    )
+}
+
+export function ServerRowActions({ server, join, together = null, favorite }: {
     server: Server
     join: RowJoin | null
+    together?: RowTogether | null
     favorite: { isFavorited: boolean; onToggle: () => void }
 }) {
     const free = hasFreeSlot(server)
@@ -228,6 +247,7 @@ export function ServerRowActions({ server, join, favorite }: {
                     accent
                 />
             )}
+            {join && occupied && together && <PlayTogetherButton together={together} />}
             {join && occupied && (
                 <RowButton
                     label="Watch"
