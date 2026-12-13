@@ -57,7 +57,7 @@ function navRow(page: Page): Locator {
 }
 
 function serverRows(page: Page): Locator {
-    return page.getByText(/^UTBT Test Server (One|Two)$/)
+    return page.getByRole('img', { name: /^(Germany|Australia) · UTBT Test Server (One|Two)$/ })
 }
 
 async function box(locator: Locator) {
@@ -116,7 +116,7 @@ test.describe('on Windows 11', () => {
         await expect(serverRows(page)).toHaveCount(2)
 
         const stripBox = await box(strip(page))
-        const table = await box(page.getByRole('table'))
+        const table = await box(page.getByRole('table').first())
         expect(stripBox.y + stripBox.height).toBeLessThanOrEqual(table.y)
         expect(stripBox.width).toBeGreaterThanOrEqual(table.width - 1)
     })
@@ -266,8 +266,8 @@ test.describe('on macOS', () => {
 test('a row takes its type label and lock from the server fields', async ({ page, isMobile }) => {
     test.skip(isMobile, 'the phone cards spec covers the card face')
     await openServers(page)
-    const duel = page.getByRole('row').filter({ hasText: 'UTBT Test Server One' })
-    const locked = page.getByRole('row').filter({ hasText: 'UTBT Test Server Two' })
+    const duel = page.getByRole('row').filter({ has: page.getByRole('img', { name: 'Germany · UTBT Test Server One', exact: true }) })
+    const locked = page.getByRole('row').filter({ has: page.getByRole('img', { name: 'Australia · UTBT Test Server Two', exact: true }) })
 
     await expect(duel.locator('[data-server-type]')).toHaveText('Duel')
     await expect(duel.getByRole('img', { name: 'Password required' })).toHaveCount(0)

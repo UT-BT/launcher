@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRefreshCooldown } from '@/app/hooks/useRefreshCooldown'
 import { useRegisterPageRefresh } from '@/app/components/navigation/PageRefreshContext'
 import { useNavScrollRestore } from '@/app/components/navigation/useNavScrollRestore'
-import { AlertCircle, HelpCircle, RefreshCw, Search, UserCheck, X } from 'lucide-react'
+import { AlertCircle, CircleDot, HelpCircle, RefreshCw, Search, UserCheck, Users, X } from 'lucide-react'
 import { Modal } from '@/app/components/ui/modal'
 import { Tutorial } from '@/app/components/shared/Tutorial'
 import { useTutorialState } from '@/app/components/shared/useTutorialState'
@@ -10,11 +10,12 @@ import { buildSteps as buildServerTutorialSteps } from '@/app/components/pages/s
 import { cn } from '@/lib/utils'
 import { useLogger } from '@/app/hooks/use-logger'
 import {
-    DEFAULT_FILTERS, SEARCH_MAX_LENGTH, buildServerSections, regionCode, sanitizeServerFilters, sectionServers, serverRows,
-    type FilterState, type ServerPreset, type ServerPresetFilters, type ServerRow, type SyncedGroup,
+    DEFAULT_FILTERS, SEARCH_MAX_LENGTH, buildServerSections, regionCode, sanitizeServerFilters, sectionCounts, sectionEmptyLine,
+    sectionName, sectionServers, serverTables, syncedGroupCounts,
+    type FilterState, type ServerPreset, type ServerPresetFilters, type ServerRow, type ServerSectionId, type SyncedGroup,
 } from '@/app/utils/server-utils'
 import {
-    SyncIcon, SyncedGroupCounts, SyncedGroupHeader, SyncedGroupTitle, syncedGroupCountParts,
+    SyncIcon, SyncedGroupCounts, SyncedGroupHeader, SyncedGroupTitle,
 } from '@/app/components/pages/servers/ServerGroup'
 import {
     MapName, PingCell, PlayTogetherButton, PlayerCell, ServerName, ServerRowActions, ServerThumbnail, WatchingCell,
@@ -54,7 +55,12 @@ const AUTO_REFRESH_MS = 60_000
 const NO_ANSWERS: PlayAnswers = new Map()
 
 const SEARCH_LABEL = 'Search maps, servers and players'
-const EMPTY_LINE = 'No servers match your filters.'
+const SECTIONS: readonly ServerSectionId[] = ['playing', 'free']
+
+const SECTION_ICON: Record<ServerSectionId, { icon: typeof Users; tint: string }> = {
+    playing: { icon: Users, tint: 'bg-accent-500/15 text-accent-300' },
+    free: { icon: CircleDot, tint: 'bg-emerald-500/15 text-emerald-400' },
+}
 
 const newPresetId = (): string => {
     try { return crypto.randomUUID() }
@@ -225,7 +231,7 @@ export function ServerBrowserPage({
         () => buildServerSections(caches.servers, filters, friendIds),
         [caches.servers, filters, friendIds],
     )
-    const rows = useMemo(() => serverRows(sections), [sections])
+    const tables = useMemo(() => serverTables(sections), [sections])
     const shownServers = useMemo(() => sectionServers(sections), [sections])
 
     const totalPlayerCount = useMemo(
@@ -294,11 +300,18 @@ export function ServerBrowserPage({
 
     const columns = useMemo(() => serverColumnSpecs({ ping: capabilities.ping, game: capabilities.game }), [])
 
-    const [resolved, setResolved] = useState<Set<ServerColumnId> | null>(null)
-    const handleResolve = useCallback((ids: Set<string>) => {
-        setResolved(ids as Set<ServerColumnId>)
+    const [resolved, setResolved] = useState<Record<ServerSectionId, Set<ServerColumnId> | null>>({ playing: null, free: null })
+    const resolvePlaying = useCallback((ids: Set<string>) => {
+        setResolved(prev => ({ ...prev, playing: ids as Set<ServerColumnId> }))
     }, [])
-    const visibleColumns = columns.filter(column => !resolved || resolved.has(column.id))
+    const resolveFree = useCallback((ids: Set<string>) => {
+        setResolved(prev => ({ ...prev, free: ids as Set<ServerColumnId> }))
+    }, [])
+    const onResolve: Record<ServerSectionId, (ids: Set<string>) => void> = { playing: resolvePlaying, free: resolveFree }
+    const visibleColumnsOf = (section: ServerSectionId) => {
+        const ids = resolved[section]
+        return columns.filter(column => !ids || ids.has(column.id))
+    }
 
     const rowJoin: RowJoin | null = capabilities.game ? {
         disabledReason: gameDisabledReason(installationStatus),
@@ -353,20 +366,7 @@ export function ServerBrowserPage({
         cell: row => row.kind === 'server' ? serverCell(column.id, row.server) : null,
     }))
 
-    const firstServerId = rows.find(row => row.kind === 'server')?.server.id
-    const firstSectionKey = rows[0] ? serverRowKey(rows[0]) : null
-
-    const sectionHeading = (row: Extract<ServerRow, { kind: 'section' }>) => (
-        <span
-            ref={serverRowKey(row) === firstSectionKey ? firstSectionRef as React.RefObject<HTMLSpanElement> : undefined}
-            role="heading"
-            aria-level={2}
-            className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-            data-server-section={row.section}
-        >
-            {row.label}
-        </span>
-    )
+    const firstServerId = [...tables.playing, ...tables.free].find(row => row.kind === 'server')?.server.id
 
     const cellRef = (id: ServerColumnId, server: Server) => {
         if (server.id !== firstServerId) return undefined
@@ -375,15 +375,12 @@ export function ServerBrowserPage({
         return undefined
     }
 
-    const sectionCell = (id: ServerColumnId, row: Extract<ServerRow, { kind: 'section' }>): React.ReactNode =>
-        id === 'map' ? sectionHeading(row) : null
-
     const groupCell = (id: ServerColumnId, group: SyncedGroup): React.ReactNode => {
-        const { servers, others } = syncedGroupCountParts(group)
+        const counts = syncedGroupCounts(group)
         switch (id) {
             case 'map': return <SyncedGroupTitle />
-            case 'server': return <SyncedGroupCounts counts={[servers]} />
-            case 'player': return <SyncedGroupCounts counts={others} />
+            case 'server': return <SyncedGroupCounts text={counts.servers} />
+            case 'player': return <SyncedGroupCounts text={counts.playing} />
             case 'actions': {
                 const together = togetherFor(groupPick(group, friendIds, selfId, answers ?? NO_ANSWERS))
                 return together && (
@@ -396,7 +393,7 @@ export function ServerBrowserPage({
         }
     }
 
-    const rowCells: ServerRowCells = { section: sectionCell, group: groupCell, server: serverCell, cellRef }
+    const rowCells: ServerRowCells = { group: groupCell, server: serverCell, cellRef }
 
     const serverFace = (server: Server) => (
         <div className="flex min-w-0 items-center gap-3" data-server-row={server.id}>
@@ -417,24 +414,94 @@ export function ServerBrowserPage({
     )
 
     const cardFace = (row: ServerRow) => {
-        if (row.kind === 'section') return sectionHeading(row)
         if (row.kind === 'group') return <SyncedGroupHeader group={row.group} />
         return serverFace(row.server)
     }
 
     const cardClass = (row: ServerRow): string | undefined => {
-        if (row.kind === 'section') return 'col-span-full'
         if (row.kind === 'group') return cn('col-span-full bg-accent-500/[0.06]', GROUP_EDGE)
         return row.groupId !== null ? cn('bg-accent-500/[0.03]', GROUP_EDGE) : undefined
     }
 
-    const serverCardPlaceholder = showSkeleton ? (
-        Array.from({ length: 8 }).map((_, i) => (
+    const skeletonCount = (section: ServerSectionId) => section === 'playing' ? 5 : 3
+
+    const cardPlaceholder = (section: ServerSectionId) => showSkeleton ? (
+        Array.from({ length: skeletonCount(section) }).map((_, i) => (
             <div key={i} className="h-14 mx-3 my-2 rounded-lg bg-hairline/5 animate-pulse" />
         ))
-    ) : rows.length === 0 ? (
-        <div className="px-4 py-16 text-center text-muted-foreground">{EMPTY_LINE}</div>
+    ) : tables[section].length === 0 ? (
+        <div className="px-4 py-6 text-center text-sm text-muted-foreground" data-server-empty={section}>{sectionEmptyLine(section, hasActiveFilters)}</div>
     ) : undefined
+
+    const sectionHeading = (section: ServerSectionId) => {
+        const counts = showSkeleton ? null : sectionCounts(section, sections)
+        const { icon: Icon, tint } = SECTION_ICON[section]
+        return (
+            <div className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden className={cn('inline-flex size-6 shrink-0 items-center justify-center rounded-md', tint)}>
+                    <Icon className="size-3.5" />
+                </span>
+                <h2
+                    ref={section === 'playing' ? firstSectionRef as React.RefObject<HTMLHeadingElement> : undefined}
+                    className="min-w-0 truncate text-sm font-bold text-foreground"
+                    data-server-section={section}
+                >
+                    {sectionName(section)}
+                    {counts && <>{' '}<span className="font-medium text-muted-foreground tabular-nums">· {counts}</span></>}
+                </h2>
+                <span aria-hidden className="h-px min-w-6 flex-1 bg-hairline/10" />
+            </div>
+        )
+    }
+
+    const serverTable = (section: ServerSectionId) => {
+        const rows = tables[section]
+        const visibleColumns = visibleColumnsOf(section)
+        return (
+            <section key={section} className="space-y-2 shrink-0" data-server-table={section}>
+                {sectionHeading(section)}
+                <DataTableShell
+                    responsive={{
+                        columns: serverColumns,
+                        onResolve: onResolve[section],
+                        nameFloorRem: MAP_FLOOR_REM,
+                        compactAriaLabel: sectionName(section),
+                        cards: {
+                            rows,
+                            rowKey: serverRowKey,
+                            face: cardFace,
+                            rowClassName: cardClass,
+                            placeholder: cardPlaceholder(section),
+                        },
+                    }}
+                >
+                    <DataTableHeaderRow theadDataAttr="data-utbt-servers-thead">
+                        {visibleColumns.map(column => (
+                            <DataTableHeaderCell
+                                key={column.id}
+                                width={column.width}
+                                align={column.align}
+                                className="normal-case tracking-normal whitespace-nowrap"
+                            >
+                                {column.header || null}
+                            </DataTableHeaderCell>
+                        ))}
+                    </DataTableHeaderRow>
+                    <tbody>
+                        {showSkeleton ? (
+                            Array.from({ length: skeletonCount(section) }).map((_, i) => (
+                                <DataTableSkeletonRow key={i} columnCount={visibleColumns.length} />
+                            ))
+                        ) : rows.length === 0 ? (
+                            <DataTableEmpty colSpan={visibleColumns.length} message={sectionEmptyLine(section, hasActiveFilters)} />
+                        ) : (
+                            rows.map(row => <ServerTableRow key={serverRowKey(row)} row={row} columns={visibleColumns} cells={rowCells} />)
+                        )}
+                    </tbody>
+                </DataTableShell>
+            </section>
+        )
+    }
 
     const pickRegion = (region: string | null) => updateFilters({
         ...filters,
@@ -575,45 +642,7 @@ export function ServerBrowserPage({
                 />
             )}
 
-            <DataTableShell
-                responsive={{
-                    columns: serverColumns,
-                    onResolve: handleResolve,
-                    nameFloorRem: MAP_FLOOR_REM,
-                    compactAriaLabel: 'Servers',
-                    cards: {
-                        rows,
-                        rowKey: serverRowKey,
-                        face: cardFace,
-                        rowClassName: cardClass,
-                        placeholder: serverCardPlaceholder,
-                    },
-                }}
-            >
-                <DataTableHeaderRow theadDataAttr="data-utbt-servers-thead">
-                    {visibleColumns.map(column => (
-                        <DataTableHeaderCell
-                            key={column.id}
-                            width={column.width}
-                            align={column.align}
-                            className="normal-case tracking-normal whitespace-nowrap"
-                        >
-                            {column.header || null}
-                        </DataTableHeaderCell>
-                    ))}
-                </DataTableHeaderRow>
-                <tbody>
-                    {showSkeleton ? (
-                        Array.from({ length: 8 }).map((_, i) => (
-                            <DataTableSkeletonRow key={i} columnCount={visibleColumns.length} />
-                        ))
-                    ) : rows.length === 0 ? (
-                        <DataTableEmpty colSpan={visibleColumns.length} message={EMPTY_LINE} />
-                    ) : (
-                        rows.map(row => <ServerTableRow key={serverRowKey(row)} row={row} columns={visibleColumns} cells={rowCells} />)
-                    )}
-                </tbody>
-            </DataTableShell>
+            {SECTIONS.map(serverTable)}
 
             <ErrorModal
                 isOpen={launchNotice !== null}

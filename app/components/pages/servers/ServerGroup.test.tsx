@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Server, SyncedGroup } from '@/app/utils/server-utils'
-import { SyncedGroupHeader } from './ServerGroup'
+import { SyncedGroupCounts, SyncedGroupHeader } from './ServerGroup'
 
 function server(id: string, mapName: string): Server {
     return {
@@ -35,12 +35,28 @@ const group = (friends: number | null): SyncedGroup => {
 }
 
 describe('the synced group header', () => {
-    it('says Synced group with its servers, playing, free and friends counts', () => {
-        expect(text(renderToStaticMarkup(<SyncedGroupHeader group={group(1)} />))).toBe('Synced group 3 servers 2 playing 1 free 1 friend')
+    it('says Synced group, its servers, then N playing (M friends)', () => {
+        expect(text(renderToStaticMarkup(<SyncedGroupHeader group={group(3)} />))).toBe('Synced group 3 servers 2 playing (3 friends)')
     })
 
-    it('leaves the friends count out signed out', () => {
-        expect(text(renderToStaticMarkup(<SyncedGroupHeader group={group(null)} />))).toBe('Synced group 3 servers 2 playing 1 free')
+    it('says 1 friend for one friend', () => {
+        expect(text(renderToStaticMarkup(<SyncedGroupHeader group={group(1)} />))).toBe('Synced group 3 servers 2 playing (1 friend)')
+    })
+
+    it('says just N playing with no friends, and signed out', () => {
+        expect(text(renderToStaticMarkup(<SyncedGroupHeader group={group(0)} />))).toBe('Synced group 3 servers 2 playing')
+        expect(text(renderToStaticMarkup(<SyncedGroupHeader group={group(null)} />))).toBe('Synced group 3 servers 2 playing')
+    })
+
+    it('has no free count and no dots', () => {
+        const markup = renderToStaticMarkup(<SyncedGroupHeader group={group(2)} />)
+        expect(markup).not.toContain('free')
+        expect(markup).not.toContain('·')
+    })
+
+    it('keeps each count on one line', () => {
+        const markup = renderToStaticMarkup(<SyncedGroupCounts text="12 playing (10 friends)" />)
+        expect(markup).toMatch(/class="[^"]*whitespace-nowrap[^"]*" data-group-counts/)
     })
 
     it('never shows a map, even when every member is on one', () => {

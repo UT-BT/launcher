@@ -10,9 +10,17 @@ import {
     knownPing,
     regionCode,
     sanitizeServerFilters,
+    regionFlagCode,
+    regionFlagUrl,
+    sectionEmptyLine,
+    sectionTitle,
+    serverFullName,
     serverLabel,
-    serverRows,
+    serverTables,
     serverTypeLabel,
+    spectatorsOf,
+    isSpectatorBot,
+    SPECTATOR_BOT_ID,
     syncedGroupCounts,
     serverSyncGroup,
     syncGroupLabel,
@@ -60,10 +68,16 @@ const filters = (overrides: Partial<FilterState>): FilterState => ({ ...DEFAULT_
 const synced = (id: number, memberCount = 2, mapName = 'CTF-BT-Group') => ({ id, map_name: mapName, member_count: memberCount })
 
 const rowIds = (rows: ServerRow[]) => rows.map(row =>
-    row.kind === 'section' ? row.label : row.kind === 'group' ? `group ${row.group.id}` : row.groupId === null ? row.server.id : `  ${row.server.id}`)
+    row.kind === 'group' ? `group ${row.group.id}` : row.groupId === null ? row.server.id : `  ${row.server.id}`)
 
-const listOf = (servers: Server[], f: Partial<FilterState> = {}, friendIds: ReadonlySet<string> | null = null) =>
-    rowIds(serverRows(buildServerSections(servers, filters(f), friendIds)))
+const listOf = (servers: Server[], f: Partial<FilterState> = {}, friendIds: ReadonlySet<string> | null = null) => {
+    const sections = buildServerSections(servers, filters(f), friendIds)
+    const tables = serverTables(sections)
+    return [
+        ...(tables.playing.length > 0 ? ['Playing now', ...rowIds(tables.playing)] : []),
+        ...(tables.free.length > 0 ? ['Free', ...rowIds(tables.free)] : []),
+    ]
+}
 
 describe('getServerType', () => {
     it('is Duel for a certified server in tournament mode', () => {
@@ -157,10 +171,36 @@ describe('the server list sections', () => {
     ]
 
     it('lists synced groups first under Playing now, then occupied servers by ping, then Free by ping', () => {
+        expect(sectionTitle('playing', buildServerSections(rows, DEFAULT_FILTERS))).toBe('Playing now · 3 players on 4 servers')
+        expect(sectionTitle('free', buildServerSections(rows, DEFAULT_FILTERS))).toBe('Free · 3 servers')
         expect(listOf(rows)).toEqual([
             'Playing now', 'group 5', '  g-a', '  g-b', 'busy-near', 'busy-far',
-            'Free · 3', 'free-near', 'free-far', 'free-unknown',
+            'Free', 'free-near', 'free-far', 'free-unknown',
         ])
+    })
+
+    it('splits the rows into two tables with no section rows', () => {
+        const tables = serverTables(buildServerSections(rows, DEFAULT_FILTERS))
+        expect(rowIds(tables.playing)).toEqual(['group 5', '  g-a', '  g-b', 'busy-near', 'busy-far'])
+        expect(rowIds(tables.free)).toEqual(['free-near', 'free-far', 'free-unknown'])
+    })
+
+    it('titles each table with its counts, singular for one', () => {
+        const one = buildServerSections([busy('a', '1', 'Ann'), server('b')], DEFAULT_FILTERS)
+        expect(sectionTitle('playing', one)).toBe('Playing now · 1 player on 1 server')
+        expect(sectionTitle('free', one)).toBe('Free · 1 server')
+        const multi = buildServerSections([server('c', { ruleset: 'casual', max_players: 12, player_count: 5 }), busy('d', '2', 'Bob')], DEFAULT_FILTERS)
+        expect(sectionTitle('playing', multi)).toBe('Playing now · 6 players on 2 servers')
+    })
+
+    it('titles an empty table by its name alone and gives it a short line', () => {
+        const none = buildServerSections([], DEFAULT_FILTERS)
+        expect(sectionTitle('playing', none)).toBe('Playing now')
+        expect(sectionTitle('free', none)).toBe('Free')
+        expect(sectionEmptyLine('playing', false)).toBe('Nobody is playing right now.')
+        expect(sectionEmptyLine('free', false)).toBe('No free servers right now.')
+        expect(sectionEmptyLine('playing', true)).toBe('No servers with players match your filters.')
+        expect(sectionEmptyLine('free', true)).toBe('No free servers match your filters.')
     })
 })
 
@@ -178,15 +218,17 @@ describe('a synced group block', () => {
         return entry.group
     }
 
-    it('counts its servers, players, free servers and friends, spectating friends included', () => {
+    it('counts its servers, players and friends, spectating friends included, as N playing (M friends)', () => {
         const group = groupOf()
         expect([group.servers, group.playing, group.free, group.friends]).toEqual([4, 2, 1, 2])
-        expect(syncedGroupCounts(group)).toEqual(['4 servers', '2 playing', '1 free', '2 friends'])
+        expect(syncedGroupCounts(group)).toEqual({ servers: '4 servers', playing: '2 playing (2 friends)' })
     })
 
-    it('leaves the friends count out signed out', () => {
+    it('says 1 friend for one friend, and just N playing with no friends or signed out', () => {
+        expect(syncedGroupCounts(groupOf({}, new Set(['2']))).playing).toBe('2 playing (1 friend)')
+        expect(syncedGroupCounts(groupOf({}, new Set())).playing).toBe('2 playing')
         expect(groupOf({}, null).friends).toBeNull()
-        expect(syncedGroupCounts(groupOf({}, null))).toEqual(['4 servers', '2 playing', '1 free'])
+        expect(syncedGroupCounts(groupOf({}, null))).toEqual({ servers: '4 servers', playing: '2 playing' })
     })
 
     it('lists occupied members first, each part by ping, and keeps every member on its own map', () => {
@@ -196,7 +238,7 @@ describe('a synced group block', () => {
     it('shows only the members that pass the filters, and keeps the header counts for the whole group', () => {
         const group = groupOf({ regions: ['Germany'] })
         expect(group.members.map(m => m.id)).toEqual(['a', 'c'])
-        expect(syncedGroupCounts(group)).toEqual(['4 servers', '2 playing', '1 free', '2 friends'])
+        expect(syncedGroupCounts(group)).toEqual({ servers: '4 servers', playing: '2 playing (2 friends)' })
     })
 
     it('drops a group none of whose members pass', () => {
@@ -241,9 +283,9 @@ describe('the server list filters', () => {
     })
 
     it('one search matches maps, servers and players, ignoring case', () => {
-        expect(listOf(rows, { search: 'harbor' })).toEqual(['Free · 1', 'us-free'])
+        expect(listOf(rows, { search: 'harbor' })).toEqual(['Free', 'us-free'])
         expect(listOf(rows, { search: '  DE 7 ' })).toEqual(['Playing now', 'de-ann'])
-        expect(listOf(rows, { search: 'us-mia' })).toEqual(['Free · 1', 'us-free'])
+        expect(listOf(rows, { search: 'us-mia' })).toEqual(['Free', 'us-free'])
         expect(listOf(rows, { search: 'bobfox' })).toEqual(['Playing now', 'group 4', '  pl-bob'])
         expect(listOf(rows, { search: 'nothing like it' })).toEqual([])
     })
@@ -313,7 +355,48 @@ describe('server labels', () => {
     it('reads a failed or missing ping as unknown and lists it last', () => {
         expect([undefined, 0, 999, 45].map(ping => knownPing({ ping }))).toEqual([null, null, null, 45])
         const rows = [server('timeout', { ping: 999 }), server('none'), server('near', { ping: 45 })]
-        expect(listOf(rows)).toEqual(['Free · 3', 'near', 'none', 'timeout'])
+        expect(listOf(rows)).toEqual(['Free', 'near', 'none', 'timeout'])
+    })
+})
+
+describe('server flags and full names', () => {
+    const certified = (number: number, region: string | null) =>
+        server('a', { hostname: `[UTBT.NET] - BunnyTrack Certified Server #${number} (${region ?? 'Nowhere'})`, region })
+
+    it('gives a known region its flag image, also with a city after the country', () => {
+        expect(regionFlagUrl('Germany')).toBe('https://flagcdn.com/w40/de.png')
+        expect(regionFlagUrl('United Kingdom')).toBe('https://flagcdn.com/w40/gb.png')
+        expect(regionFlagCode('US Miami')).toBe('us')
+        expect(regionFlagCode('United States, Miami')).toBe('us')
+        expect(regionFlagCode('United Kingdom London')).toBe('gb')
+        expect(regionFlagCode('  poland ')).toBe('pl')
+    })
+
+    it('gives no flag for an unknown, empty or non-country region', () => {
+        expect(regionFlagUrl('Atlantis')).toBeNull()
+        expect(regionFlagUrl('Middle East')).toBeNull()
+        expect(regionFlagUrl('')).toBeNull()
+        expect(regionFlagUrl(null)).toBeNull()
+    })
+
+    it('names a server in full by its region and its name from the hostname', () => {
+        expect(serverFullName(certified(1, 'Germany'))).toBe('Germany · Certified Server #1')
+        expect(serverFullName(certified(2, 'United States, Miami'))).toBe('United States, Miami · Certified Server #2')
+        expect(serverFullName(server('a', { hostname: '[UTBT.NET] - BunnyTrack Duel Server #3 (Poland)', region: 'Poland' }))).toBe('Poland · Duel Server #3')
+        expect(serverFullName(certified(4, null))).toBe('Certified Server #4')
+        expect(serverFullName(server('a', { hostname: 'Somebody Else', region: 'Germany' }))).toBe('Germany · Somebody Else')
+    })
+})
+
+describe('spectators', () => {
+    it('lists the spectators by name, never the players, the bot included', () => {
+        const watched = server('a', {
+            player_count: 1, spectators: 3,
+            players: [person('1', 'Runner'), person('3', 'zed', true), person(SPECTATOR_BOT_ID, 'UTBT Spectator', true), person('2', 'Amy', true)],
+        })
+        expect(spectatorsOf(watched).map(player => player.name)).toEqual(['Amy', 'UTBT Spectator', 'zed'])
+        expect(spectatorsOf(watched).filter(isSpectatorBot).map(player => player.id)).toEqual([SPECTATOR_BOT_ID])
+        expect(spectatorsOf(server('b'))).toEqual([])
     })
 })
 

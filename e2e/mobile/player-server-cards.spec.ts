@@ -41,6 +41,15 @@ async function openPanel(card: Locator) {
     await expect(chevron).toHaveAttribute('aria-expanded', 'true')
 }
 
+async function serverCards(page: Page): Promise<Locator> {
+    const main = page.getByRole('main')
+    const lists = main.getByRole('list', { name: /^(Playing now|Free)$/ })
+    await expect(main.getByRole('list', { name: 'Playing now', exact: true }), 'Playing now renders as cards').toBeVisible()
+    await expect(main.getByRole('list', { name: 'Free', exact: true }), 'Free renders as cards').toBeVisible()
+    await expect(main.getByRole('table')).toHaveCount(0)
+    return lists.getByRole('listitem')
+}
+
 function panelValue(card: Locator, label: string): Locator {
     return card.getByRole('term').filter({ hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd[1]')
 }
@@ -48,58 +57,75 @@ function panelValue(card: Locator, label: string): Locator {
 test.describe('Players, Cap It All and Servers cards', () => {
     test.use({ viewport: PHONE, contextOptions: { screen: PHONE } })
 
-    test('a server card stacks the map, the player or Free, the server and the star, with no Play or Watch', async ({ page }) => {
+    test('a server card stacks the map, the player or Free, the flag, the star and the watching count, with no Play or Watch', async ({ page }) => {
         await open(page, servers)
-        const cards = await cardsShown(page, 'Servers')
-        await expect(cards.first()).toHaveText('Playing now')
-        const card = cards.filter({ has: page.locator('[data-server-row]') }).filter({ hasText: 'FuriumMineCE2' }).filter({ hasText: 'UK 1' })
+        const cards = await serverCards(page)
+        const flag = (name: string) => page.getByRole('img', { name, exact: true })
+        const card = cards.filter({ has: page.locator('[data-server-row]') }).filter({ hasText: 'FuriumMineCE2' })
+            .filter({ has: flag('United Kingdom · Certified Server #1') })
         await expect(card).toHaveCount(1)
         await expect(card.locator('[data-server-player]')).toHaveText(/^gxls.*\+1\s*2\/2$/)
         await expect(card.locator('[data-server-type]')).toHaveText('Certified')
-        await expect(card.getByRole('img', { name: '2 watching' })).toBeVisible()
         await expect(card.getByRole('button', { name: /^Favorite / })).toBeVisible()
         await expect(card.getByRole('button', { name: /^(Play|Watch|Details)$/ })).toHaveCount(0)
-        await expect(card.getByText('UTBT Spectator Bot')).toHaveCount(0)
+        await expect(page.getByText('UTBT Spectator Bot')).toHaveCount(0)
+
+        await card.getByRole('img', { name: 'United Kingdom · Certified Server #1' }).tap()
+        await expect(page.getByText('United Kingdom · Certified Server #1', { exact: true })).toBeVisible()
+
+        const watching = card.getByRole('button', { name: '2 watching' })
+        await expect(watching).toBeVisible()
+        const box = (await watching.boundingBox())!
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+        await watching.tap()
+        const menu = page.getByRole('menu')
+        await expect(menu).toBeVisible()
+        await expect(menu).toContainText('2 spectators')
+        await expect(menu.getByRole('menuitem', { name: 'UTBT Spectator Bot' })).toHaveCount(2)
+        await page.keyboard.press('Escape')
+        await expect(menu).toHaveCount(0)
 
         const free = cards.filter({ hasText: 'PisoMojado' })
-        await expect(free).toContainText('DE 7')
+        await expect(free.getByRole('img', { name: 'Germany · Certified Server #7', exact: true })).toBeVisible()
         await expect(free.locator('[data-server-free]')).toHaveText('Free')
         await expect(free.locator('[data-server-type]')).toHaveCount(0)
     })
 
     test('a server card takes its type label and lock from the server fields, not the name', async ({ page }) => {
         await open(page, servers)
-        const cards = await cardsShown(page, 'Servers')
+        const cards = await serverCards(page)
         const lock = 'Password required'
 
         const locked = cards.filter({ hasText: lock })
         await expect(locked).toHaveCount(1)
-        await expect(locked).toContainText('US-SEA 4')
+        await expect(locked.getByRole('img', { name: 'US Seattle · Certified Server #4', exact: true })).toBeVisible()
         await expect(locked.getByText(lock, { exact: true })).toBeVisible()
         await expect(locked.getByRole('img', { name: lock })).toHaveCount(0)
         await expect(locked.locator('[data-server-type]')).toHaveText('Casual')
         await expect(locked.locator('[data-server-free]')).toHaveText('Free')
         await expect(locked.getByText('0/12', { exact: true })).toBeVisible()
 
-        const duel = cards.filter({ has: page.locator('[data-server-type]', { hasText: /^Duel$/ }) }).filter({ hasText: 'DE 1' })
+        const duel = cards.filter({ has: page.locator('[data-server-type]', { hasText: /^Duel$/ }) })
+            .filter({ has: page.getByRole('img', { name: 'Germany · Duel Server #1', exact: true }) })
         await expect(duel).toHaveCount(1)
         await expect(duel.getByText(lock)).toHaveCount(0)
     })
 
-    test('servers sit in Playing now and Free on the cards as in the table, with no sort control', async ({ page }) => {
+    test('servers sit in Playing now and Free on the cards as in the tables, with no sort control', async ({ page }) => {
         await open(page, servers)
-        const cards = await cardsShown(page, 'Servers')
+        await serverCards(page)
+        const playing = page.getByRole('main').getByRole('list', { name: 'Playing now', exact: true }).getByRole('listitem')
         await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveCount(0)
         const headings = page.getByRole('main').getByRole('heading', { level: 2 })
-        await expect(headings).toHaveText(['Playing now', /^Free · \d+$/])
+        await expect(headings).toHaveText([/^Playing now · \d+ players on \d+ servers$/, /^Free · \d+ servers$/])
         const order = async () => page.getByRole('main').locator('[data-server-row], [data-server-section]').evaluateAll(nodes =>
             nodes.slice(0, 6).map(node => node.getAttribute('data-server-row') ?? node.getAttribute('data-server-section')))
         const onCards = await order()
         expect(onCards[0]).toBe('playing')
-        await expect(cards.nth(1).locator('[data-server-player]')).toBeVisible()
+        await expect(playing.first().locator('[data-server-player]')).toBeVisible()
 
         await page.setViewportSize(DESKTOP_WIDTH)
-        await expect(page.getByRole('main').getByRole('table')).toBeVisible()
+        await expect(page.getByRole('main').getByRole('table')).toHaveCount(2)
         expect(await order()).toEqual(onCards)
     })
 

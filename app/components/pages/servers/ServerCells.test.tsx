@@ -152,21 +152,51 @@ describe('the player cell', () => {
 })
 
 describe('the server and watching cells', () => {
-    it('name a one-slot server by region code and number, with no type label', () => {
+    it('show a known region\'s flag image, with the full name as its tooltip and accessible name', () => {
         const markup = render(<ServerName server={server()} touch={false} />)
-        expect(text(markup)).toBe('DE 7')
+        expect(markup).toContain('data-tooltip="Germany · Certified Server #7"')
+        expect(markup).toMatch(/role="img" aria-label="Germany · Certified Server #7"[^>]*data-server-flag/)
+        expect(markup).toMatch(/<img src="https:\/\/flagcdn\.com\/w40\/de\.png" alt=""/)
+        expect(text(markup)).toBe('')
         expect(markup).not.toContain('data-server-type')
     })
 
-    it('label the type of a server that is not one-slot certified', () => {
-        expect(text(render(<ServerName server={server({ ruleset: 'casual', max_players: 12 })} touch={false} />))).toBe('DE 7 Casual')
-        expect(text(render(<ServerName server={server({ tournament: true, max_players: 2 })} touch={false} />))).toBe('DE 7 Duel')
+    it('read a city after the country as the country\'s flag', () => {
+        const miami = server({ region: 'US Miami', hostname: '[UTBT.NET] - BunnyTrack Certified Server #2 (US Miami)' })
+        const markup = render(<ServerName server={miami} touch={false} />)
+        expect(markup).toContain('flagcdn.com/w40/us.png')
+        expect(markup).toContain('aria-label="US Miami · Certified Server #2"')
+    })
+
+    it('fall back to the short name for an unknown region, or none, with no flag', () => {
+        const unknown = render(<ServerName server={server({ region: 'Atlantis', hostname: '[UTBT.NET] - BunnyTrack Certified Server #4 (Atlantis)' })} touch={false} />)
+        expect(text(unknown)).toBe('ATL 4')
+        expect(unknown).not.toContain('<img')
+        expect(unknown).not.toContain('data-server-flag')
+        expect(text(render(<ServerName server={server({ region: null })} touch={false} />))).toBe('Certified #7')
+    })
+
+    it('label the type of a server that is not one-slot certified, after the flag', () => {
+        const casual = render(<ServerName server={server({ ruleset: 'casual', max_players: 12 })} touch={false} />)
+        expect(casual).toMatch(/data-server-flag[^]*data-server-type[^>]*>Casual/)
+        expect(text(render(<ServerName server={server({ tournament: true, max_players: 2 })} touch={false} />))).toBe('Duel')
     })
 
     it('count the watchers with the eye, and show nothing without any', () => {
         const markup = render(<WatchingCell server={server({ spectators: 2 })} />)
         expect(markup).toContain('aria-label="2 watching"')
+        expect(markup).toMatch(/role="img"/)
         expect(text(markup)).toBe('2')
         expect(render(<WatchingCell server={server()} />)).toBe('')
+    })
+
+    it('make the count a button that opens the spectator list when there are names', () => {
+        const watched = server({ player_count: 1, spectators: 2, players: [person('1', 'Ann'), person('8', 'Sid', true), person('9', 'Tia', true)] })
+        const markup = render(<WatchingCell server={watched} />)
+        expect(markup).toMatch(/<button[^>]*aria-label="2 watching"[^>]*data-watching/)
+        expect(markup).toContain('aria-haspopup="menu"')
+        expect(markup).toContain('aria-expanded="false"')
+        expect(text(markup)).toBe('2')
+        expect(markup).not.toContain('Sid')
     })
 })

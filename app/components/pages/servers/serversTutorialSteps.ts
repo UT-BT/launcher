@@ -57,13 +57,13 @@ export function buildSteps(refs: StepRefs, actions: StepActions, { canJoin }: St
         {
             id: 'sections',
             title: 'Playing now and Free',
-            body: 'Playing now lists synced groups first, each under one header, then the other occupied servers by ping. Free lists the empty servers by ping.',
+            body: 'Two tables, each with its count. Playing now lists synced groups first, each under one header, then the other occupied servers by ping. Free lists the empty servers by ping. Filters and search apply to both.',
             targetRef: refs.firstSectionRef,
         },
         {
             id: 'player',
             title: 'Who is playing',
-            body: 'Each server shows its player, with the friend icon before a friend\'s name, or Free when nobody is on it.',
+            body: 'Each server shows its region\'s flag (point at it or tap it for the full name) and its player, with the friend icon before a friend\'s name, or Free when nobody is on it.\n\nPoint at or tap the eye under Watching to see who is spectating.',
             targetRef: refs.firstRowPlayerRef,
         },
         {

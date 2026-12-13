@@ -7,12 +7,9 @@ import type { ServerColumnId } from '@/app/components/pages/ServerBrowserPage.ty
 export const GROUP_EDGE = 'border-l-2 border-accent-500/40'
 
 export const serverRowKey = (row: ServerRow): string =>
-    row.kind === 'section' ? `section-${row.section}` : row.kind === 'group' ? `group-${row.group.id}` : row.server.id
-
-type SectionRow = Extract<ServerRow, { kind: 'section' }>
+    row.kind === 'group' ? `group-${row.group.id}` : row.server.id
 
 export interface ServerRowCells {
-    section: (id: ServerColumnId, row: SectionRow) => ReactNode
     group: (id: ServerColumnId, group: SyncedGroup) => ReactNode
     server: (id: ServerColumnId, server: Server) => ReactNode
     cellRef?: (id: ServerColumnId, server: Server) => Ref<HTMLTableCellElement> | undefined
@@ -26,17 +23,6 @@ interface TableColumn {
 const GROUP_COUNT_COLUMNS: readonly ServerColumnId[] = ['server', 'player']
 
 export function ServerTableRow({ row, columns, cells }: { row: ServerRow; columns: readonly TableColumn[]; cells: ServerRowCells }) {
-    if (row.kind === 'section') {
-        return (
-            <DataTableRow className="hover:bg-transparent">
-                {columns.map(column => (
-                    <DataTableCell key={column.id} align={column.align} className="pt-4 pb-1.5 overflow-visible whitespace-nowrap">
-                        {cells.section(column.id, row)}
-                    </DataTableCell>
-                ))}
-            </DataTableRow>
-        )
-    }
     if (row.kind === 'group') {
         return (
             <DataTableRow className="bg-accent-500/[0.06] hover:bg-accent-500/[0.08]" data-sync-group={row.group.id}>

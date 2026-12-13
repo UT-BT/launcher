@@ -150,7 +150,7 @@ test.describe('desktop', () => {
     test('signed out shows no dock', async ({ page }) => {
         await serve(page, { signedIn: false })
         await page.goto('/servers')
-        await expect(page.getByRole('main').getByRole('table')).toBeVisible()
+        await expect(page.getByRole('main').getByRole('table').first()).toBeVisible()
         await expect(pill(page)).toHaveCount(0)
         await expect(card(page)).toHaveCount(0)
     })

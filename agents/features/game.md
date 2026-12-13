@@ -142,15 +142,23 @@ is `'Unsupported'`.
   each fetch, behind `capabilities.ping`.
 - **The Servers page** (`ServerBrowserPage.tsx`, cells in `pages/servers/ServerCells.tsx`,
   table rows in `pages/servers/ServerTableRow.tsx`, columns in `pages/servers/serverColumns.ts`,
-  rules in `app/utils/server-utils.ts`). It is built
-  for one-slot certified servers. One dense table, rows about 48 px:
+  spectator list in `pages/servers/SpectatorList.tsx`, rules in `app/utils/server-utils.ts`). It is built
+  for one-slot certified servers. Two dense tables, Playing now and Free (below), with the same
+  columns, rows about 48 px:
   - Columns: a square map thumbnail (decorative), the map, the server, the player, watching,
     ping (desktop only, `capabilities.ping`) and the actions. There is no column menu and no
     sort header; the sections set the order.
-  - **Server**: `serverLabel(server)`, the region code and the number from the name ("DE 7",
-    "UK 3", "US-MIA 2"; `regionCode` maps the `region` field, a city after a country, also a
-    two-word one, gets three letters). Without a region or a number it falls back to `displayServerName`, which is also
-    the label's tooltip. A server that isn't one-slot certified (`isOneSlotServer`: certified, not
+  - **Server**: the region's flag (`ServerFlag`), an image from `regionFlagUrl(region)`, never an
+    emoji (Windows draws flag emoji as two letters). `regionFlagCode` reads the country at the
+    start of `region`, so a city after it ("US Miami", "United States, Miami") gets the country's
+    flag. Its tooltip and accessible name are the full name, `serverFullName(server)`: the region,
+    then the name from the hostname ("Germany · Certified Server #1"); on touch a tap shows the
+    tooltip. A region with no flag (unknown, missing, or "Middle East") shows the short label as
+    before: `serverLabel(server)`, the region code and the number from the name ("ATL 4",
+    "US-MIA 2"; `regionCode` maps the `region` field, a city after a country, also a two-word one,
+    gets three letters), else `displayServerName`, which is also its tooltip. `serverLabel` still
+    names the favourite star ("Favorite DE 7") and stays searchable. `getRegionFlag` (Home's
+    favourite servers card, the cap page) keeps its Antarctica fallback. A server that isn't one-slot certified (`isOneSlotServer`: certified, not
     tournament, `max_players` 1) gets a small type label from `getServerType` (Certified, Duel or
     Casual), read from `ruleset` and `tournament`, never from the name. A lock labelled
     "Password required" follows when `password_protected` is true: an icon with a tooltip on a
@@ -158,8 +166,15 @@ is `'Unsupported'`.
   - **Player**: the player through `PlayerInfo`, with the friend icon left of a friend's name
     (below), or "Free" on an empty server. A server that isn't one-slot lists its first player
     (a friend first), then "+N", then its slots ("3/12").
-  - **Watching**: the spectator count with an eye ("2 watching" for screen readers), empty
-    when nobody watches.
+  - **Watching**: the spectator count with an eye ("2 watching"), empty when nobody watches.
+    When the row lists spectators (`spectatorsOf`: players with `is_spectator`, by name), the
+    count is a button (`SpectatorList`, a non-modal dropdown menu) that opens their names under
+    "N spectators", each through `PlayerInfo`. A mouse opens it on hover (it closes 150 ms after
+    the pointer leaves both) and pins it with a click; a second click, Escape or a click outside
+    closes it; touch and the keyboard open it like any menu. The UTBT Spectator Bot
+    (`SPECTATOR_BOT_ID`) shows as "UTBT Spectator Bot" with the Twitch mark, a menu item that
+    opens its stream (`SPECTATOR_BOT_STREAM`) through `openExternal`. A count with no names is the
+    plain eye and count.
   - **Ping**: three bars and the ms. A failed (`999`) or missing ping is unknown ("—").
   - **Actions**: Play on a server with a free slot, Watch on an occupied one (a multi-slot
     server with players and a free slot gets both), and the favourite star. Play and Watch need
@@ -176,28 +191,36 @@ is `'Unsupported'`.
     "998 ms". Row buttons never wrap their label, and the actions wrap inside their cell instead
     of spilling out: a multi-slot server with Play, Play together, Watch and the star puts Watch
     and the star on a second line, so nothing runs into its ping or slot count.
-- **Sections.** `buildServerSections(servers, filters, friendIds)` returns "Playing now"
+- **Two tables.** `buildServerSections(servers, filters, friendIds)` returns Playing now
   (synced groups first, ordered by their best ping, then the other occupied servers by ping) and
-  "Free · N" (empty servers by ping). An unknown ping sorts last, then the server label. A server
+  Free (empty servers by ping). An unknown ping sorts last, then the server label. A server
   counts as occupied when `player_count` is above 0; spectators alone leave it free.
-  `serverRows(sections)` flattens them into the rows the table and the cards both render
-  (a section heading, a group header, a server), so card N always matches row N. In the table
-  every one of those rows has one cell per column, never a spanning cell, because the mobile
-  crawl compares only full rows with the cards: a section heading sits in the Map column. An
-  empty section isn't shown.
+  `serverTables(sections)` gives each its own rows (a group header, a server), which its table
+  and its cards both render, so card N always matches row N. Each table sits in a
+  `section[data-server-table]` under an `h2` (`data-server-section`): a tinted icon, the name and
+  muted counts (`sectionCounts`), then a hairline rule. Playing now counts players and servers
+  ("Playing now · 13 players on 11 servers", group members included), Free its servers
+  ("Free · 32 servers"), singular for one; an empty table's heading is its name alone. There are
+  no divider rows. Filters and search apply to both. Both tables always show; an empty one shows
+  one line (`sectionEmptyLine`): "No servers with players match your filters." or "No free
+  servers match your filters." with a filter on, else "Nobody is playing right now." or "No free
+  servers right now.". Each table resolves its columns on its own (same widths, so they line up),
+  and the tutorial's sections step points at the Playing now heading. In the table every row has
+  one cell per column, never a spanning cell, because the mobile crawl compares only full rows
+  with the cards.
 - **Synced groups.** Servers whose rows share a `sync_group` ([api.md](../api.md)) form one
   block in Playing now, never a map grouping. The header row (`pages/servers/ServerGroup.tsx`)
   has no map. In the table the sync icon and "Synced group" (`SyncedGroupTitle`) sit in the Map
   column, the servers count in Server and the other counts in Player, and the Actions cell holds
   the same three-state button on the desktop app, for the best player in the group (`groupPick`,
   [friends.md](friends.md#the-buttons)); a card shows the
-  same as one line (`SyncedGroupHeader`), with no action. Each counts list stays on one line
-  (`SyncedGroupCounts` never wraps); in the table the Server and Player cells of a group row let
-  it run into the empty Watching and Ping cells beside them rather than break "· N friends" onto
-  a line of its own. It counts
-  its servers
-  (`member_count`, raised to the listed count), playing (players, never spectators), free
-  (members with a free slot) and, signed in, friends (players or spectators). The counts cover
+  same as one line (`SyncedGroupHeader`), with no action. `syncedGroupCounts(group)` gives two
+  texts: its servers ("3 servers", `member_count` raised to the listed count) and
+  "<N> playing (<M> friends)", "(1 friend)" for one, or just "<N> playing" with no friends or
+  signed out (players, never spectators; friends are players or spectators). There is no free
+  count and no dots. Each count stays on one line (`SyncedGroupCounts` never wraps); in the table
+  the Server and Player cells of a group row let it run into the empty Watching and Ping cells
+  beside them rather than wrap. The counts cover
   every listed member, also those the filters hide. The member rows follow, occupied first, each
   part by ping, tinted and edged, each showing its own map. A group whose members all fail the
   filters shows nothing; a partly filtered one shows the members that pass. There is no group
@@ -217,23 +240,32 @@ is `'Unsupported'`.
   reads `/sync/me` every 30 s through `useSyncMe`, and again each time it reads the server list
   (the refresh button and the 60 s auto-refresh), so the row buttons follow both
   ([friends.md](friends.md#servers-page)).
-- **Phone cards.** On touch, the table shows only when every non-decorative column fits;
+- **Phone cards.** On touch, each table shows only when every non-decorative column fits;
   otherwise each row is a stacked card: the thumbnail, the map over the player or Free, the
-  server (with its type label and lock) over the ping and watching, and the star. Section
-  headings and group headers span the card grid. There is no expand panel, no sort control and
+  flag (with its type label and lock; a tap shows the full name) over the ping and watching (a
+  tap opens the spectator list), and the star. The two sections stay two card lists ("Playing
+  now" and "Free") under the same headings; group headers span the card grid. There is no expand panel, no sort control and
   no Play or Watch. The body has no tap action, as there is no server page.
-- **Tests.** `server-utils.test.ts` (sections, grouping, sort, region, toggles, search, old
-  saved filters, labels), `pages/servers/ServerCells.test.tsx` (Play and Watch per row, the
-  Play together slot's labels and tooltips, the friend icon, multi-slot players), `playTogether.test.ts`
-  (each button state on rows and group headers, and the group's best-player order), `pages/servers/ServerGroup.test.tsx` (the header with no
-  map), `pages/servers/serverColumns.test.ts` (every desktop column fits 1280 px with the
-  sidebar expanded); `e2e/servers-page.spec.ts` (sections, groups, filters, the friend icon, the
-  1280×720 and 1920×1080 fit, a 360 px phone, and "the page fits": at both sizes with the
-  sidebar expanded and collapsed, the group counts stay on one line and the friends pill clears
-  the last row; then `e2e/serverRowsHarness.html` renders the desktop app's rows, with Play
-  together, Ask to play, Not joinable, Watch, the star and a multi-slot row, at the table's real
-  width, and no two row buttons overlap and nothing leaves its cell), `e2e/desktop-promo-servers.spec.ts` (type label
-  and lock) and `e2e/mobile/player-server-cards.spec.ts` (the cards).
+- **Tests.** `server-utils.test.ts` (the two tables, their titles and empty lines, grouping and
+  its counts with 0, 1 and several friends, sort, region, toggles, search, old saved filters,
+  labels, flags and full names, spectators), `pages/servers/ServerCells.test.tsx` (Play and Watch
+  per row, the Play together slot's labels and tooltips, the friend icon, multi-slot players, the
+  flag with its full name and the unknown-region fallback, the watching count and its list
+  button), `pages/servers/SpectatorList.test.tsx` (the names, the bot and its stream),
+  `playTogether.test.ts` (each button state on rows and group headers, and the group's
+  best-player order), `pages/servers/ServerGroup.test.tsx` (the counts, no map),
+  `pages/servers/serverColumns.test.ts` (every desktop column fits 1280 px with the sidebar
+  expanded); `e2e/servers-page.spec.ts` (the two tables with their headings and counts, the empty
+  lines, groups, flags and their tooltip, the unknown region, the spectator list on hover and
+  click with the bot's stream, filters, the friend icon, the 1280×720 and 1920×1080 fit of both
+  tables, a 360 px phone, and "the page fits": at both sizes with the sidebar expanded and
+  collapsed, the group counts stay on one line and the friends pill clears the last row; then
+  `e2e/serverRowsHarness.html` renders the desktop app's rows in two tables, with Play together,
+  Ask to play, Not joinable, Watch, the star, flags, spectator lists and a multi-slot row, at the
+  table's real width, and no two row buttons overlap and nothing leaves its cell),
+  `e2e/desktop-promo-servers.spec.ts` (type label and lock) and
+  `e2e/mobile/player-server-cards.spec.ts` (the cards: flags with a tap tooltip, the spectator
+  list on tap, the two sections).
 
 ### The game already running
 

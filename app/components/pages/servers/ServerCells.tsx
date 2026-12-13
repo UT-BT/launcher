@@ -9,9 +9,10 @@ import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
 import { displayMapName } from '@/app/utils/format'
 import { PLAY_LABELS, PLAY_LINES } from '@/app/utils/playTogether'
 import {
-    displayServerName, hasFreeSlot, isOccupied, isOneSlotServer, knownPing, serverLabel, serverTypeLabel,
-    type Server, type ServerPlayer,
+    displayServerName, hasFreeSlot, isOccupied, isOneSlotServer, knownPing, regionFlagUrl, serverFullName, serverLabel,
+    serverTypeLabel, spectatorsOf, type Server, type ServerPlayer,
 } from '@/app/utils/server-utils'
+import { SpectatorList, WatchingCount } from './SpectatorList'
 
 export const FRIEND = 'Friend'
 export const FREE = 'Free'
@@ -80,12 +81,37 @@ export function TypeLabel({ server }: { server: Server }) {
     )
 }
 
+export function ServerFlag({ server }: { server: Server }) {
+    const flag = regionFlagUrl(server.region)
+    if (!flag) {
+        return (
+            <span className="truncate text-sm font-semibold tabular-nums text-foreground" title={displayServerName(server)} data-server-label>
+                {serverLabel(server)}
+            </span>
+        )
+    }
+    const name = serverFullName(server)
+    return (
+        <Tooltip content={name} side="top">
+            <span role="img" aria-label={name} className="inline-flex shrink-0 cursor-default touch:min-h-11 items-center" data-server-flag>
+                <img
+                    src={flag}
+                    alt=""
+                    width={24}
+                    height={16}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-4 w-6 rounded-[2px] border border-hairline/10 object-cover"
+                />
+            </span>
+        </Tooltip>
+    )
+}
+
 export function ServerName({ server, touch }: { server: Server; touch: boolean }) {
     return (
         <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span className="truncate text-sm font-semibold tabular-nums text-foreground" title={displayServerName(server)}>
-                {serverLabel(server)}
-            </span>
+            <ServerFlag server={server} />
             <TypeLabel server={server} />
             <PasswordLock server={server} withText={touch} />
         </span>
@@ -135,12 +161,9 @@ function SlotCount({ server }: { server: Server }) {
 
 export function WatchingCell({ server }: { server: Server }) {
     if (server.spectators <= 0) return null
-    return (
-        <span role="img" aria-label={`${server.spectators} watching`} className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-muted-foreground">
-            <Eye aria-hidden className="size-3.5" />
-            <span aria-hidden>{server.spectators}</span>
-        </span>
-    )
+    const spectators = spectatorsOf(server)
+    if (spectators.length === 0) return <WatchingCount count={server.spectators} />
+    return <SpectatorList count={server.spectators} spectators={spectators} />
 }
 
 const PING_BARS = 3

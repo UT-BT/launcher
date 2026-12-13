@@ -8,10 +8,10 @@ import {
     MapName, PingCell, PlayTogetherButton, PlayerCell, ServerName, ServerRowActions, ServerThumbnail, WatchingCell,
     type RowJoin, type RowTogether,
 } from '../app/components/pages/servers/ServerCells'
-import { SyncedGroupCounts, SyncedGroupTitle, syncedGroupCountParts } from '../app/components/pages/servers/ServerGroup'
+import { SyncedGroupCounts, SyncedGroupTitle } from '../app/components/pages/servers/ServerGroup'
 import { ServerTableRow, serverRowKey, type ServerRowCells } from '../app/components/pages/servers/ServerTableRow'
 import { MAP_FLOOR_REM, serverColumnSpecs } from '../app/components/pages/servers/serverColumns'
-import { DEFAULT_FILTERS, buildServerSections, serverRows, type Server, type ServerPlayer, type ServerRow } from '../app/utils/server-utils'
+import { DEFAULT_FILTERS, buildServerSections, serverTables, syncedGroupCounts, type Server, type ServerPlayer, type ServerRow } from '../app/utils/server-utils'
 import type { ServerColumnId } from '../app/components/pages/ServerBrowserPage.types'
 import '../app/styles/index.css'
 
@@ -22,8 +22,8 @@ const TOGETHER_LABELS = ['Play together', 'Ask to play', 'Not joinable'] as cons
 
 const GROUP = { id: 7, map_name: 'CTF-BT-Together', member_count: 12 }
 
-const person = (id: string, name: string): ServerPlayer => ({
-    id, name, alias: name, ping: 60, time: 300, team: 0, deaths: 0, is_spectator: false, active_title: null,
+const person = (id: string, name: string, isSpectator = false): ServerPlayer => ({
+    id, name, alias: name, ping: 60, time: 300, team: 0, deaths: 0, is_spectator: isSpectator, active_title: null,
 })
 
 const server = (n: number, extra: Partial<Server>): Server => ({
@@ -35,7 +35,11 @@ const server = (n: number, extra: Partial<Server>): Server => ({
 })
 
 const busy = (n: number, extra: Partial<Server> = {}) =>
-    server(n, { player_count: 1, spectators: 12, players: [person(String(1000 + n), `AVeryLongPlayerName${n}`)], ...extra })
+    server(n, {
+        player_count: 1, spectators: 12,
+        players: [person(String(1000 + n), `AVeryLongPlayerName${n}`), person(String(2000 + n), `AVeryLongSpectatorName${n}`, true)],
+        ...extra,
+    })
 
 const SERVERS: Server[] = [
     ...Array.from({ length: 11 }, (_, i) => busy(10 + i, { sync_group: GROUP })),
@@ -56,16 +60,15 @@ const togetherFor = (label: string): RowTogether => ({ disabledReason: null, onO
 const favorite = { isFavorited: false, onToggle: () => undefined }
 
 const columns = serverColumnSpecs({ ping: true, game: true })
-const rows: ServerRow[] = serverRows(buildServerSections(SERVERS, DEFAULT_FILTERS, FRIENDS))
+const tables = serverTables(buildServerSections(SERVERS, DEFAULT_FILTERS, FRIENDS))
 
 const cells: ServerRowCells = {
-    section: (id, row) => id === 'map' ? <span data-server-section={row.section}>{row.label}</span> : null,
     group: (id, group) => {
-        const { servers, others } = syncedGroupCountParts(group)
+        const counts = syncedGroupCounts(group)
         switch (id) {
             case 'map': return <SyncedGroupTitle />
-            case 'server': return <SyncedGroupCounts counts={[servers]} />
-            case 'player': return <SyncedGroupCounts counts={others} />
+            case 'server': return <SyncedGroupCounts text={counts.servers} />
+            case 'player': return <SyncedGroupCounts text={counts.playing} />
             case 'actions': return (
                 <div className="flex justify-end" data-group-actions>
                     <PlayTogetherButton together={togetherFor(TOGETHER_LABELS[0])} />
@@ -112,12 +115,13 @@ function HarnessNavigation({ children }: { children: ReactNode }) {
     return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>
 }
 
-function ServerRowsHarness() {
+const responsive: ResponsiveColumn<ServerRow>[] = columns.map(column => ({ ...column, cell: () => null }))
+
+function HarnessTable({ rows }: { rows: ServerRow[] }) {
     const [resolved, setResolved] = useState<Set<string> | null>(null)
     const visible = columns.filter(column => !resolved || resolved.has(column.id))
-    const responsive: ResponsiveColumn<ServerRow>[] = columns.map(column => ({ ...column, cell: () => null }))
     return (
-        <div style={{ width }} className="flex flex-col" data-harness-table>
+        <>
             <DataTableShell responsive={{ columns: responsive, onResolve: setResolved, nameFloorRem: MAP_FLOOR_REM, tableOnly: true }}>
                 <DataTableHeaderRow>
                     {visible.map(column => (
@@ -130,6 +134,15 @@ function ServerRowsHarness() {
                     {rows.map(row => <ServerTableRow key={serverRowKey(row)} row={row} columns={visible} cells={cells} />)}
                 </tbody>
             </DataTableShell>
+        </>
+    )
+}
+
+function ServerRowsHarness() {
+    return (
+        <div style={{ width }} className="flex flex-col gap-4" data-harness-table>
+            <HarnessTable rows={tables.playing} />
+            <HarnessTable rows={tables.free} />
         </div>
     )
 }

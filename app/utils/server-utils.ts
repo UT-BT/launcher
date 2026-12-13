@@ -245,7 +245,6 @@ export interface ServerSections {
 export type ServerSectionId = 'playing' | 'free'
 
 export type ServerRow =
-    | { kind: 'section'; section: ServerSectionId; label: string }
     | { kind: 'group'; group: SyncedGroup }
     | { kind: 'server'; server: Server; groupId: number | null }
 
@@ -318,41 +317,56 @@ export const buildServerSections = (
 
 export const PLAYING_NOW = 'Playing now'
 
-export const freeSectionLabel = (count: number): string => `Free · ${count}`
+export const FREE_SECTION = 'Free'
 
-export const serverRows = (sections: ServerSections): ServerRow[] => {
-    const rows: ServerRow[] = []
-    if (sections.playing.length > 0) {
-        rows.push({ kind: 'section', section: 'playing', label: PLAYING_NOW })
-        for (const entry of sections.playing) {
-            if (entry.kind === 'server') {
-                rows.push({ kind: 'server', server: entry.server, groupId: null })
-                continue
-            }
-            rows.push({ kind: 'group', group: entry.group })
-            for (const server of entry.group.members) rows.push({ kind: 'server', server, groupId: entry.group.id })
-        }
-    }
-    if (sections.free.length > 0) {
-        rows.push({ kind: 'section', section: 'free', label: freeSectionLabel(sections.free.length) })
-        for (const server of sections.free) rows.push({ kind: 'server', server, groupId: null })
-    }
-    return rows
+export interface ServerTables {
+    playing: ServerRow[]
+    free: ServerRow[]
 }
 
-export const sectionServers = (sections: ServerSections): Server[] => [
-    ...sections.playing.flatMap(entry => entry.kind === 'server' ? [entry.server] : entry.group.members),
-    ...sections.free,
-]
+export const serverTables = (sections: ServerSections): ServerTables => ({
+    playing: sections.playing.flatMap((entry): ServerRow[] => entry.kind === 'server'
+        ? [{ kind: 'server', server: entry.server, groupId: null }]
+        : [
+            { kind: 'group', group: entry.group },
+            ...entry.group.members.map((server): ServerRow => ({ kind: 'server', server, groupId: entry.group.id })),
+        ]),
+    free: sections.free.map((server): ServerRow => ({ kind: 'server', server, groupId: null })),
+})
+
+const playingServers = (sections: ServerSections): Server[] =>
+    sections.playing.flatMap(entry => entry.kind === 'server' ? [entry.server] : entry.group.members)
+
+export const sectionServers = (sections: ServerSections): Server[] => [...playingServers(sections), ...sections.free]
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
-export const syncedGroupCounts = (group: SyncedGroup): string[] => [
-    plural(group.servers, 'server', 'servers'),
-    `${group.playing} playing`,
-    `${group.free} free`,
-    ...(group.friends === null ? [] : [plural(group.friends, 'friend', 'friends')]),
-]
+export const sectionName = (section: ServerSectionId): string => section === 'playing' ? PLAYING_NOW : FREE_SECTION
+
+export const sectionCounts = (section: ServerSectionId, sections: ServerSections): string | null => {
+    if (section === 'free') return sections.free.length > 0 ? plural(sections.free.length, 'server', 'servers') : null
+    const servers = playingServers(sections)
+    if (servers.length === 0) return null
+    const players = servers.reduce((sum, server) => sum + server.player_count, 0)
+    return `${plural(players, 'player', 'players')} on ${plural(servers.length, 'server', 'servers')}`
+}
+
+export const sectionTitle = (section: ServerSectionId, sections: ServerSections): string => {
+    const counts = sectionCounts(section, sections)
+    return counts ? `${sectionName(section)} · ${counts}` : sectionName(section)
+}
+
+export const sectionEmptyLine = (section: ServerSectionId, filtered: boolean): string =>
+    section === 'playing'
+        ? filtered ? 'No servers with players match your filters.' : 'Nobody is playing right now.'
+        : filtered ? 'No free servers match your filters.' : 'No free servers right now.'
+
+export const syncedGroupCounts = (group: SyncedGroup): { servers: string; playing: string } => ({
+    servers: plural(group.servers, 'server', 'servers'),
+    playing: group.friends
+        ? `${group.playing} playing (${plural(group.friends, 'friend', 'friends')})`
+        : `${group.playing} playing`,
+})
 
 export interface SyncGroupTag {
     id: number
@@ -370,56 +384,96 @@ export const syncGroupsByServerId = (servers: Server[]): Map<string, SyncGroupTa
 export const syncGroupLabel = (tag: SyncGroupTag): string =>
     `#${tag.id} · ${plural(tag.memberCount, 'server', 'servers')}`
 
-export const getRegionFlag = (region: string): string => {
-    const normalizedRegion = region.toLowerCase().trim()
-
-    const regionMap: Record<string, string> = {
-        'united kingdom': 'gb',
-        'uk': 'gb',
-        'great britain': 'gb',
-        'germany': 'de',
-        'de': 'de',
-        'poland': 'pl',
-        'pl': 'pl',
-        'netherlands': 'nl',
-        'nl': 'nl',
-        'norway': 'no',
-        'no': 'no',
-        'australia': 'au',
-        'au': 'au',
-        'united states': 'us',
-        'usa': 'us',
-        'us': 'us',
-        'us miami': 'us',
-        'brazil': 'br',
-        'br': 'br',
-        'hungary': 'hu',
-        'hu': 'hu',
-        'france': 'fr',
-        'fr': 'fr',
-        'spain': 'es',
-        'es': 'es',
-        'canada': 'ca',
-        'ca': 'ca',
-        'russia': 'ru',
-        'ru': 'ru',
-        'chile': 'cl',
-        'cl': 'cl',
-        'argentina': 'ar',
-        'ar': 'ar',
-        'sweden': 'se',
-        'se': 'se',
-        'finland': 'fi',
-        'fi': 'fi',
-        'denmark': 'dk',
-        'dk': 'dk',
-        'italy': 'it',
-        'it': 'it',
-        'belgium': 'be',
-        'be': 'be',
-        'middle east': 'aq'
-    }
-
-    const code = regionMap[normalizedRegion] || 'aq'
-    return `https://flagcdn.com/w40/${code}.png`
+const FLAG_CODES: Record<string, string> = {
+    'united kingdom': 'gb',
+    'uk': 'gb',
+    'great britain': 'gb',
+    'germany': 'de',
+    'de': 'de',
+    'poland': 'pl',
+    'pl': 'pl',
+    'netherlands': 'nl',
+    'nl': 'nl',
+    'norway': 'no',
+    'no': 'no',
+    'australia': 'au',
+    'au': 'au',
+    'united states': 'us',
+    'usa': 'us',
+    'us': 'us',
+    'us miami': 'us',
+    'brazil': 'br',
+    'br': 'br',
+    'hungary': 'hu',
+    'hu': 'hu',
+    'france': 'fr',
+    'fr': 'fr',
+    'spain': 'es',
+    'es': 'es',
+    'canada': 'ca',
+    'ca': 'ca',
+    'russia': 'ru',
+    'ru': 'ru',
+    'chile': 'cl',
+    'cl': 'cl',
+    'argentina': 'ar',
+    'ar': 'ar',
+    'sweden': 'se',
+    'se': 'se',
+    'finland': 'fi',
+    'fi': 'fi',
+    'denmark': 'dk',
+    'dk': 'dk',
+    'italy': 'it',
+    'it': 'it',
+    'belgium': 'be',
+    'be': 'be',
 }
+
+const UNKNOWN_FLAG = 'aq'
+
+const flagUrl = (code: string): string => `https://flagcdn.com/w40/${code}.png`
+
+export const getRegionFlag = (region: string): string =>
+    flagUrl(FLAG_CODES[region.toLowerCase().trim()] ?? UNKNOWN_FLAG)
+
+export const regionFlagCode = (region: string | null): string | null => {
+    if (!region) return null
+    const words = region.toLowerCase().split(/[^a-z]+/).filter(Boolean)
+    for (let take = words.length; take > 0; take--) {
+        const code = FLAG_CODES[words.slice(0, take).join(' ')]
+        if (code) return code
+    }
+    return null
+}
+
+export const regionFlagUrl = (region: string | null): string | null => {
+    const code = regionFlagCode(region)
+    return code ? flagUrl(code) : null
+}
+
+const hostnameName = (hostname: string): string =>
+    hostname
+        .replace(/^\[UTBT\.NET\]\s*-\s*/i, '')
+        .replace(/^BunnyTrack\s+/i, '')
+        .replace(/\s*\([^)]*\)\s*$/, '')
+        .trim()
+
+export const serverFullName = (server: Pick<Server, 'hostname' | 'region'>): string => {
+    const name = hostnameName(server.hostname) || displayServerName(server)
+    const region = server.region?.trim()
+    return region ? `${region} · ${name}` : name
+}
+
+export const SPECTATOR_BOT_ID = '1348765109580861534'
+
+export const SPECTATOR_BOT_STREAM = 'https://twitch.tv/utbt_spectator'
+
+export const isSpectatorBot = (player: Pick<ServerPlayer, 'id'>): boolean => player.id === SPECTATOR_BOT_ID
+
+const playerName = (player: ServerPlayer): string => player.alias ?? player.name
+
+export const spectatorsOf = (server: Pick<Server, 'players'>): ServerPlayer[] =>
+    server.players
+        .filter(player => player.is_spectator)
+        .sort((a, b) => playerName(a).localeCompare(playerName(b)))

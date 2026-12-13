@@ -678,6 +678,7 @@
     "app/components/pages/servers/ServerCells.tsx",
     "app/components/pages/servers/ServerGroup.tsx",
     "app/components/pages/servers/ServerTableRow.tsx",
+    "app/components/pages/servers/SpectatorList.tsx",
     "app/components/pages/servers/serverColumns.ts",
     "app/components/pages/servers/serversTutorialSteps.ts",
     "app/components/pages/settings/LauncherDemoSettings.tsx",

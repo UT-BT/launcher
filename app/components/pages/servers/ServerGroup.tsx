@@ -19,30 +19,21 @@ export function SyncedGroupTitle() {
     )
 }
 
-export function SyncedGroupCounts({ counts }: { counts: string[] }) {
+export function SyncedGroupCounts({ text }: { text: string }) {
     return (
-        <ul className="flex flex-nowrap items-center gap-x-2 whitespace-nowrap text-xs text-muted-foreground" data-group-counts>
-            {counts.map((count, index) => (
-                <li key={count} className={cn('inline-flex items-center gap-2 whitespace-nowrap', index > 0 && "before:content-['·'] before:text-muted-foreground/50")}>
-                    {count}
-                </li>
-            ))}
-        </ul>
+        <span className="whitespace-nowrap text-xs text-muted-foreground" data-group-counts>
+            {text}
+        </span>
     )
 }
 
-export function syncedGroupCountParts(group: SyncedGroup): { servers: string; others: string[] } {
-    const [servers, ...others] = syncedGroupCounts(group)
-    return { servers, others }
-}
-
 export function SyncedGroupHeader({ group }: { group: SyncedGroup }) {
-    const { servers, others } = syncedGroupCountParts(group)
+    const counts = syncedGroupCounts(group)
     return (
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" data-sync-group-header>
             <SyncedGroupTitle />
-            <SyncedGroupCounts counts={[servers]} />
-            <SyncedGroupCounts counts={others} />
+            <SyncedGroupCounts text={counts.servers} />
+            <SyncedGroupCounts text={counts.playing} />
         </div>
     )
 }

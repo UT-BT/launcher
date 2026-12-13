@@ -13,7 +13,7 @@ export const servers: MobileRouteEntry = {
         heading: 'Servers',
         rows: data => rowsOf(data.gateway('/server-info')),
         label: (_row, page) => page.getByRole('button', { name: /^Favorite / }).first(),
-        empty: 'No servers match your filters.',
+        empty: 'Nobody is playing right now.',
     }),
     modals: [pageTutorial('Servers')],
     stress: { pr: 'long-text' },
