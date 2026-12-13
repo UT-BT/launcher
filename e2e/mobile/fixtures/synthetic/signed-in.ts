@@ -12,6 +12,7 @@ import { recordedFixtureSet } from '../recording'
 import { ok, type FixtureReply, type FixtureSet } from '../types'
 import { daysAgo, hoursAgo, person, syntheticMap, TITLE, VIEWER } from './people'
 import { sessionRoutes } from './session'
+import { FRIENDS_SYNC_ME_ROUTE } from './friends'
 
 const MEDALS = ['World Record', 'Champion Medal', 'Gold Medal', 'Silver Medal', 'Bronze Medal', 'None']
 
@@ -124,6 +125,7 @@ export const SIGNED_IN_SET: FixtureSet = {
         { host: 'api', path: '/v2/summary/pending_reviews', reply: ok(pendingReviews) },
         { host: 'api', path: '/v2/summary/caps', reply: summaryCaps },
         { host: 'api', path: '/me/predictions/upcoming', reply: ok({ items: [] }) },
+        FRIENDS_SYNC_ME_ROUTE,
         ...recordedFixtureSet('home').routes,
     ],
 }

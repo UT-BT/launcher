@@ -9,17 +9,14 @@ const BODY = {
     mode: 3,
     max_list: 100,
     friends: [
-        {
-            id: '900000000000000001', name: 'Ann', trusts_you: true,
-            playing: { server_id: 'srv-1', map_name: 'CTF-BT-Test', spectator: false }, join: 'join',
-        },
-        {
-            id: '900000000000000002', name: 'Bob', trusts_you: false,
-            playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true }, join: 'ask',
-        },
-        { id: '900000000000000003', name: 'Cat', trusts_you: false, playing: null, join: null },
+        { id: '900000000000000001', name: 'Ann', playing: { server_id: 'srv-1', map_name: 'CTF-BT-Test', spectator: false } },
+        { id: '900000000000000002', name: 'Bob', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true } },
+        { id: '900000000000000003', name: 'Cat', playing: null },
     ],
-    added_you: [{ id: '900000000000000004', name: 'Dan' }],
+    requests: {
+        received: [{ id: '900000000000000004', name: 'Dan' }],
+        sent: [{ id: '900000000000000006', name: 'Fay' }],
+    },
     blocked: [{ id: '900000000000000005', name: 'Eve' }],
 }
 
@@ -27,17 +24,14 @@ const PARSED: SyncMe = {
     mode: 3,
     max_list: 100,
     friends: [
-        {
-            id: '900000000000000001', name: 'Ann', trusts_you: true,
-            playing: { server_id: 'srv-1', map_name: 'CTF-BT-Test', spectator: false }, join: 'join',
-        },
-        {
-            id: '900000000000000002', name: 'Bob', trusts_you: false,
-            playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true }, join: 'ask',
-        },
-        { id: '900000000000000003', name: 'Cat', trusts_you: false, playing: null, join: null },
+        { id: '900000000000000001', name: 'Ann', playing: { server_id: 'srv-1', map_name: 'CTF-BT-Test', spectator: false } },
+        { id: '900000000000000002', name: 'Bob', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true } },
+        { id: '900000000000000003', name: 'Cat', playing: null },
     ],
-    added_you: [{ id: '900000000000000004', name: 'Dan' }],
+    requests: {
+        received: [{ id: '900000000000000004', name: 'Dan' }],
+        sent: [{ id: '900000000000000006', name: 'Fay' }],
+    },
     blocked: [{ id: '900000000000000005', name: 'Eve' }],
 }
 
@@ -65,8 +59,19 @@ describe('parseSyncMe', () => {
     })
 
     it('reads an empty account as Ask with empty lists', () => {
-        expect(parseSyncMe({ mode: 2, max_list: 100, friends: [], added_you: [], blocked: [] })).toEqual({
-            mode: 2, max_list: 100, friends: [], added_you: [], blocked: [],
+        expect(parseSyncMe({ mode: 2, max_list: 100, friends: [], requests: { received: [], sent: [] }, blocked: [] })).toEqual({
+            mode: 2, max_list: 100, friends: [], requests: { received: [], sent: [] }, blocked: [],
+        })
+    })
+
+    it('drops the fields of the first version', () => {
+        const parsed = parseSyncMe({
+            mode: 2,
+            friends: [{ id: '42', name: 'Ann', trusts_you: true, join: 'join', playing: null }],
+            added_you: [{ id: '43', name: 'Bob' }],
+        })
+        expect(parsed).toEqual({
+            mode: 2, max_list: null, friends: [{ id: '42', name: 'Ann', playing: null }], requests: { received: [], sent: [] }, blocked: [],
         })
     })
 
@@ -78,25 +83,26 @@ describe('parseSyncMe', () => {
                 { id: '0', name: 'Zero' },
                 { id: '12a', name: 'Letters' },
                 { id: '123456789012345678901', name: 'Too long' },
-                { id: '42', name: '  ', playing: { server_id: 'x' }, join: 'join' },
+                { id: '42', name: '  ', playing: { server_id: 'x' } },
                 { id: '42', name: 'Duplicate' },
-                { id: 43, name: 'N'.repeat(100), trusts_you: 'yes', playing: { server_id: 's', map_name: 'm' }, join: 'barge' },
+                { id: 43, name: 'N'.repeat(100), playing: { server_id: 's', map_name: 'm', spectator: 'yes' } },
             ],
-            added_you: 'nope',
+            requests: { received: 'nope', sent: [{ id: '44', name: 'Sent' }, { id: '44', name: 'Again' }] },
         })
         expect(parsed).toEqual({
             mode: 2,
             max_list: null,
             friends: [
-                { id: '42', name: '42', trusts_you: false, playing: null, join: null },
-                {
-                    id: '43', name: 'N'.repeat(64), trusts_you: false,
-                    playing: { server_id: 's', map_name: 'm', spectator: false }, join: null,
-                },
+                { id: '42', name: '42', playing: null },
+                { id: '43', name: 'N'.repeat(64), playing: { server_id: 's', map_name: 'm', spectator: false } },
             ],
-            added_you: [],
+            requests: { received: [], sent: [{ id: '44', name: 'Sent' }] },
             blocked: [],
         })
+    })
+
+    it('reads requests that are not an object as none', () => {
+        expect(parseSyncMe({ mode: 1, requests: [] })?.requests).toEqual({ received: [], sent: [] })
     })
 
     it('refuses a body that is not an object', () => {
@@ -140,7 +146,7 @@ describe('the /sync/me fetchers', () => {
     it.each([
         [400, "You can't add yourself."],
         [404, 'No such player.'],
-        [409, 'Your Friends list is full.'],
+        [409, 'Your friends list or theirs is full.'],
         [429, 'Slow down.'],
         [503, "Friends can't be changed right now. Try again in a minute."],
     ])('a %i shows its message as is', async (status, message) => {

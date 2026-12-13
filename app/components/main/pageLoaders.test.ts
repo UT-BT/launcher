@@ -40,7 +40,6 @@ describe('Main.tsx page imports', () => {
             'achievements',
             'cap-it-all',
             'events',
-            'friends',
             'maps',
             'news',
             'players',

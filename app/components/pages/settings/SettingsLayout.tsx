@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
-import { Monitor, User, Keyboard, Volume2, Gamepad2, HardDrive, Settings, FileVideo, Palette, ShieldCheck, ChevronRight, ChevronLeft } from "lucide-react"
+import { Monitor, User, Keyboard, Volume2, Gamepad2, HardDrive, Settings, FileVideo, Palette, ShieldCheck, ChevronRight, ChevronLeft, UserCheck } from "lucide-react"
 import { IS_WEB, capabilities } from '@/app/platform'
 import { useDesktopPromo } from '@/app/components/desktopPromo/useDesktopPromo'
 
@@ -9,6 +9,7 @@ export type SettingsSectionId =
     | 'launcher-appearance'
     | 'launcher-demos'
     | 'launcher-privacy'
+    | 'launcher-friends'
     | 'game-installation'
     | 'game-web-placeholder'
     | 'game-player'
@@ -25,9 +26,10 @@ interface SettingsLayoutProps {
     gameVersion?: string
     launcherVersion?: string
     initialDetail?: boolean
+    showFriends?: boolean
 }
 
-export function SettingsLayout({ currentSection, onSectionChange, children, isGameValid, gameVersion, launcherVersion, initialDetail }: SettingsLayoutProps) {
+export function SettingsLayout({ currentSection, onSectionChange, children, isGameValid, gameVersion, launcherVersion, initialDetail, showFriends = false }: SettingsLayoutProps) {
     const [compactDetail, setCompactDetail] = useState(Boolean(initialDetail))
     const backRef = useRef<HTMLButtonElement>(null)
     const railRefs = useRef<Partial<Record<SettingsSectionId, HTMLButtonElement | null>>>({})
@@ -46,18 +48,21 @@ export function SettingsLayout({ currentSection, onSectionChange, children, isGa
         target?.focus()
     }, [compactDetail, currentSection])
 
+    const friendsItem = showFriends ? [{ id: 'launcher-friends', label: 'Friends', icon: UserCheck }] : []
     const sidebarItems = [
         {
             group: "Launcher",
             items: IS_WEB
                 ? [
                     { id: 'launcher-appearance', label: 'Appearance', icon: Palette },
+                    ...friendsItem,
                     { id: 'launcher-privacy', label: 'Privacy', icon: ShieldCheck },
                 ]
                 : [
                     { id: 'launcher-general', label: 'General', icon: Settings },
                     { id: 'launcher-appearance', label: 'Appearance', icon: Palette },
                     { id: 'launcher-demos', label: 'Demos', icon: FileVideo },
+                    ...friendsItem,
                     { id: 'launcher-privacy', label: 'Privacy', icon: ShieldCheck },
                 ]
         },

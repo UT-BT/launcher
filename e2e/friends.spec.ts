@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import type { SyncMe } from '../app/utils/syncMe'
+import { devices, expect, test, type Page } from '@playwright/test'
+import type { SyncMe, SyncPerson } from '../app/utils/syncMe'
 import { mockApi } from './sidebarRail'
 
 const VIEWER = { id: '900000000000000000', alias: 'TestViewer' }
@@ -9,36 +9,30 @@ const CAT = { id: '900000000000000003', name: 'CinderFox' }
 const DAN = { id: '900000000000000004', name: 'DeltaFox' }
 const EVE = { id: '900000000000000005', name: 'EmberFox' }
 const FAY = { id: '900000000000000006', name: 'FableFox' }
+const GIL = { id: '900000000000000007', name: 'GlacierFox' }
+const HAL = { id: '900000000000000008', name: 'HarborFox' }
+const PEOPLE = [ANN, BOB, CAT, DAN, EVE, FAY, GIL, HAL]
 
 const SERVER_ID = '00000000-0000-4000-c000-000000000001'
 
-const person = (id: string, name: string, isSpectator = false) => ({
-    id, name, alias: name, ping: 60, time: 300, team: 0, deaths: 0, is_spectator: isSpectator, active_title: null,
-})
-
-const row = (id: string, hostname: string, extra: Record<string, unknown>) => ({
-    id, ip: '192.0.2.10', hostport: 7777, hostname, map_name: 'CTF-BT-TestSkyline', max_players: 12, player_count: 0, spectators: 0,
-    players: [], ruleset: 'certified', region: 'Germany', tournament: false, password_protected: false, sync_group: null, ...extra,
-})
-
-const SERVERS = [
-    row(SERVER_ID, '[UTBT.NET] - BunnyTrack Certified Server #1', {
-        player_count: 2, spectators: 1, players: [person(ANN.id, ANN.name), person('900000000000000099', 'Stranger'), person(BOB.id, BOB.name, true)],
-    }),
-    row('00000000-0000-4000-c000-000000000002', '[UTBT.NET] - BunnyTrack Certified Server #2', {
-        player_count: 1, players: [person('900000000000000098', 'Other')],
-    }),
-]
+const SERVERS = [{
+    id: SERVER_ID, ip: '192.0.2.10', hostport: 7777, hostname: '[UTBT.NET] - BunnyTrack Certified Server #1',
+    map_name: 'CTF-BT-TestSkyline', max_players: 12, player_count: 1, spectators: 1, ruleset: 'certified', region: 'Germany',
+    tournament: false, password_protected: false, sync_group: null,
+    players: [ANN, BOB].map((entry, index) => ({
+        id: entry.id, name: entry.name, alias: entry.name, ping: 60, time: 300, team: 0, deaths: 0, is_spectator: index === 1, active_title: null,
+    })),
+}]
 
 const START: SyncMe = {
     mode: 2,
     max_list: 100,
     friends: [
-        { ...ANN, trusts_you: true, join: 'join', playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: false } },
-        { ...BOB, trusts_you: false, join: 'ask', playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: true } },
-        { ...CAT, trusts_you: false, join: null, playing: null },
+        { ...ANN, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: false } },
+        { ...BOB, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: true } },
+        { ...CAT, playing: null },
     ],
-    added_you: [DAN],
+    requests: { received: [DAN, HAL], sent: [GIL] },
     blocked: [EVE],
 }
 
@@ -54,20 +48,27 @@ interface SyncServer {
     failNext: { status: number; message: string } | null
 }
 
+const without = (rows: SyncPerson[], id: string) => rows.filter(row => row.id !== id)
+
 function applied(state: SyncMe, write: Write): SyncMe {
-    const id = write.path.split('/').pop() ?? ''
-    const named = [ANN, BOB, CAT, DAN, EVE, FAY].find(entry => entry.id === id) ?? { id, name: id }
     if (write.path === '/sync/me/mode') return { ...state, mode: (write.body as { mode: SyncMe['mode'] }).mode }
-    if (write.path.startsWith('/sync/me/friends/')) {
-        const friends = state.friends.filter(friend => friend.id !== id)
-        return {
-            ...state,
-            friends: write.method === 'PUT' ? [...friends, { ...named, trusts_you: false, join: null, playing: null }] : friends,
-            added_you: state.added_you.filter(entry => entry.id !== id),
-        }
+    const id = write.path.split('/').pop() ?? ''
+    const named = PEOPLE.find(entry => entry.id === id) ?? { id, name: id }
+    const dropped: SyncMe = {
+        ...state,
+        friends: state.friends.filter(friend => friend.id !== id),
+        requests: { received: without(state.requests.received, id), sent: without(state.requests.sent, id) },
     }
-    const blocked = state.blocked.filter(entry => entry.id !== id)
-    return { ...state, blocked: write.method === 'PUT' ? [...blocked, named] : blocked }
+    if (write.path.startsWith('/sync/me/blocks/')) {
+        return write.method === 'PUT'
+            ? { ...dropped, blocked: [...without(state.blocked, id), named] }
+            : { ...state, blocked: without(state.blocked, id) }
+    }
+    if (write.method === 'DELETE') return dropped
+    if (state.requests.received.some(entry => entry.id === id)) {
+        return { ...dropped, friends: [...dropped.friends, { ...named, playing: null }] }
+    }
+    return { ...dropped, requests: { ...dropped.requests, sent: [...dropped.requests.sent, named] } }
 }
 
 async function serve(page: Page, { signedIn = true }: { signedIn?: boolean } = {}): Promise<SyncServer> {
@@ -122,11 +123,14 @@ async function serve(page: Page, { signedIn = true }: { signedIn?: boolean } = {
             return
         }
         if (path === '/v2/players') {
-            await route.fulfill({ json: { success: true, data: [{ id: FAY.id, alias: FAY.name, active_title: null }] } })
+            const rows = [ANN, DAN, EVE, FAY, GIL].map(entry => ({ id: entry.id, alias: entry.name, active_title: null }))
+            await route.fulfill({ json: { success: true, data: rows } })
             return
         }
         if (path.startsWith('/v2/summary/user/')) {
-            await route.fulfill({ json: { success: true, data: { profile: { alias: BOB.name } } } })
+            const id = path.split('/').pop()
+            const alias = PEOPLE.find(entry => entry.id === id)?.name ?? VIEWER.alias
+            await route.fulfill({ json: { success: true, data: { profile: { alias } } } })
             return
         }
         await route.fallback()
@@ -134,145 +138,269 @@ async function serve(page: Page, { signedIn = true }: { signedIn?: boolean } = {
     return sync
 }
 
-const section = (page: Page, title: string) =>
-    page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+const pill = (page: Page) => page.locator('[data-friends-pill]')
+const card = (page: Page) => page.locator('[data-friends-card]')
+const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) })
+const writesOf = (sync: SyncServer) => sync.writes.map(write => `${write.method} ${write.path}`)
 
-test('signed out, the Friends page asks you to sign in', async ({ page }) => {
-    await serve(page, { signedIn: false })
-    await page.goto('/friends')
-    await expect(page.getByRole('heading', { name: 'Friends', level: 1 })).toBeVisible()
-    await expect(page.getByText('Sign in to see your Friends')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Continue with Discord' })).toBeVisible()
-    await expect(page.getByRole('radiogroup')).toHaveCount(0)
-})
+test.describe('desktop', () => {
+    test.skip(({ isMobile }) => isMobile, 'the card is the desktop layout; phones get the sheet below')
 
-test('your setting saves at once and a failed write keeps the lists', async ({ page }) => {
-    const sync = await serve(page)
-    await page.goto('/friends')
-    const group = page.getByRole('radiogroup', { name: 'Who can join you' })
-    await expect(group.getByRole('radio', { name: /Ask/ })).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByText('Saves at once and applies in game right away.')).toBeVisible()
-
-    await group.getByRole('radio', { name: /Friends only/ }).click()
-    await expect(group.getByRole('radio', { name: /Friends only/ })).toHaveAttribute('aria-checked', 'true')
-    expect(sync.writes).toEqual([{ method: 'PUT', path: '/sync/me/mode', body: { mode: 3 } }])
-
-    sync.failNext = { status: 503, message: "Friends can't be changed right now. Try again in a minute." }
-    await group.getByRole('radio', { name: /Off/ }).click()
-    await expect(section(page, 'Who can join you')).toContainText("Friends can't be changed right now. Try again in a minute.")
-    await expect(group.getByRole('radio', { name: /Friends only/ })).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByRole('list', { name: 'Friends' })).toContainText(ANN.name)
-})
-
-test('the lists show your friends, who added you and who you blocked, and change at once', async ({ page }) => {
-    const sync = await serve(page)
-    await page.goto('/friends')
-    const friends = page.getByRole('list', { name: 'Friends' })
-    await expect(friends).toContainText(ANN.name)
-    await expect(page.getByText('Friends can join you without asking.')).toBeVisible()
-    await expect(friends.locator(`[data-person="${ANN.id}"]`)).toContainText('Added you too')
-    await expect(friends.locator(`[data-person="${ANN.id}"]`)).toContainText('Playing TestSkyline on Certified #1')
-    await expect(friends.locator(`[data-person="${BOB.id}"]`)).toContainText('Spectating TestSkyline on Certified #1')
-    await expect(friends.locator(`[data-person="${CAT.id}"]`)).toContainText('Not playing now')
-    await expect(page.locator('[data-friend-join]')).toHaveCount(0)
-    await expect(page.getByText("A blocked player isn't told.")).toBeVisible()
-
-    await page.getByRole('button', { name: `Add ${DAN.name} back` }).click()
-    await expect(friends).toContainText(DAN.name)
-    await expect(page.getByText('Nobody else has added you yet.')).toBeVisible()
-
-    await page.getByRole('button', { name: `Unblock ${EVE.name}` }).click()
-    await expect(page.getByText("You haven't blocked anyone.")).toBeVisible()
-
-    await page.getByRole('button', { name: `Remove ${CAT.name}` }).click()
-    await expect(friends).toContainText(`Remove ${CAT.name} from Friends?`)
-    await friends.locator(`[data-person="${CAT.id}"]`).getByRole('button', { name: 'Remove', exact: true }).click()
-    await expect(friends).not.toContainText(CAT.name)
-
-    await page.getByPlaceholder('Search players by name…').fill('Fable')
-    await page.getByRole('button', { name: FAY.name }).click()
-    await expect(friends).toContainText(FAY.name)
-
-    expect(sync.writes.map(write => `${write.method} ${write.path}`)).toEqual([
-        `PUT /sync/me/friends/${DAN.id}`,
-        `DELETE /sync/me/blocks/${EVE.id}`,
-        `DELETE /sync/me/friends/${CAT.id}`,
-        `PUT /sync/me/friends/${FAY.id}`,
-    ])
-})
-
-test('a full list shows its count and the error from the write', async ({ page }) => {
-    const sync = await serve(page)
-    sync.state = {
-        ...START,
-        friends: [...START.friends, ...Array.from({ length: 87 }, (_, i) => ({
-            id: `80000000000000${String(i).padStart(4, '0')}`, name: `Filler${i}`, trusts_you: false, join: null, playing: null,
-        }))],
-    }
-    await page.goto('/friends')
-    await expect(page.locator('[data-friends-count]')).toHaveText('90 of 100')
-    sync.failNext = { status: 409, message: 'Your Friends list is full.' }
-    await page.getByRole('button', { name: `Add ${DAN.name} back` }).click()
-    await expect(section(page, 'Added you')).toContainText('Your Friends list is full.')
-})
-
-test('a player profile has Add friend and Block', async ({ page }) => {
-    const sync = await serve(page)
-    await page.goto(`/players/${FAY.id}`)
-    await page.getByRole('button', { name: 'Add friend' }).click()
-    await expect(page.getByRole('button', { name: 'Remove friend' })).toBeVisible()
-    await page.getByRole('button', { name: 'More player actions' }).click()
-    await page.getByRole('menuitem', { name: 'Block' }).click()
-    await page.getByRole('button', { name: 'More player actions' }).click()
-    await expect(page.getByRole('menuitem', { name: 'Unblock' })).toBeVisible()
-    expect(sync.writes.map(write => `${write.method} ${write.path}`)).toEqual([
-        `PUT /sync/me/friends/${FAY.id}`,
-        `PUT /sync/me/blocks/${FAY.id}`,
-    ])
-})
-
-test('your own profile has no friend buttons', async ({ page }) => {
-    await serve(page)
-    await page.goto(`/players/${VIEWER.id}`)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page.locator('[data-profile-friend-actions]')).toHaveCount(0)
-})
-
-test.describe('the server browser', () => {
-    test.skip(({ isMobile }) => isMobile, 'the table and the filter panel are desktop layout')
-
-    test('marks servers with a friend and filters to them', async ({ page }) => {
-        await serve(page)
-        await page.goto('/servers')
-        const table = page.getByRole('main').getByRole('table')
-        const marked = table.locator('tbody > tr').filter({ has: page.locator('[data-friend-marker]') })
-        await expect(marked).toHaveCount(1)
-        await expect(marked.locator('[data-friend-marker]')).toContainText(`${ANN.name}, ${BOB.name}`)
-        await expect(marked.getByRole('img', { name: '2 friends' })).toBeVisible()
-
-        await page.getByRole('button', { name: 'Filters' }).click()
-        await page.getByRole('checkbox', { name: 'Friends' }).check()
-        await expect(table.locator('tbody > tr')).toHaveCount(1)
-        await expect(page.getByRole('button', { name: 'Remove Friends filter On' })).toBeVisible()
-    })
-
-    test('signed out shows neither the marker nor the filter', async ({ page }) => {
+    test('signed out shows no dock', async ({ page }) => {
         await serve(page, { signedIn: false })
         await page.goto('/servers')
-        const table = page.getByRole('main').getByRole('table')
-        await expect(table.locator('tbody > tr')).toHaveCount(2)
-        await expect(page.locator('[data-friend-marker]')).toHaveCount(0)
-        await page.getByRole('button', { name: 'Filters' }).click()
-        await expect(page.getByRole('checkbox', { name: 'Synced' })).toBeVisible()
-        await expect(page.getByRole('checkbox', { name: 'Friends' })).toHaveCount(0)
+        await expect(page.getByRole('main').getByRole('table')).toBeVisible()
+        await expect(pill(page)).toHaveCount(0)
+        await expect(card(page)).toHaveCount(0)
+    })
+
+    test('the pill shows who is playing and the requests you received', async ({ page }) => {
+        await serve(page)
+        await page.goto('/servers')
+        await expect(pill(page)).toBeVisible()
+        await expect(pill(page)).toHaveAccessibleName('Friends, 2 playing, 2 requests')
+        await expect(pill(page).locator('[data-pill-playing]')).toHaveText('2 playing')
+        await expect(pill(page).locator('[data-pill-badge]')).toHaveText('2')
+        const box = await pill(page).boundingBox()
+        const viewport = page.viewportSize()!
+        expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width)
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+    })
+
+    test('the card lists friends playing and not, and each row acts', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        await expect(card(page)).toBeVisible()
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('2 playing · 3 friends')
+
+        const box = await card(page).boundingBox()
+        expect(box!.y).toBeGreaterThanOrEqual(0)
+        expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+
+        const playing = card(page).getByRole('list', { name: 'Playing now' })
+        await expect(playing.locator(`[data-person="${ANN.id}"]`)).toContainText('TestSkyline')
+        await expect(playing.locator(`[data-person="${ANN.id}"]`)).not.toContainText('Certified')
+        await expect(playing.locator(`[data-person="${BOB.id}"]`)).toContainText('TestSkyline')
+        await expect(card(page).getByRole('list', { name: 'Not playing' })).toContainText(CAT.name)
+
+        await card(page).getByRole('button', { name: `More actions for ${CAT.name}` }).click()
+        await page.getByRole('menuitem', { name: 'Remove friend' }).click()
+        await expect(card(page)).toContainText(`Remove ${CAT.name} from Friends?`)
+        await card(page).locator(`[data-person="${CAT.id}"]`).getByRole('button', { name: 'Remove', exact: true }).click()
+        await expect(card(page)).not.toContainText(CAT.name)
+
+        await card(page).getByRole('button', { name: `More actions for ${BOB.name}` }).click()
+        await page.getByRole('menuitem', { name: 'Block' }).click()
+        await card(page).locator(`[data-person="${BOB.id}"]`).getByRole('button', { name: 'Block', exact: true }).click()
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 1 friend')
+
+        expect(writesOf(sync)).toEqual([`DELETE /sync/me/friends/${CAT.id}`, `PUT /sync/me/blocks/${BOB.id}`])
+
+        await card(page).getByRole('button', { name: 'Collapse Friends' }).click()
+        await expect(card(page)).toHaveCount(0)
+        await expect(pill(page)).toBeFocused()
+    })
+
+    test('requests are accepted, declined, blocked or cancelled, and blocks undone', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        await tab(page, 'Requests').click()
+        await expect(card(page)).toContainText("They aren't told if you decline or block.")
+        await expect(card(page).getByRole('list', { name: 'Sent' })).toContainText('Waiting for them to accept')
+
+        await card(page).getByRole('button', { name: `Accept ${DAN.name}` }).click()
+        await expect(card(page).getByRole('list', { name: 'Received' })).not.toContainText(DAN.name)
+        await card(page).getByRole('button', { name: `Block ${HAL.name}` }).click()
+        await expect(card(page)).toContainText('No requests right now.')
+        await card(page).getByRole('button', { name: `Cancel the request to ${GIL.name}` }).click()
+        await expect(card(page)).toContainText("You haven't sent any requests.")
+
+        await tab(page, 'Blocked').click()
+        await expect(card(page)).toContainText("A blocked player isn't told.")
+        await card(page).getByRole('button', { name: `Unblock ${EVE.name}` }).click()
+        await expect(card(page).getByRole('list', { name: 'Blocked' })).not.toContainText(EVE.name)
+
+        await tab(page, 'Friends').click()
+        await expect(card(page).getByRole('list', { name: 'Not playing' })).toContainText(DAN.name)
+
+        expect(writesOf(sync)).toEqual([
+            `PUT /sync/me/friends/${DAN.id}`,
+            `PUT /sync/me/blocks/${HAL.id}`,
+            `DELETE /sync/me/friends/${GIL.id}`,
+            `DELETE /sync/me/blocks/${EVE.id}`,
+        ])
+    })
+
+    test('declining sends the delete, and a failed write shows its message and keeps the lists', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        await tab(page, 'Requests').click()
+        sync.failNext = { status: 503, message: "Friends can't be changed right now. Try again in a minute." }
+        await card(page).getByRole('button', { name: `Decline ${DAN.name}` }).click()
+        await expect(card(page).getByRole('alert')).toHaveText("Friends can't be changed right now. Try again in a minute.")
+        await expect(card(page).getByRole('list', { name: 'Received' })).toContainText(DAN.name)
+        await card(page).getByRole('button', { name: `Decline ${DAN.name}` }).click()
+        await expect(card(page).getByRole('list', { name: 'Received' })).not.toContainText(DAN.name)
+        await expect(card(page).getByRole('alert')).toHaveCount(0)
+        expect(writesOf(sync)).toEqual([`DELETE /sync/me/friends/${DAN.id}`, `DELETE /sync/me/friends/${DAN.id}`])
+    })
+
+    test('add by name labels each result by your relation and sends a request', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        await card(page).getByRole('textbox', { name: 'Add a friend by name' }).fill('Fox')
+        const results = card(page).getByRole('list', { name: 'Players found' })
+        await expect(results.locator(`[data-search-result="${FAY.id}"] button`)).toHaveText('Add')
+        await expect(results.locator(`[data-search-result="${DAN.id}"] button`)).toHaveText('Accept')
+        await expect(results.locator(`[data-search-result="${GIL.id}"] button`)).toHaveText('Requested')
+        await expect(results.locator(`[data-search-result="${ANN.id}"] button`)).toHaveText('Friends')
+        await expect(results.locator(`[data-search-result="${EVE.id}"] button`)).toHaveText('Blocked')
+        await expect(results.locator(`[data-search-result="${GIL.id}"] button`)).toBeDisabled()
+
+        await results.getByRole('button', { name: `Add ${FAY.name}` }).click()
+        await expect(results.locator(`[data-search-result="${FAY.id}"] button`)).toHaveText('Requested')
+        await results.getByRole('button', { name: `Accept ${DAN.name}` }).click()
+        await expect(results.locator(`[data-search-result="${DAN.id}"] button`)).toHaveText('Friends')
+        expect(writesOf(sync)).toEqual([`PUT /sync/me/friends/${FAY.id}`, `PUT /sync/me/friends/${DAN.id}`])
+    })
+
+    test('the gear opens Settings › Friends, which saves at once and opens the dock on Blocked', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        await card(page).getByRole('button', { name: 'Friends settings' }).click()
+        const settings = page.locator('[data-modal-backdrop]').filter({ has: page.getByRole('heading', { name: 'Settings', level: 3 }) })
+        await expect(settings.getByRole('heading', { name: 'Friends', level: 2 })).toBeVisible()
+        await expect(card(page)).toHaveCount(0)
+
+        const group = settings.getByRole('radiogroup', { name: 'Who can join you' })
+        const line = settings.locator('[data-mode-line]')
+        await expect(group.getByRole('radio', { name: /^Ask/ })).toHaveAttribute('aria-checked', 'true')
+        await expect(line).toHaveText('Friends join you straight away. Anyone else asks, and you see it between runs.')
+
+        await group.getByRole('radio', { name: /^Friends only/ }).click()
+        await expect(group.getByRole('radio', { name: /^Friends only/ })).toHaveAttribute('aria-checked', 'true')
+        await expect(line).toHaveText('Only your friends see you in the group, and they join you straight away.')
+        await group.getByRole('radio', { name: /^Open/ }).click()
+        await expect(line).toHaveText('Anyone in your synced group joins you straight away.')
+
+        sync.failNext = { status: 503, message: "Friends can't be changed right now. Try again in a minute." }
+        await group.getByRole('radio', { name: /^Off/ }).click()
+        await expect(settings.getByRole('alert')).toHaveText("Friends can't be changed right now. Try again in a minute.")
+        await expect(group.getByRole('radio', { name: /^Open/ })).toHaveAttribute('aria-checked', 'true')
+        await expect(line).toHaveText('Anyone in your synced group joins you straight away.')
+
+        expect(sync.writes.map(write => write.body)).toEqual([{ mode: 3 }, { mode: 1 }, { mode: 4 }])
+
+        await expect(settings.locator('[data-blocked-count]')).toHaveText('You block 1 player.')
+        await settings.getByRole('button', { name: 'Manage in Friends' }).click()
+        await expect(settings).toHaveCount(0)
+        await expect(tab(page, 'Blocked')).toHaveAttribute('aria-selected', 'true')
+        await expect(card(page).getByRole('list', { name: 'Blocked' })).toContainText(EVE.name)
+    })
+
+    test('the old /friends link lands on Home with the dock open', async ({ page }) => {
+        await serve(page)
+        await page.goto('/friends')
+        await expect(card(page)).toBeVisible()
+        await expect(page).toHaveURL(/\/$/)
+        await expect(page.getByRole('navigation').getByRole('button', { name: 'Friends', exact: true })).toHaveCount(0)
+    })
+
+    test('a profile offers the button for your relation and Block', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto(`/players/${FAY.id}`)
+        const actions = page.locator('[data-profile-friend-actions]')
+        await actions.getByRole('button', { name: 'Add friend' }).click()
+        await expect(actions).toHaveAttribute('data-relation', 'sent')
+        await expect(actions).toContainText('Requested')
+        await actions.getByRole('button', { name: 'Cancel request' }).click()
+        await expect(actions).toHaveAttribute('data-relation', 'none')
+
+        await page.goto(`/players/${DAN.id}`)
+        await actions.getByRole('button', { name: 'Accept request' }).click()
+        await expect(actions).toHaveAttribute('data-relation', 'friends')
+        await expect(actions.getByRole('button', { name: 'Remove friend' })).toBeVisible()
+        await actions.getByRole('button', { name: 'More player actions' }).click()
+        await page.getByRole('menuitem', { name: 'Block' }).click()
+        await expect(actions).toHaveAttribute('data-relation', 'blocked')
+        await actions.getByRole('button', { name: 'More player actions' }).click()
+        await expect(page.getByRole('menuitem', { name: 'Unblock' })).toBeVisible()
+
+        expect(writesOf(sync)).toEqual([
+            `PUT /sync/me/friends/${FAY.id}`,
+            `DELETE /sync/me/friends/${FAY.id}`,
+            `PUT /sync/me/friends/${DAN.id}`,
+            `PUT /sync/me/blocks/${DAN.id}`,
+        ])
+    })
+
+    test('your own profile has no friend buttons', async ({ page }) => {
+        await serve(page)
+        await page.goto(`/players/${VIEWER.id}`)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.locator('[data-profile-friend-actions]')).toHaveCount(0)
+    })
+
+    test('the server browser still marks servers with a friend', async ({ page }) => {
+        await serve(page)
+        await page.goto('/servers')
+        const marked = page.getByRole('main').getByRole('table').locator('tbody > tr').filter({ has: page.locator('[data-friend-marker]') })
+        await expect(marked).toHaveCount(1)
+        await expect(marked.locator('[data-friend-marker]')).toContainText(`${ANN.name}, ${BOB.name}`)
+        await expect(page.locator('[data-friend-join]')).toHaveCount(0)
     })
 })
 
-test('on a 360 px phone the Friends page fits without scrolling sideways', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 780 })
-    await serve(page)
-    await page.goto('/friends')
-    await expect(page.getByRole('list', { name: 'Friends' })).toContainText(ANN.name)
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    expect(overflow).toBeLessThanOrEqual(1)
+test.describe('on a phone', () => {
+    const { defaultBrowserType: _browser, ...pixel } = devices['Pixel 7']
+    test.use(pixel)
+
+    test('the pill sits above the tab bar and opens a sheet whose rows open profiles', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        const tabBar = page.getByRole('navigation', { name: 'Tab bar' })
+        await expect(pill(page)).toBeVisible()
+        await expect(tabBar).toBeVisible()
+        const pillBox = (await pill(page).boundingBox())!
+        const barBox = (await tabBar.boundingBox())!
+        expect(pillBox.y + pillBox.height).toBeLessThanOrEqual(barBox.y)
+
+        await pill(page).click()
+        const sheet = page.locator('[data-modal-backdrop]').filter({ has: page.locator('[data-friends-dock-panel]') })
+        await expect(sheet).toBeVisible()
+        await expect(sheet.locator('[data-dock-summary]')).toHaveText('2 playing · 3 friends')
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect(overflow).toBeLessThanOrEqual(1)
+
+        await tab(page, 'Requests').click()
+        await sheet.getByRole('button', { name: `Accept ${DAN.name}` }).click()
+        await expect(sheet.getByRole('list', { name: 'Received' })).not.toContainText(DAN.name)
+
+        await tab(page, 'Friends').click()
+        await sheet.locator(`[data-person="${ANN.id}"]`).getByText(ANN.name).click()
+        await expect(page).toHaveURL(new RegExp(`/players/${ANN.id}$`))
+        await expect(sheet).toHaveCount(0)
+        await expect(page.locator('[data-friend-join]')).toHaveCount(0)
+        expect(writesOf(sync)).toEqual([`PUT /sync/me/friends/${DAN.id}`])
+    })
+
+    test('Settings › Friends fits a phone and its controls fit a finger', async ({ page }) => {
+        await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        await page.getByRole('button', { name: 'Friends settings' }).click()
+        const group = page.getByRole('radiogroup', { name: 'Who can join you' })
+        await expect(group).toBeVisible()
+        for (const control of [...await group.getByRole('radio').all(), page.getByRole('button', { name: 'Manage in Friends' })]) {
+            const box = (await control.boundingBox())!
+            expect(box.height).toBeGreaterThanOrEqual(44)
+        }
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect(overflow).toBeLessThanOrEqual(1)
+    })
 })

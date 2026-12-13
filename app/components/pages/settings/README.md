@@ -18,7 +18,7 @@ list.
 
 | Group | Sections | On web |
 |---|---|---|
-| Launcher | `launcher-general`, `launcher-appearance`, `launcher-demos`, `launcher-privacy` | Appearance and Privacy only |
+| Launcher | `launcher-general`, `launcher-appearance`, `launcher-demos`, `launcher-friends`, `launcher-privacy` | Appearance, Friends and Privacy |
 | Unreal Tournament | `game-installation`, `game-player`, `game-controls`, `game-video`, `game-audio`, `game-gameplay` | hidden |
 | Unreal Tournament (web) | `game-web-placeholder` ("Unreal Tournament settings") | promo-eligible visitors only; never on desktop |
 
@@ -40,8 +40,13 @@ web placeholder group below), and add the panel to each shell that shows it.
   rail and the panel always agree, and keys its `Suspense` by section, so the notice's
   post-click hint resets when the panel is left.
 
-- **Initial section.** Desktop opens `launcher-general`; web opens `launcher-appearance`,
-  or `launcher-privacy` when that is requested. A requested section also sets
+- **Friends.** `launcher-friends` shows only while signed in: `SettingsLayout` takes
+  `showFriends`, and both shells get the access token and an `onLeave` (the modal's close)
+  from `AppLayout` through the settings modals. Signed out, a requested or selected Friends
+  section falls back to the shell's default. The panel, `FriendsSettings`, is lazy
+  ([friends.md](../../../../agents/features/friends.md#settings--friends)).
+- **Initial section.** Desktop opens `launcher-general`, or any requested section; web opens
+  `launcher-appearance`, or `launcher-privacy` or `launcher-friends` when that is requested. A requested section also sets
   `initialDetail`, so the drill-down lands on the panel.
 - **Lazy panels.** Every panel except the shell's default one (General on desktop,
   Appearance on web) is a lazy chunk, so opening Settings does not load every editor, and
@@ -63,6 +68,9 @@ web placeholder group below), and add the panel to each shell that shows it.
   Seasonal also dismisses Home's new-theme notice (`utbt:seasonalNotice:v1`). Dev builds add a
   "Season preview" select that writes the session preview. No IPC, works on both targets
   ([styling.md](../../../../agents/styling.md#the-seasonal-card)).
+- **Launcher Friends**: Who can join you and the blocked count, from the account's `/sync/me`
+  data, not launcher state. A choice saves at once with `PUT /sync/me/mode`; Manage in Friends
+  closes Settings and opens the Friends dock on Blocked.
 - **Launcher Privacy**: analytics consent (`app/utils/telemetry.ts`) and data deletion. Between
   them, while the Recap status has a signed-in `me`, the "Hide my Recap" row (`RecapHideRow` in
   `PrivacySettings.tsx`): a server preference, not synced launcher state. The whole row is a `<label>`

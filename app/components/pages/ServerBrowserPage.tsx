@@ -22,12 +22,12 @@ import {
 import { SPECTATOR_BOT_ID, ServerPlayerList, byName, PlayerRow, playerCountColor } from '@/app/components/pages/servers/ServerPlayers'
 import {
     ServerGroupDetail, ServerGroupHeading, ServerGroupServers, SyncIcon, groupPlayerList, groupSpectatorList,
-    type GroupFriendJoin, type GroupJoin,
+    type GroupJoin,
 } from '@/app/components/pages/servers/ServerGroup'
 import { FriendMarker } from '@/app/components/friends/FriendBits'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
-import { useFriendJoin } from '@/app/hooks/useFriendJoin'
-import { SYNC_MODE_OFF, type SyncFriend } from '@/app/utils/syncMe'
+import { SYNC_ME_OPEN_REFRESH_MS } from '@/app/utils/syncMeStore'
+import type { SyncFriend } from '@/app/utils/syncMe'
 
 export type { Server }
 import type {
@@ -469,7 +469,7 @@ export function ServerBrowserPage({
     const filters = useMemo(() => sanitizeServerFilters(state.filters), [state.filters])
 
     const accessToken = userProfile?.accessToken || null
-    const sync = useSyncMe(accessToken, { live: true })
+    const sync = useSyncMe(accessToken, { refreshMs: SYNC_ME_OPEN_REFRESH_MS })
     const friends = useMemo(
         () => accessToken && sync.data ? new Map<string, SyncFriend>(sync.data.friends.map(friend => [friend.id, friend])) : null,
         [accessToken, sync.data],
@@ -482,7 +482,6 @@ export function ServerBrowserPage({
         () => friends ? new Map([...friends.values()].map(friend => [friend.id, friend.name])) : null,
         [friends],
     )
-    const friendJoin = useFriendJoin(caches.servers)
 
     const serverList = useMemo(
         () => buildServerList(caches.servers, filters, favoriteServerIds, state.sortBy, state.sortDir, friendIds),
@@ -854,19 +853,6 @@ export function ServerBrowserPage({
         ? { canJoin: server => installationStatus === 'valid' && hasFreeSlot(server), onJoin: server => handleJoin(server, false) }
         : null
 
-    const groupFriendJoin: GroupFriendJoin | null = capabilities.game && friends && sync.data
-        ? {
-            friends,
-            control: {
-                ownOff: sync.data.mode === SYNC_MODE_OFF,
-                ready: installationStatus === 'valid',
-                pending: friendJoin.pending,
-                status: friendJoin.status,
-                onJoin: friend => void friendJoin.joinFriend(friend),
-            },
-        }
-        : null
-
     const friendMarker = (server: Server, className?: string) =>
         friendNames ? <FriendMarker names={friendsOnServer(server, friendNames)} className={className} /> : null
 
@@ -1023,7 +1009,7 @@ export function ServerBrowserPage({
                 </DataTableRow>
                 {open && (
                     <DataTableExpandRow id={detailId} colSpan={visibleColumnCount}>
-                        <ServerGroupDetail group={group} join={groupJoin} friendJoin={groupFriendJoin} />
+                        <ServerGroupDetail group={group} join={groupJoin} />
                     </DataTableExpandRow>
                 )}
                 {group.members.map(server => renderServerRow(server, true))}
@@ -1273,7 +1259,7 @@ export function ServerBrowserPage({
                         rows: serverList,
                         rowKey: entry => entry.kind === 'server' ? entry.server.id : `group-${entry.group.id}`,
                         face: entry => entry.kind === 'server' ? serverFace(entry.server) : groupFace(entry.group),
-                        panel: entry => entry.kind === 'group' ? <ServerGroupServers group={entry.group} join={groupJoin} friendJoin={groupFriendJoin} /> : null,
+                        panel: entry => entry.kind === 'group' ? <ServerGroupServers group={entry.group} join={groupJoin} /> : null,
                         placeholder: serverCardPlaceholder,
                         sort: {
                             key: state.sortBy,
@@ -1302,10 +1288,10 @@ export function ServerBrowserPage({
             </DataTableShell>
 
             <ErrorModal
-                isOpen={launchNotice !== null || friendJoin.notice !== null}
-                onClose={() => { clearLaunchNotice(); friendJoin.clearNotice() }}
-                title={(launchNotice ?? friendJoin.notice)?.title}
-                message={(launchNotice ?? friendJoin.notice)?.message ?? ''}
+                isOpen={launchNotice !== null}
+                onClose={clearLaunchNotice}
+                title={launchNotice?.title}
+                message={launchNotice?.message ?? ''}
             />
 
             <Modal

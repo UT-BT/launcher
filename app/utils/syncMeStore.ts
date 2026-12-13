@@ -1,8 +1,9 @@
-import { createPoller, type Poller, type PollerEnvironment } from '@/app/utils/poller'
+import { createPoller, documentVisibility, type Poller, type PollerEnvironment } from '@/app/utils/poller'
 import { isAbortError } from '@/app/utils/api'
 import { fetchSyncMe, syncMeErrorMessage, type SyncMe } from '@/app/utils/syncMe'
 
-export const SYNC_ME_REFRESH_MS = 30_000
+export const SYNC_ME_OPEN_REFRESH_MS = 30_000
+export const SYNC_ME_IDLE_REFRESH_MS = 60_000
 
 export interface SyncMeState {
     token: string | null
@@ -13,28 +14,26 @@ export interface SyncMeState {
 
 export interface SyncMeStoreOptions {
     read?: (token: string, signal: AbortSignal) => Promise<SyncMe>
-    intervalMs?: number
     environment?: PollerEnvironment
 }
 
 export interface SyncMeStore {
     subscribe: (listener: () => void) => () => void
     getSnapshot: () => SyncMeState
-    attach: (token: string, live: boolean) => () => void
+    attach: (token: string, refreshMs: number | null) => () => void
     refresh: (token: string) => Promise<void>
     write: (token: string, call: (token: string) => Promise<SyncMe>) => Promise<string | null>
 }
 
 interface LiveRead {
     token: string
-    count: number
+    owners: number[]
     poller: Poller
 }
 
 export function createSyncMeStore({
     read = fetchSyncMe,
-    intervalMs = SYNC_ME_REFRESH_MS,
-    environment,
+    environment = documentVisibility,
 }: SyncMeStoreOptions = {}): SyncMeStore {
     let state: SyncMeState = { token: null, data: null, loaded: false, error: null }
     let version = 0
@@ -77,17 +76,26 @@ export function createSyncMeStore({
         return promise
     }
 
-    const startLive = (token: string): LiveRead => {
+    const startLive = (token: string, refreshMs: number): LiveRead => {
         if (live && live.token !== token) {
             live.poller.stop()
             live = null
         }
-        if (!live) {
-            const poller = createPoller({ poll: signal => readInto(token, signal), intervalMs: () => intervalMs, environment })
-            live = { token, count: 0, poller }
-            poller.start()
+        if (live) {
+            live.owners.push(refreshMs)
+            live.poller.reschedule()
+            if (environment.isVisible()) void live.poller.pollNow()
+            return live
         }
-        live.count += 1
+        const owners = [refreshMs]
+        const poller = createPoller({
+            poll: signal => readInto(token, signal),
+            intervalMs: () => Math.min(...owners),
+            pollOnStart: environment.isVisible(),
+            environment,
+        })
+        live = { token, owners, poller }
+        poller.start()
         return live
     }
 
@@ -101,19 +109,22 @@ export function createSyncMeStore({
 
         getSnapshot: () => state,
 
-        attach(token, isLive) {
+        attach(token, refreshMs) {
             own(token)
-            if (!isLive) {
+            if (refreshMs === null) {
                 if (live?.token !== token) void load(token)
                 return () => undefined
             }
-            const mine = startLive(token)
+            const mine = startLive(token, refreshMs)
             let attached = true
             return () => {
                 if (!attached) return
                 attached = false
-                mine.count -= 1
-                if (mine.count > 0) return
+                mine.owners.splice(mine.owners.indexOf(refreshMs), 1)
+                if (mine.owners.length > 0) {
+                    mine.poller.reschedule()
+                    return
+                }
                 mine.poller.stop()
                 if (live === mine) live = null
             }

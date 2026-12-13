@@ -1,7 +1,6 @@
 import { apiRequest } from '@/app/utils/api'
 
 export type SyncMode = 1 | 2 | 3 | 4
-export type SyncJoinKind = 'join' | 'ask'
 
 export interface SyncPlaying {
     server_id: string
@@ -15,28 +14,24 @@ export interface SyncPerson {
 }
 
 export interface SyncFriend extends SyncPerson {
-    trusts_you: boolean
     playing: SyncPlaying | null
-    join: SyncJoinKind | null
+}
+
+export interface SyncRequests {
+    received: SyncPerson[]
+    sent: SyncPerson[]
 }
 
 export interface SyncMe {
     mode: SyncMode
     max_list: number | null
     friends: SyncFriend[]
-    added_you: SyncPerson[]
+    requests: SyncRequests
     blocked: SyncPerson[]
 }
 
 export const SYNC_MODE_ASK: SyncMode = 2
 export const SYNC_MODE_OFF: SyncMode = 4
-
-export const SYNC_MODES: readonly { mode: SyncMode; label: string; line: string }[] = [
-    { mode: 1, label: 'Open', line: 'Anyone joins without asking' },
-    { mode: 2, label: 'Ask', line: 'Friends join; others ask' },
-    { mode: 3, label: 'Friends only', line: 'Only friends see and join you' },
-    { mode: 4, label: 'Off', line: 'Nobody sees or joins you' },
-]
 
 export const PLAYER_ID = /^[1-9]\d{0,19}$/
 
@@ -50,7 +45,7 @@ export const SYNC_ME_MESSAGES = {
     invalid: "That change isn't valid.",
     signedOut: 'Sign in again to manage your friends.',
     unknown: "That player wasn't found.",
-    full: 'Your list is full.',
+    full: 'Your friends list or theirs is full.',
     busy: 'Too many changes at once. Try again in a minute.',
     unavailable: "Friends can't be changed right now. Try again in a minute.",
     unreachable: "Friends can't be reached right now. Try again in a minute.",
@@ -125,9 +120,7 @@ function playing(raw: unknown): SyncPlaying | null {
 function friend(raw: unknown): SyncFriend | null {
     const base = person(raw)
     if (!base || !isRecord(raw)) return null
-    const join = raw.join === 'join' || raw.join === 'ask' ? raw.join : null
-    const where = playing(raw.playing)
-    return { ...base, trusts_you: raw.trusts_you === true, playing: where, join: where ? join : null }
+    return { ...base, playing: playing(raw.playing) }
 }
 
 function list<T extends SyncPerson>(raw: unknown, read: (row: unknown) => T | null): T[] {
@@ -144,6 +137,11 @@ function list<T extends SyncPerson>(raw: unknown, read: (row: unknown) => T | nu
     return rows
 }
 
+function requests(raw: unknown): SyncRequests {
+    if (!isRecord(raw)) return { received: [], sent: [] }
+    return { received: list(raw.received, person), sent: list(raw.sent, person) }
+}
+
 function mode(v: unknown): SyncMode {
     return v === 1 || v === 2 || v === 3 || v === 4 ? v : SYNC_MODE_ASK
 }
@@ -157,7 +155,7 @@ export function parseSyncMe(body: unknown): SyncMe | null {
         mode: mode(body.mode),
         max_list: maxList,
         friends: list(body.friends, friend),
-        added_you: list(body.added_you, person),
+        requests: requests(body.requests),
         blocked: list(body.blocked, person),
     }
 }

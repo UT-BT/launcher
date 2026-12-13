@@ -8,7 +8,6 @@ export const PAGE_LOADERS = {
     teams: () => import('@/app/components/pages/TeamsPage').then(m => ({ default: m.TeamsPage })),
     events: () => import('@/app/components/pages/EventsPage').then(m => ({ default: m.EventsPage })),
     news: () => import('@/app/components/pages/NewsPage').then(m => ({ default: m.NewsPage })),
-    friends: () => import('@/app/components/pages/FriendsPage').then(m => ({ default: m.FriendsPage })),
 }
 
 const loaderByView: Record<string, (() => Promise<unknown>) | undefined> = PAGE_LOADERS

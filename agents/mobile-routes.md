@@ -31,14 +31,12 @@ doesn't run on the surfaces it names.
 | `achievements` | `achievements` | public | `/achievements` | `achievements` | 0 | 0 |
 | `news` | `news` | public | `/news` | `news` | 0 | 0 |
 | `news-detail` | `news-detail` | public | `/news/15` | `news-detail` | 0 | 0 |
-| `friends` | `friends` | public | `/friends` | `friends` | 0 | 0 |
 | `run-compare` | `run-compare` | public | `/compare?runs=258021df-51b1-4ed3-99cc-62d4e75892a7,418b0aec-34c5-40e7-acf4-f2bc33373063` | `run-compare` | 4 | 6 |
 | `recap` | `recap` | public | `/recap` | `recap` | 0 | 0 |
 | `recap-year` | `recap-year` | public | `/recap/2026` | `recap` | 0 | 0 |
 | `recap-player` | `recap-player` | public | `/recap/2026/900000000000010001` | `recap` | 0 | 0 |
-| `home:signed-in` | `home` | role-gated | `/` | `home-signed-in` | 0 | 2 |
+| `home:signed-in` | `home` | role-gated | `/` | `home-signed-in` | 0 | 3 |
 | `maps:signed-in` | `maps` | role-gated | `/maps` | `maps-signed-in` | 0 | 0 |
-| `friends:signed-in` | `friends` | role-gated | `/friends` | `friends-signed-in` | 0 | 0 |
 | `admin` | `admin` | role-gated | `/admin` | `admin` | 21 | 5 |
 | `event-detail:manager` | `event-detail` | role-gated | `/events/test-cup-manage?tab=manage` | `event-manager` | 7 | 1 |
 | `match-pickban:captain` | `match-pickban` | role-gated | `/events/test-cup-pickban/matches/5d0c8e2a-7b41-5f93-a6d2-3e9f10b7c4a1` | `match-pickban-captain` | 0 | 0 |
@@ -507,27 +505,6 @@ No modals.
 
 No skipped rules.
 
-## friends
-
-- **View:** `friends`
-- **Tier:** public
-- **Path:** `/friends`
-- **Fixture set:** `friends`
-- **Stress variant (PR subset):** none
-- **Decorative columns:** none
-
-### Sub-views
-
-No sub-views.
-
-### Modals
-
-No modals.
-
-### Skipped rules
-
-No skipped rules.
-
 ## run-compare
 
 - **View:** `run-compare`
@@ -647,6 +624,7 @@ No sub-views.
 |---|---|---|
 | `home:signed-in/history` | Recent caps history | `home:signed-in` |
 | `home:signed-in/settings` | Settings | `home:signed-in` |
+| `home:signed-in/friends-dock` | Friends dock | `home:signed-in` |
 
 ### Skipped rules
 
@@ -660,27 +638,6 @@ No skipped rules.
 - **Fixture set:** `maps-signed-in`
 - **Stress variant (PR subset):** none
 - **Decorative columns:** `column 1`
-
-### Sub-views
-
-No sub-views.
-
-### Modals
-
-No modals.
-
-### Skipped rules
-
-No skipped rules.
-
-## friends:signed-in
-
-- **View:** `friends`
-- **Tier:** role-gated
-- **Path:** `/friends`
-- **Fixture set:** `friends-signed-in`
-- **Stress variant (PR subset):** none
-- **Decorative columns:** none
 
 ### Sub-views
 

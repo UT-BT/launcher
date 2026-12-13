@@ -124,8 +124,8 @@ is `'Unsupported'`.
   `^[a-zA-Z0-9.-]+$`, and spawns the exe with `unreal://<ip>:<port>` as its only argument.
   The schema requires a positive integer port, so a server whose `hostport` normalised to
   `0` fails before main runs. Join passes no password or URL options except the join option
-  of Join a friend ([friends.md](friends.md#join-a-friend)); the stream cams are the only launch
-  that sends a server password (lib/main/README.md).
+  (below), which nothing in the app sends today; the stream cams are the only launch that sends a
+  server password (lib/main/README.md).
 - **The join option.** `joinServer(port, server, asSpectator, { syncJoin })` passes
   `syncJoin` (`<friend id>-<nonce>`, or `null` when absent) to both `launchGame` and
   `joinRunningGame`, so it reaches the game whether it runs or not. Main appends it as
@@ -178,17 +178,14 @@ is `'Unsupported'`.
     lists the group's type, best ping, players and spectators, then the linked servers.
   - The "Synced" checkbox in Filters (`syncedOnly`) keeps only grouped servers; it is saved
     with the other filters and presets, and a saved state without it loads with it off.
-  - When no member has a free slot and you are signed in on desktop, each group player who is
-    your friend with Join set gets a named Join or Ask button there instead (`GroupFriendJoin`,
-    [friends.md](friends.md#server-browser)); the plain line stays for the other players.
   - `server-utils.test.ts` and `pages/servers/ServerGroup.test.tsx` cover the rules and the
     header text; `e2e/server-browser-groups.spec.ts` checks the table, filter, details and a
     360 px phone.
 - **Friends.** Signed in, a server with friends on it shows a friend marker under its name, and
   a "Friends" checkbox next to "Synced" (`friendsOnly`, saved like the others) keeps only those
   servers. `buildServerList` and `filterServers` take the friend ids as their last argument;
-  without them (signed out) the filter does nothing. The page reads `/sync/me` live through
-  `useSyncMe` ([friends.md](friends.md#server-browser)); `e2e/friends.spec.ts` checks both.
+  without them (signed out) the filter does nothing. The page reads `/sync/me` every 30 s through
+  `useSyncMe` ([friends.md](friends.md#server-browser)); `e2e/friends.spec.ts` checks the marker.
 
 ### The game already running
 

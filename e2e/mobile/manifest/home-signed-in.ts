@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { VIEWER } from '../fixtures/synthetic/people'
 import { signedInStorage } from '../fixtures/synthetic/session'
 import { heading, modalHeading, opens, shows, steps } from './steps'
-import type { MobileRouteEntry } from './types'
+import { MODAL_ROOT, type MobileRouteEntry } from './types'
 
 async function opensSettings(page: Page) {
     const card = page.locator('[aria-haspopup="menu"]').filter({ hasText: VIEWER.alias }).filter({ visible: true }).first()
@@ -14,6 +14,11 @@ async function opensSettings(page: Page) {
     await card.click()
     await page.getByRole('menuitem', { name: 'Settings' }).click()
     await modalHeading(page, 'Settings').waitFor()
+}
+
+async function opensFriendsDock(page: Page) {
+    await page.locator('[data-friends-pill]').click()
+    await page.locator(MODAL_ROOT).locator('[data-friends-dock-panel]').getByRole('tab', { name: /^Friends/ }).waitFor()
 }
 
 export const homeSignedIn: MobileRouteEntry = {
@@ -35,6 +40,11 @@ export const homeSignedIn: MobileRouteEntry = {
             id: 'settings',
             label: 'Settings',
             open: opensSettings,
+        },
+        {
+            id: 'friends-dock',
+            label: 'Friends dock',
+            open: opensFriendsDock,
         },
     ],
 }

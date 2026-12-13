@@ -108,7 +108,7 @@ function entryId(entry: ManifestEntry): string {
     return entry.id ?? entry.view
 }
 
-const ROLE_GATED_ENTRIES = ['admin', 'home:signed-in', 'maps:signed-in', 'friends:signed-in', 'event-detail:manager', 'match-pickban:captain', 'match-pickban:manager']
+const ROLE_GATED_ENTRIES = ['admin', 'home:signed-in', 'maps:signed-in', 'event-detail:manager', 'match-pickban:captain', 'match-pickban:manager']
 
 describe('mobile route manifest', () => {
     const entries = new Map(MOBILE_MANIFEST.map(entry => [entryId(entry), entry]))
@@ -155,6 +155,14 @@ describe('malformed urls', () => {
 
     it('decodes ordinary escaped map names as before', () => {
         expect(pathToNav('/maps/CTF-BT-CM24%20Winter', '').params.mapName).toBe('CTF-BT-CM24 Winter')
+    })
+})
+
+describe('the old Friends page link', () => {
+    it('lands on Home with the Friends dock open, at the Home address', () => {
+        expect(pathToNav('/friends', '')).toEqual({ view: 'home', params: { friendsDock: true } })
+        expect(pathToNav('/friends/', '')).toEqual({ view: 'home', params: { friendsDock: true } })
+        expect(viewToPath('home', { friendsDock: true })).toBe('/')
     })
 })
 

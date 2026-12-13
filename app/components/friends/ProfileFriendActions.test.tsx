@@ -1,39 +1,43 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { SyncMe } from '@/app/utils/syncMe'
-import { ProfileFriendButtons, profileRelation } from './ProfileFriendActions'
+import type { FriendRelation } from '@/app/utils/friendRelations'
+import { ProfileFriendButtons } from './ProfileFriendActions'
 
-const DATA: SyncMe = {
-    mode: 2,
-    max_list: 100,
-    friends: [{ id: '11', name: 'Ann', trusts_you: false, playing: null, join: null }],
-    added_you: [{ id: '12', name: 'Bob' }],
-    blocked: [{ id: '13', name: 'Cat' }],
-}
-
-const render = (friend: boolean, blocked: boolean, error: string | null = null) => renderToStaticMarkup(
-    <ProfileFriendButtons relation={{ friend, blocked }} busy={false} error={error} onFriend={() => undefined} onBlock={() => undefined} />,
+const render = (relation: FriendRelation, error: string | null = null) => renderToStaticMarkup(
+    <ProfileFriendButtons relation={relation} busy={false} error={error} onFriend={() => undefined} onBlock={() => undefined} />,
 )
 
+const buttons = (markup: string) => [...markup.matchAll(/<button[^>]*>(.*?)<\/button>/g)]
+    .map(match => match[0].match(/aria-label="([^"]+)"/)?.[1] ?? match[1].replace(/<[^>]+>/g, ''))
+
 describe('profile friend actions', () => {
-    it('reads the relation from your lists', () => {
-        expect(profileRelation(DATA, '11')).toEqual({ friend: true, blocked: false })
-        expect(profileRelation(DATA, '12')).toEqual({ friend: false, blocked: false })
-        expect(profileRelation(DATA, '13')).toEqual({ friend: false, blocked: true })
+    it('offers Add friend to someone with no relation', () => {
+        expect(buttons(render('none'))).toEqual(['Add friend', 'More player actions'])
     })
 
-    it('offers Add friend to someone not on your list', () => {
-        const markup = render(false, false)
-        expect(markup).toContain('Add friend')
-        expect(markup).not.toContain('Remove friend')
-        expect(markup).toContain('aria-label="More player actions"')
+    it('offers Accept request to someone who sent you one', () => {
+        expect(buttons(render('received'))).toEqual(['Accept request', 'More player actions'])
     })
 
-    it('offers Remove friend to a friend', () => {
-        expect(render(true, false)).toContain('Remove friend')
+    it('says Requested, with Cancel, after you sent one', () => {
+        const markup = render('sent')
+        expect(markup).toContain('Requested')
+        expect(buttons(markup)).toEqual(['Cancel request', 'More player actions'])
+    })
+
+    it('says Friends, with Remove, for a friend', () => {
+        const markup = render('friends')
+        expect(markup).toContain('>Friends<')
+        expect(buttons(markup)).toEqual(['Remove friend', 'More player actions'])
+    })
+
+    it('offers no friend button to a player you block', () => {
+        const markup = render('blocked')
+        expect(markup).toContain('Blocked')
+        expect(buttons(markup)).toEqual(['More player actions'])
     })
 
     it('shows a write error in place', () => {
-        expect(render(false, false, 'Your Friends list is full.')).toContain('Your Friends list is full.')
+        expect(render('none', 'Your friends list or theirs is full.')).toContain('Your friends list or theirs is full.')
     })
 })

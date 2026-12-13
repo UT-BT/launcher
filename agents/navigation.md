@@ -137,7 +137,7 @@ render `Home`.
 
 | Kind | Views | Keyed | Why |
 |---|---|---|---|
-| Page-views | `home`, `servers`, `maps`, `players`, `teams`, `events`, `cap-it-all`, `world-records`, `achievements`, `news`, `friends`, `admin` | no | One instance per view, reused across entries of that view. A view change still unmounts it. Its state and data survive because they are hoisted to `Main` (per-entry state via `usePageState`, data via a `caches` singleton); anything in the page's own `useState` refetches on every visit. |
+| Page-views | `home`, `servers`, `maps`, `players`, `teams`, `events`, `cap-it-all`, `world-records`, `achievements`, `news`, `admin` | no | One instance per view, reused across entries of that view. A view change still unmounts it. Its state and data survive because they are hoisted to `Main` (per-entry state via `usePageState`, data via a `caches` singleton); anything in the page's own `useState` refetches on every visit. |
 | Detail pages | `maps-detail`, `player-detail`, `cap-detail`, `team-cap-detail`, `news-detail`, `team-detail`, `event-detail`, `match-pickban`, `event-team`, `run-compare` | `key={entry.id}` | Each visit remounts, so it fetches for its new param and `useNavState` reads the right bag. Without the key the page keeps the previous visit's data and UI state. |
 | Full-window views | `recap`, `recap-year`, `recap-player` | `key={entry.id}` | One lazy `RecapPage` for all three, passed `view`, `year`, `playerId`, `source` and `userProfile`. It draws itself over the whole shell ([below](#full-window-views)). |
 
@@ -209,6 +209,10 @@ The shell keeps each history entry's scroll position:
 segments as a route needs and checks exact segment counts, so
 `/events/:slug/matches/:id` and `/events/:slug/teams/:id` resolve only with exactly four
 segments and anything else under `/events/:slug` stays on `event-detail`.
+
+`/friends`, the old Friends page, resolves to `home` with `{ friendsDock: true }`. `viewToPath`
+writes Home as `/`, and the Friends dock opens and clears the parameter
+([friends.md](features/friends.md#an-old-friends-link)). It has no contract entry.
 
 `/compare` is the one query-carrying route: `pathToNav` reads it only with exactly one segment
 and puts the search string minus its `?` into `params.compare` (left out when empty), and

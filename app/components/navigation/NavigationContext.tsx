@@ -18,6 +18,7 @@ export interface NavParams {
     source?: ViewSource
     community?: boolean
     adminPage?: string
+    friendsDock?: boolean
 }
 
 export interface NavEntry {
@@ -65,6 +66,7 @@ export function paramsEqual(a: NavParams, b: NavParams): boolean {
         && a.year === b.year
         && a.source === b.source
         && a.adminPage === b.adminPage
+        && !!a.friendsDock === !!b.friendsDock
 }
 
 export function withReplacedParams(entries: NavEntry[], id: number, params: NavParams): NavEntry[] {

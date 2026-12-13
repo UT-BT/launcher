@@ -3,12 +3,15 @@ import { SettingsLayout, type SettingsSectionId } from './settings/SettingsLayou
 import { LauncherAppearanceSettings } from './settings/LauncherAppearanceSettings'
 import { useDesktopPromo } from '@/app/components/desktopPromo/useDesktopPromo'
 
+const FriendsSettings = lazy(() => import('./settings/FriendsSettings').then(m => ({ default: m.FriendsSettings })))
 const PrivacySettings = lazy(() => import('./settings/PrivacySettings').then(m => ({ default: m.PrivacySettings })))
 const GameSettingsPlaceholder = lazy(() => import('./settings/GameSettingsPlaceholder').then(m => ({ default: m.GameSettingsPlaceholder })))
 
 export interface WebSettingsProps {
     initialSection?: string
     unlockExclusive?: boolean
+    accessToken?: string | null
+    onLeave?: () => void
 }
 
 function PanelLoading() {
@@ -21,16 +24,20 @@ function PanelLoading() {
     )
 }
 
-export function WebSettings({ initialSection, unlockExclusive }: WebSettingsProps) {
+const REQUESTABLE: readonly SettingsSectionId[] = ['launcher-privacy', 'launcher-friends']
+
+export function WebSettings({ initialSection, unlockExclusive, accessToken = null, onLeave = () => undefined }: WebSettingsProps) {
     const requested = initialSection as SettingsSectionId | undefined
     const [selectedSection, setSelectedSection] = useState<SettingsSectionId>(
-        requested === 'launcher-privacy' ? requested : 'launcher-appearance',
+        requested && REQUESTABLE.includes(requested) ? requested : 'launcher-appearance',
     )
     const { eligible } = useDesktopPromo()
-    const currentSection = selectedSection === 'game-web-placeholder' && !eligible ? 'launcher-appearance' : selectedSection
+    const hidden = (selectedSection === 'game-web-placeholder' && !eligible) || (selectedSection === 'launcher-friends' && !accessToken)
+    const currentSection = hidden ? 'launcher-appearance' : selectedSection
     const panel = (() => {
         switch (currentSection) {
             case 'launcher-privacy': return <PrivacySettings />
+            case 'launcher-friends': return accessToken ? <FriendsSettings accessToken={accessToken} onLeave={onLeave} /> : null
             case 'game-web-placeholder': return <GameSettingsPlaceholder />
             default: return <LauncherAppearanceSettings unlockExclusive={unlockExclusive} />
         }
@@ -41,8 +48,9 @@ export function WebSettings({ initialSection, unlockExclusive }: WebSettingsProp
             currentSection={currentSection}
             onSectionChange={setSelectedSection}
             isGameValid={false}
+            showFriends={Boolean(accessToken)}
             launcherVersion={__APP_VERSION__}
-            initialDetail={requested === 'launcher-privacy' || requested === 'launcher-appearance'}
+            initialDetail={requested === 'launcher-appearance' || (requested !== undefined && REQUESTABLE.includes(requested))}
         >
             <Suspense key={currentSection} fallback={<PanelLoading />}>{panel}</Suspense>
         </SettingsLayout>

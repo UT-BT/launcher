@@ -10,14 +10,14 @@ export interface SyncMeView {
     write: (call: (token: string) => Promise<SyncMe>) => Promise<string | null>
 }
 
-export function useSyncMe(accessToken: string | null | undefined, options: { live?: boolean } = {}): SyncMeView {
-    const live = options.live === true
+export function useSyncMe(accessToken: string | null | undefined, options: { refreshMs?: number } = {}): SyncMeView {
+    const refreshMs = options.refreshMs ?? null
     const state = useSyncExternalStore(syncMeStore.subscribe, syncMeStore.getSnapshot, syncMeStore.getSnapshot)
 
     useEffect(() => {
         if (!accessToken) return undefined
-        return syncMeStore.attach(accessToken, live)
-    }, [accessToken, live])
+        return syncMeStore.attach(accessToken, refreshMs)
+    }, [accessToken, refreshMs])
 
     const refresh = useCallback(
         () => accessToken ? syncMeStore.refresh(accessToken) : Promise.resolve(),

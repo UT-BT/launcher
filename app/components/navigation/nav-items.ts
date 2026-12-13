@@ -1,5 +1,5 @@
 import type { ElementType } from 'react'
-import { Home, Server, Map as MapIcon, Trophy, Globe, Users, Users2, Flag, Award, ShieldAlert, Newspaper, Swords, Gift, UserCheck } from 'lucide-react'
+import { Home, Server, Map as MapIcon, Trophy, Globe, Users, Users2, Flag, Award, ShieldAlert, Newspaper, Swords, Gift } from 'lucide-react'
 import type { NavParams } from './NavigationContext'
 import { isStaff } from '@/app/utils/roles'
 import type { UserProfile } from '@/app/utils/api'
@@ -61,7 +61,6 @@ export const BASE_NAV_SECTIONS: NavSection[] = [
             { id: 'teams', label: 'Teams', icon: Users2 },
             { id: 'events', label: 'Events', icon: Swords },
             { id: 'servers', label: 'Servers', icon: Server },
-            { id: 'friends', label: 'Friends', icon: UserCheck },
         ],
     },
     {
