@@ -40,6 +40,13 @@ export const PLAY_LABELS = {
     none: 'Not joinable',
 } as const
 
+export const GROUP_LINES = {
+    help: 'Joining a synced group links you with everyone in it. If anyone in it lets you in directly, you go straight in; otherwise you ask one player, and only they are asked.',
+    watch: 'You can follow every player in the group from whichever server you pick.',
+    askPick: 'Pick one player in the group to ask. Only they are asked.',
+    watchPick: 'Pick a server in the group to spectate',
+} as const
+
 export type PlayLink = 'friend' | 'open' | 'accepted' | 'ask'
 
 const sameMap = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
@@ -202,6 +209,37 @@ export function togetherButton(pick: PlayPick, { signedIn, ownOff, loaded, gameR
         open: { target: pick.target, ask },
     }
 }
+
+export function groupButton(pick: PlayPick, context: Parameters<typeof togetherButton>[1]): TogetherButton {
+    const button = togetherButton(pick, context)
+    return button.open?.ask ? { ...button, tooltip: GROUP_LINES.askPick } : button
+}
+
+export type GroupPlayOpen = { kind: 'together'; target: PlayTarget } | { kind: 'pick' } | null
+
+export function groupPlayOpen(button: TogetherButton): GroupPlayOpen {
+    if (button.disabledReason !== null || !button.open) return null
+    return button.open.ask ? { kind: 'pick' } : { kind: 'together', target: button.open.target }
+}
+
+export interface GroupPlayer {
+    player: ServerPlayer
+    server: Server
+    answer: PlayAnswer | null
+    target: PlayTarget | null
+}
+
+export function groupPlayers(group: SyncedGroup, selfId: string | null, answers: PlayAnswers): GroupPlayer[] {
+    const players = group.listed.flatMap(server => server.players
+        .filter(p => !p.is_spectator && p.id !== selfId)
+        .map((player): GroupPlayer => {
+            const answer = PLAYER_ID.test(player.id) ? answers.get(player.id) ?? null : null
+            return { player, server, answer, target: answer ? targetOn(server, player) : null }
+        }))
+    return [...players.filter(entry => entry.answer), ...players.filter(entry => !entry.answer)]
+}
+
+export const groupServersToWatch = (group: SyncedGroup): Server[] => group.listed.filter(isOccupied)
 
 export function playTarget(friend: SyncFriend): PlayTarget | null {
     if (!friend.playing || friend.playing.spectator) return null

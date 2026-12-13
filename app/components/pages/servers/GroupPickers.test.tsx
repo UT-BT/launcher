@@ -1,0 +1,117 @@
+import type { ReactElement, ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import { ThemeProvider } from '@/app/theme/ThemeProvider'
+import { GROUP_LINES, PLAY_LINES, groupButton, groupPlayers, type PlayAnswers, type TogetherButton } from '@/app/utils/playTogether'
+import type { Server, ServerPlayer, SyncedGroup } from '@/app/utils/server-utils'
+import { GroupActions, type GroupWatch } from './GroupActions'
+import { GROUP_PICKER_EMPTY, GroupAskList, GroupPickerLine, GroupWatchList } from './GroupPickers'
+
+vi.mock('@/app/components/ui/tooltip', () => ({
+    Tooltip: ({ content, children }: { content: ReactNode; children: ReactNode }) => <span data-tooltip={String(content)}>{children}</span>,
+}))
+
+function person(id: string, name: string, spectator = false): ServerPlayer {
+    return { id, name, alias: name, ping: 50, time: 0, team: 0, deaths: 0, is_spectator: spectator, active_title: null }
+}
+
+const SYNC = { id: 9, map_name: 'CTF-BT-Alpha', member_count: 3 }
+
+function server(n: number, overrides: Partial<Server> = {}): Server {
+    return {
+        id: `srv-${n}`, ip: `192.0.2.${n}`, hostname: `[UTBT.NET] - BunnyTrack Certified Server #${n} (Germany)`, hostport: 7777,
+        map_name: 'CTF-BT-Alpha', player_count: 0, max_players: 1, spectators: 0, time_limit_minutes: 0, remaining_time_seconds: 0,
+        goal_team_score: 0, red_team_score: 0, blue_team_score: 0, certified_records: true, ruleset: 'certified', region: 'Germany',
+        tournament: false, password_protected: false, players: [], sync_group: SYNC, ...overrides,
+    }
+}
+
+const a = server(1, { player_count: 1, players: [person('100000000000000001', 'AmberFox')] })
+const b = server(2, { map_name: 'CTF-BT-Bravo', region: 'Poland', player_count: 1, players: [person('100000000000000002', 'BasaltFox')] })
+const free = server(3, { spectators: 1, players: [person('100000000000000003', 'Onlooker', true)] })
+const GROUP: SyncedGroup = { id: 9, members: [a, b, free], listed: [a, b, free], servers: 3, playing: 2, free: 1, friends: 0 }
+
+const answers = (entries: Record<string, 'play' | 'ask'>): PlayAnswers => new Map(Object.entries(entries))
+
+const render = (element: ReactElement) => renderToStaticMarkup(<ThemeProvider>{element}</ThemeProvider>)
+
+const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+
+const buttonsOf = (markup: string) => [...markup.matchAll(/<button([^>]*)>(.*?)<\/button>/g)]
+    .map(match => `${text(match[2])}${match[1].includes('disabled=""') ? ' (disabled)' : ''}`)
+
+const READY = { signedIn: true, ownOff: false, loaded: true, gameReason: null }
+const WATCH: GroupWatch = { disabledReason: null, onWatch: () => undefined }
+
+const actions = (together: TogetherButton | null, watch: GroupWatch | null = WATCH, group: SyncedGroup = GROUP) =>
+    render(<GroupActions group={group} together={together} watch={watch} selfId={null} answers={new Map()} servers={group.listed} />)
+
+describe('the group header', () => {
+    it('carries one Play together and one Watch for a group with a player who lets you in', () => {
+        const markup = actions(groupButton({ answer: 'play', target: { id: '1', name: 'AmberFox', serverId: 'srv-1', mapName: 'x' } }, READY))
+        expect(buttonsOf(markup)).toEqual(['Play together', 'Watch'])
+        expect(markup).toContain(`data-tooltip="${GROUP_LINES.watchPick}"`)
+    })
+
+    it('reads Ask to play when only asking is left, and Not joinable, disabled, when nobody qualifies', () => {
+        const ask = actions(groupButton({ answer: 'ask', target: { id: '1', name: 'AmberFox', serverId: 'srv-1', mapName: 'x' } }, READY))
+        expect(buttonsOf(ask)).toEqual(['Ask to play', 'Watch'])
+        expect(ask).toContain(`data-tooltip="${GROUP_LINES.askPick}"`)
+        expect(buttonsOf(actions(groupButton({ answer: null, target: null }, READY)))).toEqual(['Not joinable (disabled)', 'Watch'])
+    })
+
+    it('has no Play without the game, and no Watch without an occupied server', () => {
+        expect(actions(null, null)).toBe('')
+        expect(buttonsOf(actions(groupButton({ answer: null, target: null }, READY), WATCH, { ...GROUP, listed: [free] }))).toEqual(['Not joinable (disabled)'])
+    })
+
+    it('disables Watch with the reason the game cannot start', () => {
+        const markup = actions(null, { ...WATCH, disabledReason: 'No valid UT99 installation found' })
+        expect(buttonsOf(markup)).toEqual(['Watch (disabled)'])
+        expect(markup).toContain('data-tooltip="No valid UT99 installation found"')
+    })
+})
+
+describe('the ask picker', () => {
+    it('carries the help line', () => {
+        expect(text(render(<GroupPickerLine kind="ask" />))).toBe(GROUP_LINES.help)
+    })
+
+    it('lists every player with their map and flag: Ask to play first, Not joinable greyed and disabled', () => {
+        const markup = render(<GroupAskList players={groupPlayers(GROUP, null, answers({ '100000000000000002': 'ask' }))} onChoose={() => undefined} />)
+        const rows = [...markup.matchAll(/<li([^>]*)>(.*?)<\/li>/g)]
+        expect(rows.map(row => row[1].match(/data-group-player-state="(\w+)"/)?.[1])).toEqual(['ask', 'none'])
+        expect(text(rows[0][2])).toContain('BasaltFox')
+        expect(text(rows[0][2])).toContain('Bravo')
+        expect(rows[0][2]).toContain('aria-label="Poland · Certified Server #2"')
+        expect(buttonsOf(rows[0][2])).toEqual(['Ask to play'])
+        expect(rows[0][2]).toContain(`data-tooltip="${PLAY_LINES.askFirst}"`)
+        expect(rows[1][1]).toContain('opacity-50')
+        expect(text(rows[1][2])).toContain('AmberFox')
+        expect(rows[1][2]).toContain('aria-label="Germany · Certified Server #1"')
+        expect(buttonsOf(rows[1][2])).toEqual(['Not joinable (disabled)'])
+        expect(markup).not.toContain('Onlooker')
+    })
+
+    it('offers Play together for a player who now lets you in, and says so when nobody plays', () => {
+        const markup = render(<GroupAskList players={groupPlayers(GROUP, null, answers({ '100000000000000001': 'play' }))} onChoose={() => undefined} />)
+        expect(buttonsOf(markup)).toEqual(['Play together', 'Not joinable (disabled)'])
+        expect(text(render(<GroupAskList players={[]} onChoose={() => undefined} />))).toBe(GROUP_PICKER_EMPTY)
+    })
+})
+
+describe('the Watch picker', () => {
+    it('says you can follow every player from any of its servers', () => {
+        expect(text(render(<GroupPickerLine kind="watch" />))).toBe('You can follow every player in the group from whichever server you pick.')
+    })
+
+    it('lists each server with its player, map and flag, and a Watch', () => {
+        const markup = render(<GroupWatchList servers={[a, b]} onWatch={() => undefined} />)
+        const rows = [...markup.matchAll(/<li([^>]*)>(.*?)<\/li>/g)]
+        expect(rows.map(row => row[1].match(/data-group-watch="([^"]+)"/)?.[1])).toEqual(['srv-1', 'srv-2'])
+        expect(text(rows[1][2])).toContain('BasaltFox')
+        expect(text(rows[1][2])).toContain('Bravo')
+        expect(rows[1][2]).toContain('aria-label="Poland · Certified Server #2"')
+        expect(buttonsOf(markup)).toEqual(['Watch', 'Watch'])
+    })
+})

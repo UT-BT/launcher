@@ -10,7 +10,7 @@ import { displayMapName } from '@/app/utils/format'
 import { PLAY_LABELS, PLAY_LINES } from '@/app/utils/playTogether'
 import {
     displayServerName, hasFreeSlot, isOccupied, isOneSlotServer, knownPing, regionFlagUrl, serverFullName, serverLabel,
-    serverTypeLabel, spectatorsOf, type Server, type ServerPlayer,
+    serverSyncGroup, serverTypeLabel, spectatorsOf, type Server, type ServerPlayer,
 } from '@/app/utils/server-utils'
 import { SpectatorList, WatchingCount } from './SpectatorList'
 
@@ -211,7 +211,7 @@ export const PLAY_TOGETHER = PLAY_LABELS.together
 const ROW_BUTTON =
     'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-1 touch:min-h-11 rounded-md text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
 
-function RowButton({ label, tooltip, disabled, onClick, icon, accent }: {
+export function RowButton({ label, tooltip, disabled, onClick, icon, accent }: {
     label: string
     tooltip: string
     disabled: boolean
@@ -254,12 +254,13 @@ export function PlayTogetherButton({ together }: { together: RowTogether }) {
     )
 }
 
-export function ServerRowActions({ server, join, together = null, favorite }: {
+export function ServerRowActions({ server, join: offered, together = null, favorite }: {
     server: Server
     join: RowJoin | null
     together?: RowTogether | null
     favorite: { isFavorited: boolean; onToggle: () => void }
 }) {
+    const join = serverSyncGroup(server) === null ? offered : null
     const free = hasFreeSlot(server)
     const occupied = isOccupied(server)
     const disabled = join?.disabledReason ?? null

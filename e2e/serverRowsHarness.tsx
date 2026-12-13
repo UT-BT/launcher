@@ -5,13 +5,15 @@ import { NavigationContext, type NavigationContextValue } from '../app/component
 import { ThemeProvider } from '../app/theme/ThemeProvider'
 import { DataTableHeaderCell, DataTableHeaderRow, DataTableShell, type ResponsiveColumn } from '../app/components/shared/DataTable'
 import {
-    MapName, PingCell, PlayTogetherButton, PlayerCell, ServerName, ServerRowActions, ServerThumbnail, WatchingCell,
+    MapName, PingCell, PlayerCell, ServerName, ServerRowActions, ServerThumbnail, WatchingCell,
     type RowJoin, type RowTogether,
 } from '../app/components/pages/servers/ServerCells'
+import { GroupActions } from '../app/components/pages/servers/GroupActions'
 import { SyncedGroupCounts, SyncedGroupTitle } from '../app/components/pages/servers/ServerGroup'
 import { ServerTableRow, serverRowKey, type ServerRowCells } from '../app/components/pages/servers/ServerTableRow'
 import { MAP_FLOOR_REM, serverColumnSpecs } from '../app/components/pages/servers/serverColumns'
 import { DEFAULT_FILTERS, buildServerSections, serverTables, syncedGroupCounts, type Server, type ServerPlayer, type ServerRow } from '../app/utils/server-utils'
+import { PLAY_LINES } from '../app/utils/playTogether'
 import type { ServerColumnId } from '../app/components/pages/ServerBrowserPage.types'
 import '../app/styles/index.css'
 
@@ -70,9 +72,14 @@ const cells: ServerRowCells = {
             case 'server': return <SyncedGroupCounts text={counts.servers} />
             case 'player': return <SyncedGroupCounts text={counts.playing} />
             case 'actions': return (
-                <div className="flex justify-end" data-group-actions>
-                    <PlayTogetherButton together={togetherFor(TOGETHER_LABELS[0])} />
-                </div>
+                <GroupActions
+                    group={group}
+                    together={{ label: TOGETHER_LABELS[0], tooltip: PLAY_LINES.together, disabledReason: null, open: null }}
+                    watch={{ disabledReason: null, onWatch: () => undefined }}
+                    selfId={null}
+                    answers={new Map()}
+                    servers={SERVERS}
+                />
             )
             default: return null
         }

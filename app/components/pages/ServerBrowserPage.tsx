@@ -18,12 +18,15 @@ import {
     SyncIcon, SyncedGroupCounts, SyncedGroupHeader, SyncedGroupTitle,
 } from '@/app/components/pages/servers/ServerGroup'
 import {
-    MapName, PingCell, PlayTogetherButton, PlayerCell, ServerName, ServerRowActions, ServerThumbnail, WatchingCell,
+    MapName, PingCell, PlayerCell, ServerName, ServerRowActions, ServerThumbnail, WatchingCell,
     type RowJoin, type RowTogether,
 } from '@/app/components/pages/servers/ServerCells'
+import { GroupActions } from '@/app/components/pages/servers/GroupActions'
 import { OwnOffHint } from '@/app/components/friends/FriendPlayButtons'
 import { playWith } from '@/app/components/friends/playWithState'
-import { gameDisabledReason, groupPick, playAnswers, rowPick, togetherButton, type PlayAnswers, type PlayPick } from '@/app/utils/playTogether'
+import {
+    gameDisabledReason, groupButton, groupPick, playAnswers, rowPick, togetherButton, type PlayAnswers, type PlayPick, type TogetherButton,
+} from '@/app/utils/playTogether'
 import { SYNC_MODE_OFF } from '@/app/utils/syncMe'
 import { MAP_FLOOR_REM, serverColumnSpecs } from '@/app/components/pages/servers/serverColumns'
 import { GROUP_EDGE, ServerTableRow, serverRowKey, type ServerRowCells } from '@/app/components/pages/servers/ServerTableRow'
@@ -122,6 +125,7 @@ export function ServerBrowserPage({
     const firstSectionRef = useRef<HTMLElement | null>(null)
     const firstRowPlayerRef = useRef<HTMLElement | null>(null)
     const firstRowActionsRef = useRef<HTMLElement | null>(null)
+    const firstGroupActionsRef = useRef<HTMLDivElement | null>(null)
 
     const tutorial = useTutorialState('utbt:serversPageTutorial:v1')
     const [tutorialActive, setTutorialActive] = useState(false)
@@ -321,11 +325,12 @@ export function ServerBrowserPage({
 
     const selfId = userProfile?.id != null ? String(userProfile.id) : null
     const ownOff = sync.data?.mode === SYNC_MODE_OFF
+    const buttonContext = {
+        signedIn: Boolean(accessToken), ownOff, loaded: answers !== null, gameReason: rowJoin?.disabledReason ?? null,
+    }
     const togetherFor = (pick: PlayPick | null): RowTogether | null => {
         if (!rowJoin || !pick) return null
-        const button = togetherButton(pick, {
-            signedIn: Boolean(accessToken), ownOff, loaded: answers !== null, gameReason: rowJoin.disabledReason,
-        })
+        const button = togetherButton(pick, buttonContext)
         const open = button.open
         return {
             label: button.label,
@@ -366,13 +371,21 @@ export function ServerBrowserPage({
         cell: row => row.kind === 'server' ? serverCell(column.id, row.server) : null,
     }))
 
-    const firstServerId = [...tables.playing, ...tables.free].find(row => row.kind === 'server')?.server.id
+    const allRows = [...tables.playing, ...tables.free]
+    const firstServerId = allRows.find(row => row.kind === 'server')?.server.id
+    const firstSingleId = allRows.flatMap(row => row.kind === 'server' && row.groupId === null ? [row.server.id] : [])[0]
+    const firstGroupId = allRows.flatMap(row => row.kind === 'group' ? [row.group.id] : [])[0]
 
     const cellRef = (id: ServerColumnId, server: Server) => {
-        if (server.id !== firstServerId) return undefined
-        if (id === 'player') return firstRowPlayerRef as React.RefObject<HTMLTableCellElement>
-        if (id === 'actions') return firstRowActionsRef as React.RefObject<HTMLTableCellElement>
+        if (id === 'player' && server.id === firstServerId) return firstRowPlayerRef as React.RefObject<HTMLTableCellElement>
+        if (id === 'actions' && server.id === firstSingleId) return firstRowActionsRef as React.RefObject<HTMLTableCellElement>
         return undefined
+    }
+
+    const groupTogether = (group: SyncedGroup): TogetherButton | null => {
+        if (!rowJoin) return null
+        const pick = groupPick(group, friendIds, selfId, answers ?? NO_ANSWERS)
+        return pick && groupButton(pick, buttonContext)
     }
 
     const groupCell = (id: ServerColumnId, group: SyncedGroup): React.ReactNode => {
@@ -381,14 +394,17 @@ export function ServerBrowserPage({
             case 'map': return <SyncedGroupTitle />
             case 'server': return <SyncedGroupCounts text={counts.servers} />
             case 'player': return <SyncedGroupCounts text={counts.playing} />
-            case 'actions': {
-                const together = togetherFor(groupPick(group, friendIds, selfId, answers ?? NO_ANSWERS))
-                return together && (
-                    <div className="flex justify-end" data-group-actions>
-                        <PlayTogetherButton together={together} />
-                    </div>
-                )
-            }
+            case 'actions': return (
+                <GroupActions
+                    group={group}
+                    together={groupTogether(group)}
+                    watch={rowJoin && { disabledReason: rowJoin.disabledReason, onWatch: rowJoin.onWatch }}
+                    selfId={selfId}
+                    answers={answers ?? NO_ANSWERS}
+                    servers={caches.servers}
+                    actionsRef={group.id === firstGroupId ? firstGroupActionsRef : undefined}
+                />
+            )
             default: return null
         }
     }
@@ -686,6 +702,7 @@ export function ServerBrowserPage({
                             firstSectionRef,
                             firstRowPlayerRef,
                             firstRowActionsRef,
+                            firstGroupActionsRef,
                         },
                         { setPresetsMenuOpen },
                         { canJoin: capabilities.game },

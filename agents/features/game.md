@@ -179,11 +179,14 @@ is `'Unsupported'`.
   - **Actions**: Play on a server with a free slot, Watch on an occupied one (a multi-slot
     server with players and a free slot gets both), and the favourite star. Play and Watch need
     `capabilities.game` and a valid install, and say why in their tooltip when disabled. The web
-    and the phone cards show only the star. An occupied row also gets a button before Watch
+    and the phone cards show only the star. A member row of a synced group shows only the star
+    (`ServerRowActions` drops Play and Watch on any server with a `sync_group`): its group's
+    header carries the group's one Play and one Watch. An occupied row outside a
+    group also gets a button before Watch
     (`PlayTogetherButton`) that follows the player's Sync Privacy towards you: Play together, Ask
     to play, or a disabled Not joinable (`rowPick` and `togetherButton`,
     [friends.md](friends.md#the-buttons)). Its label and tooltip come from `RowTogether.label`
-    and `RowTogether.tooltip`; Watch stays on every occupied row.
+    and `RowTogether.tooltip`; Watch stays on every occupied row outside a group.
   - **Fit.** The Actions column is `ACTIONS_WIDTH_REM` (16 rem): the widest of "Play together",
     "Ask to play" and "Not joinable", then Watch and the star, with the cell's padding, so they
     never overlap at 1280×720 or 1920×1080 with the sidebar expanded or collapsed. To make room,
@@ -212,8 +215,10 @@ is `'Unsupported'`.
   block in Playing now, never a map grouping. The header row (`pages/servers/ServerGroup.tsx`)
   has no map. In the table the sync icon and "Synced group" (`SyncedGroupTitle`) sit in the Map
   column, the servers count in Server and the other counts in Player, and the Actions cell holds
-  the same three-state button on the desktop app, for the best player in the group (`groupPick`,
-  [friends.md](friends.md#the-buttons)); a card shows the
+  the group's one Play button (the same three states, for the best player in the group:
+  `groupPick`; Ask to play opens a picker of the group's players) and one Watch (a picker of its
+  occupied servers), on the desktop app (`GroupActions`,
+  [friends.md](friends.md#a-synced-group)); the member rows have only the star; a card shows the
   same as one line (`SyncedGroupHeader`), with no action. `syncedGroupCounts(group)` gives two
   texts: its servers ("3 servers", `member_count` raised to the listed count) and
   "<N> playing (<M> friends)", "(1 friend)" for one, or just "<N> playing" with no friends or
@@ -252,8 +257,11 @@ is `'Unsupported'`.
   per row, the Play together slot's labels and tooltips, the friend icon, multi-slot players, the
   flag with its full name and the unknown-region fallback, the watching count and its list
   button), `pages/servers/SpectatorList.test.tsx` (the names, the bot and its stream),
-  `playTogether.test.ts` (each button state on rows and group headers, and the group's
-  best-player order), `pages/servers/ServerGroup.test.tsx` (the counts, no map),
+  `playTogether.test.ts` (each button state on rows and group headers, the group's
+  best-player order, a mixed group going straight in, and what the group pickers list),
+  `pages/servers/GroupPickers.test.tsx` (the group header's buttons, the player picker's states
+  and the server picker), `pages/servers/serversTutorialSteps.test.ts` (the group step),
+  `pages/servers/ServerGroup.test.tsx` (the counts, no map),
   `pages/servers/serverColumns.test.ts` (every desktop column fits 1280 px with the sidebar
   expanded); `e2e/servers-page.spec.ts` (the two tables with their headings and counts, the empty
   lines, groups, flags and their tooltip, the unknown region, the spectator list on hover and
@@ -261,8 +269,11 @@ is `'Unsupported'`.
   tables, a 360 px phone, and "the page fits": at both sizes with the sidebar expanded and
   collapsed, the group counts stay on one line and the friends pill clears the last row; then
   `e2e/serverRowsHarness.html` renders the desktop app's rows in two tables, with Play together,
-  Ask to play, Not joinable, Watch, the star, flags, spectator lists and a multi-slot row, at the
-  table's real width, and no two row buttons overlap and nothing leaves its cell),
+  Ask to play, Not joinable, Watch, the star, flags, spectator lists and a multi-slot row, the
+  group header's Play together and Watch and its member rows with only the star, at the
+  table's real width, and no two row or header buttons overlap and nothing leaves its cell),
+  `e2e/play-together.spec.ts` (on `e2e/groupPickersHarness.html`: the group button's three
+  states, both pickers, choosing a player into the ask and a server to watch),
   `e2e/desktop-promo-servers.spec.ts` (type label and lock) and
   `e2e/mobile/player-server-cards.spec.ts` (the cards: flags with a tap tooltip, the spectator
   list on tap, the two sections).

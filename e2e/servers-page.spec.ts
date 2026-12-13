@@ -378,9 +378,19 @@ async function harnessProblems(page: Page): Promise<string[]> {
             for (const counts of tr.querySelectorAll('[data-group-counts]')) {
                 if (counts.getClientRects().length !== 1) problems.push(`the group counts wrap: ${counts.textContent}`)
             }
-            const button = tr.querySelector('[data-group-actions] button')
+            const buttons = [...tr.querySelectorAll('[data-group-actions] button')]
             for (const list of tr.querySelectorAll('[data-group-counts]')) {
-                if (button && hit(box(list), box(button))) problems.push('the group counts run into Play together')
+                for (const button of buttons) {
+                    if (hit(box(list), box(button))) problems.push(`the group counts run into ${button.textContent}`)
+                }
+            }
+            buttons.forEach((a, i) => buttons.slice(i + 1).forEach(b => {
+                if (hit(box(a), box(b))) problems.push(`the group's ${a.textContent} overlaps ${b.textContent}`)
+            }))
+            for (const td of tr.querySelectorAll(':scope > td')) {
+                for (const button of td.querySelectorAll('[data-group-actions] button')) {
+                    if (!inside(box(button), box(td))) problems.push(`the group's ${button.textContent} leaves its cell`)
+                }
             }
         }
         return problems
@@ -423,6 +433,11 @@ test.describe('the page fits', () => {
                 await expect(page.locator('tr[data-server-row="s44"] [data-server-actions] button')).toHaveCount(4)
                 await expect(page.locator('tr[data-server-row="s43"]')).toContainText('Not joinable')
                 await expect(page.locator('tr[data-server-row="s42"]')).toContainText('Ask to play')
+                await expect(page.locator('tr[data-sync-group="7"] [data-group-actions] button')).toHaveText(['Play together', 'Watch'])
+                await expect(page.locator('tr[data-sync-member] [data-server-actions] button')).toHaveCount(12)
+                expect(await page.locator('tr[data-sync-member] [data-server-actions] button').evaluateAll(
+                    buttons => [...new Set(buttons.map(button => button.getAttribute('aria-label')?.split(' ')[0]))],
+                )).toEqual(['Favorite'])
                 expect(await harnessProblems(page)).toEqual([])
             })
         }

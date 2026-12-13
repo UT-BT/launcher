@@ -20,6 +20,7 @@ const ACTION_MODALS: Record<string, string> = {
     'components/shared/DemoDownloadStatusModal.tsx': 'DemoDownloadStatusModal',
     'components/shared/ReplayVideoModal.tsx': 'ReplayVideoModal',
     'components/pages/events/manage/MatchEditorModal.tsx': 'MatchEditorModal',
+    'components/pages/servers/GroupPickerModal.tsx': 'GroupPickerModal',
     'components/pages/runCompare/keyboard/ShortcutSheetModal.tsx': 'ShortcutSheetModal',
 }
 

@@ -11,6 +11,7 @@ export interface StepRefs {
     firstSectionRef: React.RefObject<HTMLElement | null>
     firstRowPlayerRef: React.RefObject<HTMLElement | null>
     firstRowActionsRef: React.RefObject<HTMLElement | null>
+    firstGroupActionsRef: React.RefObject<HTMLElement | null>
 }
 
 export interface StepActions {
@@ -19,6 +20,14 @@ export interface StepActions {
 
 export interface StepOptions {
     canJoin: boolean
+}
+
+export const GROUP_RULE = 'Joining a synced group links you with everyone in it, so its header has one button: if anyone in it lets you in directly you go straight in, otherwise you pick one player to ask and only they are asked.'
+
+export const GROUP_STEP: TutorialStep = {
+    id: 'group',
+    title: 'One Play and one Watch per synced group',
+    body: `${GROUP_RULE}\n\nWatch on the header lets you pick any of its servers; from there you can follow every player in the group.`,
 }
 
 export function buildSteps(refs: StepRefs, actions: StepActions, { canJoin }: StepOptions): TutorialStep[] {
@@ -74,6 +83,7 @@ export function buildSteps(refs: StepRefs, actions: StepActions, { canJoin }: St
                 : 'Star a server to keep it on your Home page.',
             targetRef: refs.firstRowActionsRef,
         },
+        ...(canJoin ? [{ ...GROUP_STEP, targetRef: refs.firstGroupActionsRef }] : []),
         {
             id: 'done',
             title: 'All set',

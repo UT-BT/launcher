@@ -35,6 +35,8 @@ game's own changes show here on the next read.
 | `app/components/friends/PlayWithModal.tsx` | the "Play with" dialog (lazy, mounted by the dock); `PlayWithView.tsx` draws it (`PlayWithView.test.tsx`) |
 | `app/components/friends/playWithGame.ts` | the launch and spectate calls, the dialog's pings |
 | `app/components/friends/FriendPlayButtons.tsx` | the dock row's Play and Watch, and the Off hint (`FriendPlayButtons.test.tsx`) |
+| `app/components/pages/servers/GroupActions.tsx` | a synced group header's one Play and one Watch, and which picker they open |
+| `app/components/pages/servers/GroupPickers.tsx` | the group's player and server pickers' lists and lines (`GroupPickers.test.tsx`); `GroupPickerModal.tsx` holds them in a modal (lazy, loaded on the first open) |
 
 `app/components/friends/removedFlows.test.ts` fails if anything brings back the old Friends page
 or the friend Join it carried.
@@ -216,8 +218,9 @@ Signed in, from the same store (30 s while open):
 
 Signed out, neither the icon nor the toggle shows. Only mutual friends count; a request doesn't.
 
-On the desktop app, occupied rows and synced group headers carry Play together, Ask to play or
-Not joinable ([below](#the-buttons)).
+On the desktop app, occupied rows outside a synced group carry Play together, Ask to play or
+Not joinable, and a synced group's header carries one such button and one Watch for the whole
+group ([below](#the-buttons)).
 
 ### Who you can play with
 
@@ -240,8 +243,9 @@ none of its buttons.
 |---|---|---|
 | Dock, a friend playing | Play, Watch | that friend |
 | Dock, a friend spectating | Watch | that friend |
-| Servers page, an occupied row | Play together, Ask to play or Not joinable (before Watch) | its best player (`rowPick`) |
-| Servers page, a synced group header | Play together, Ask to play or Not joinable | the best player in the group (`groupPick`) |
+| Servers page, an occupied row outside a synced group | Play together, Ask to play or Not joinable (before Watch) | its best player (`rowPick`) |
+| Servers page, a synced group header | Play together, Ask to play or Not joinable, then Watch | the best player in the group (`groupPick`); [A synced group](#a-synced-group) |
+| Servers page, a member row of a synced group | none, only the star | |
 
 - A target is a player, never a spectator, never you, and only with an account id. A row or
   header without one has no button.
@@ -254,7 +258,8 @@ none of its buttons.
   - nobody qualifies: **Not joinable**, disabled. The label says it, so nothing hides behind
     hover; its tooltip only repeats "Nobody here can be joined right now.". It reads the same for
     every reason.
-- A free row keeps its own Play: an empty server asks nobody. Watch stays on every occupied row.
+- A free row outside a group keeps its own Play: an empty server asks nobody. Watch stays on
+  every occupied row outside a group.
 - **Your own Sync Privacy Off** disables Play and Play together ("Your Sync Privacy is Off, so
   you can't play together." as the tooltip), and one hint with "Change it in Settings › Friends" shows once:
   above the Playing now rows in the dock, above the table on the Servers page. Watch stays. On
@@ -266,6 +271,43 @@ none of its buttons.
   Servers page's button reads Play together and says "Sign in to play together.".
 - The dock keeps its rules: its friend rows show Play and Watch for friends playing, and a
   friend who is Off already shows as not playing.
+
+### A synced group
+
+Joining a synced group links you with everyone in it, so member rows carry no Play, Play
+together, Ask to play, Not joinable or Watch (only the star), and the header carries one of each
+(`GroupActions` in `pages/servers/GroupActions.tsx`). Servers outside a group keep their per-row
+buttons.
+
+- **Play together** when anyone in the group is answered `play`: the button goes straight into
+  the dialog through that player, a friend first (`groupPick`'s order), with no player choice. A
+  group where some answer `play` and others `ask` goes straight in too: admission only needs the
+  player you link through, and nobody else is asked.
+- **Ask to play** when nobody is `play` and someone is `ask`. Its tooltip is "Pick one player in
+  the group to ask. Only they are asked."; it opens the **player picker** ("Ask to play",
+  `GroupAskList`) instead of asking anyone. The picker starts with "Joining a synced group links
+  you with everyone in it. If anyone in it lets you in directly, you go straight in; otherwise you
+  ask one player, and only they are asked." Then every player in the group (`groupPlayers`:
+  never a spectator or you), each with their name (`PlayerInfo`), map and the server's flag, and
+  their state: Ask to play, or Not joinable, greyed and disabled (anyone missing from `joinable`
+  or without an account id). The ones you can choose come first, each part in the group's order.
+  Choosing one closes the picker and opens the dialog [asking first](#ask-to-play) with that
+  player. Once they accept, the dialog's ready servers are this group's free ones, as for any
+  player in a group. Someone who turned `play` while the picker is open reads Play together there
+  and goes straight in.
+- **Not joinable,** disabled, when nobody qualifies (`groupButton` and `groupPlayOpen` in
+  `playTogether.ts`; the signed-out, own Off, Checking and install states are the
+  [same as a row's](#the-buttons)).
+- **Watch** opens the **server picker** ("Watch the group", `GroupWatchList`): "You can follow
+  every player in the group from whichever server you pick.", then each occupied server of the
+  group (also those the filters hide) with its player, map and flag, and a Watch. Picking one
+  closes the picker and spectates that server through the page's own Watch path
+  (`useServerJoin`), with the game open or not. A group with no occupied server has no Watch; a
+  missing install disables it with the install reason.
+- Both pickers use `ui/modal.tsx` and load on the first open (`LazyModalGate`); they read the
+  group live, so a refresh updates them. Desktop app only, like every Play button.
+- The Servers page tutorial has a step for it (`GROUP_STEP` in `serversTutorialSteps.ts`, desktop
+  app only), pointing at the first group header's buttons.
 
 ### The "Play with <name>" dialog
 
@@ -373,7 +415,8 @@ Watch spectates through the existing Spec path (`joinServer(…, asSpectator: tr
 and no option. In the dock it reads the server list for the friend's `server_id` first ("That
 server isn't listed right now." when it is gone); its error shows in the Friends tab. "Watch
 <name> instead" in the dialog spectates their server and closes the dialog. On the Servers page,
-Watch is the row's own.
+Watch is the row's own, or for a synced group the header's server picker
+([A synced group](#a-synced-group)).
 
 ## Phones and the web
 

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Server, ServerPlayer, SyncedGroup } from '@/app/utils/server-utils'
 import type { SyncMe } from '@/app/utils/syncMe'
 import {
-    PLAY_LABELS, PLAY_LINES, choiceLine, createNonceSource, gameDisabledReason, groupPick, playAnswers, playChoices, playSteps,
-    playTarget, preselectedChoice, relationLine, rowPick, showAllLabel, shownChoices, syncJoinValue, togetherButton, PICK_SHOWN,
+    GROUP_LINES, PLAY_LABELS, PLAY_LINES, choiceLine, createNonceSource, gameDisabledReason, groupButton, groupPick, groupPlayOpen,
+    groupPlayers, groupServersToWatch, playAnswers, playChoices, playSteps, playTarget, preselectedChoice, relationLine, rowPick,
+    showAllLabel, shownChoices, syncJoinValue, togetherButton, PICK_SHOWN,
     type PlayAnswers, type PlayPick,
 } from './playTogether'
 
@@ -268,6 +269,71 @@ describe('the Servers page button', () => {
                 label: PLAY_LABELS.together, tooltip: PLAY_LINES.checking, disabledReason: PLAY_LINES.checking, open: null,
             })
         }
+    })
+})
+
+describe('one Play and one Watch per synced group', () => {
+    const answers = (entries: Record<string, 'play' | 'ask'>): PlayAnswers => new Map(Object.entries(entries))
+    const READY = { signedIn: true, ownOff: false, loaded: true, gameReason: null }
+    const a = server(2, { map_name: 'CTF-BT-Alpha', player_count: 1, players: [player('4', 'Bea'), player('7', 'Spec', true)], sync_group: GROUP })
+    const b = server(3, { map_name: 'CTF-BT-Bravo', player_count: 1, players: [player('5', 'Cid')], sync_group: GROUP })
+    const c = server(5, { map_name: 'CTF-BT-Charlie', player_count: 1, players: [player('8', 'Dee')], sync_group: GROUP })
+    const free = server(4, { spectators: 1, players: [player('6', 'Onlooker', true)], sync_group: GROUP })
+    const group: SyncedGroup = { id: 9, members: [a, b], listed: [a, b, c, free], servers: 4, playing: 3, free: 1, friends: 0 }
+    const buttonFor = (entries: Record<string, 'play' | 'ask'>) =>
+        groupButton(groupPick(group, null, null, answers(entries))!, READY)
+
+    it('goes straight into Play together through a play member, even in a group where others ask first', () => {
+        const button = buttonFor({ 4: 'ask', 5: 'play', 8: 'ask' })
+        expect(button.label).toBe(PLAY_LABELS.together)
+        expect(groupPlayOpen(button)).toEqual({ kind: 'together', target: { id: '5', name: 'Cid', serverId: 'srv-3', mapName: 'CTF-BT-Bravo' } })
+    })
+
+    it('reads Ask to play when nobody lets you in directly, and opens the player picker instead of asking anyone', () => {
+        const button = buttonFor({ 4: 'ask', 8: 'ask' })
+        expect(button.label).toBe(PLAY_LABELS.ask)
+        expect(button.tooltip).toBe(GROUP_LINES.askPick)
+        expect(groupPlayOpen(button)).toEqual({ kind: 'pick' })
+    })
+
+    it('reads Not joinable, disabled, when nobody qualifies, and opens nothing', () => {
+        const button = buttonFor({})
+        expect(button).toEqual(expect.objectContaining({ label: PLAY_LABELS.none, disabledReason: PLAY_LINES.notJoinable }))
+        expect(groupPlayOpen(button)).toBeNull()
+    })
+
+    it('opens nothing while disabled, whatever the answer', () => {
+        const button = groupButton(groupPick(group, null, null, answers({ 5: 'play' }))!, { ...READY, gameReason: 'No valid UT99 installation found' })
+        expect(button.label).toBe(PLAY_LABELS.together)
+        expect(groupPlayOpen(button)).toBeNull()
+        expect(groupPlayOpen(groupButton({ answer: 'ask', target: { id: '4', name: 'Bea', serverId: 'srv-2', mapName: 'x' } }, { ...READY, signedIn: false }))).toBeNull()
+    })
+
+    it('lists every player in the group with their map, server and answer, the ones you can join first, never a spectator or you', () => {
+        const listed = groupPlayers(group, '8', answers({ 5: 'ask' }))
+        expect(listed.map(entry => [entry.player.id, entry.server.id, entry.answer])).toEqual([
+            ['5', 'srv-3', 'ask'],
+            ['4', 'srv-2', null],
+        ])
+        expect(listed[0].target).toEqual({ id: '5', name: 'Cid', serverId: 'srv-3', mapName: 'CTF-BT-Bravo' })
+        expect(listed[1].target).toBeNull()
+    })
+
+    it('keeps group order among the players you can join, and a player without an account id is not joinable', () => {
+        const guest = server(6, { player_count: 1, players: [player('0', 'Guest')], sync_group: GROUP })
+        const listed = groupPlayers({ ...group, listed: [a, b, c, guest] }, null, answers({ 4: 'ask', 8: 'ask', 0: 'ask' }))
+        expect(listed.map(entry => `${entry.player.name} ${entry.answer}`)).toEqual(['Bea ask', 'Dee ask', 'Cid null', 'Guest null'])
+    })
+
+    it('lists the occupied servers of the whole group to watch, also those the filters hide', () => {
+        expect(groupServersToWatch(group).map(s => s.id)).toEqual(['srv-2', 'srv-3', 'srv-5'])
+    })
+
+    it('carries the help lines', () => {
+        expect(GROUP_LINES.help).toBe(
+            'Joining a synced group links you with everyone in it. If anyone in it lets you in directly, you go straight in; otherwise you ask one player, and only they are asked.',
+        )
+        expect(GROUP_LINES.watch).toBe('You can follow every player in the group from whichever server you pick.')
     })
 })
 

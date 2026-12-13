@@ -68,6 +68,12 @@ describe('the row actions', () => {
         expect(buttons(server({ player_count: 1 }), null)).toEqual(['Favorite DE 7'])
     })
 
+    it('keep only the star on a member of a synced group, whose header carries Play and Watch', () => {
+        const sync_group = { id: 7, map_name: 'CTF-BT-Test', member_count: 2 }
+        expect(buttons(server({ sync_group }))).toEqual(['Favorite DE 7'])
+        expect(buttons(server({ sync_group, player_count: 1, players: [person('1', 'Ann')] }), JOIN, TOGETHER)).toEqual(['Favorite DE 7'])
+    })
+
     it('are disabled with the reason when the game cannot start', () => {
         const markup = render(
             <ServerRowActions server={server()} join={{ ...JOIN, disabledReason: 'No valid UT99 installation found' }} favorite={FAVORITE} />,

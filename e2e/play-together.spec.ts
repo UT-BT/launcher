@@ -1,3 +1,4 @@
+import path from 'path'
 import { devices, expect, test, type Page } from '@playwright/test'
 import type { SyncMe } from '../app/utils/syncMe'
 import { mockApi } from './sidebarRail'
@@ -130,5 +131,83 @@ test.describe('on a phone', () => {
         const sheet = page.locator('[data-modal-backdrop]').filter({ has: page.locator('[data-friends-dock-panel]') })
         await expect(sheet.getByRole('list', { name: 'Playing now' })).toContainText(ANN.name)
         await expectNoPlayButtons(page)
+    })
+})
+
+const GROUP_HARNESS = `/@fs/${path.resolve(__dirname, 'groupPickersHarness.html').replace(/\\/g, '/').replace(/^\/+/, '')}`
+
+interface GroupHarness {
+    opened: { target: string; serverId: string; ask: boolean }[]
+    watched: string[]
+}
+
+async function openGroup(page: Page, which: 'play' | 'ask' | 'none') {
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort())
+    await page.goto(`${GROUP_HARNESS}?case=${which}`)
+    const actions = page.locator('[data-group-actions]')
+    await expect(actions).toBeVisible()
+    return actions
+}
+
+const harnessCalls = (page: Page) => page.evaluate(() => (window as unknown as { groupHarness: GroupHarness }).groupHarness)
+
+test.describe('a synced group header on the desktop app', () => {
+    test.skip(({ isMobile }) => isMobile, 'the desktop app only')
+
+    test('goes straight into Play together through the member who lets you in, even when others ask first', async ({ page }) => {
+        const actions = await openGroup(page, 'play')
+        await expect(actions.getByRole('button')).toHaveText(['Play together', 'Watch'])
+        await actions.getByRole('button', { name: 'Play together' }).click()
+        expect((await harnessCalls(page)).opened).toEqual([{ target: '900000000000000002', serverId: 's2', ask: false }])
+        await expect(page.locator('[data-group-picker]')).toHaveCount(0)
+    })
+
+    test('reads Not joinable, disabled, when nobody in the group qualifies', async ({ page }) => {
+        const actions = await openGroup(page, 'none')
+        await expect(actions.getByRole('button', { name: 'Not joinable' })).toBeDisabled()
+        await expect(actions.getByRole('button', { name: 'Watch' })).toBeEnabled()
+    })
+
+    test('Ask to play opens a picker of every player with their map, flag and state, and asks only the one you choose', async ({ page }) => {
+        const actions = await openGroup(page, 'ask')
+        await actions.getByRole('button', { name: 'Ask to play' }).click()
+        const picker = page.locator('[data-group-picker="ask"]')
+        await expect(picker).toBeVisible()
+        expect((await harnessCalls(page)).opened).toEqual([])
+        await expect(picker.locator('[data-group-picker-line]')).toHaveText(
+            'Joining a synced group links you with everyone in it. If anyone in it lets you in directly, you go straight in; otherwise you ask one player, and only they are asked.',
+        )
+        const rows = picker.locator('[data-group-player]')
+        await expect(rows).toHaveCount(3)
+        expect(await rows.evaluateAll(items => items.map(item => item.getAttribute('data-group-player-state')))).toEqual(['ask', 'ask', 'none'])
+        await expect(rows.nth(0)).toContainText('AmberFox')
+        await expect(rows.nth(0)).toContainText('Alpha')
+        await expect(rows.nth(0).getByRole('img', { name: 'Germany · Certified Server #1' })).toBeVisible()
+        await expect(rows.nth(1)).toContainText('CedarFox')
+        await expect(rows.nth(1).getByRole('img', { name: 'United Kingdom · Certified Server #3' })).toBeVisible()
+        await expect(rows.nth(2)).toContainText('BasaltFox')
+        await expect(rows.nth(2).getByRole('button', { name: 'Not joinable' })).toBeDisabled()
+        expect(Number(await rows.nth(2).evaluate(item => getComputedStyle(item).opacity))).toBeLessThan(1)
+        await expect(picker).not.toContainText('Onlooker')
+
+        await rows.nth(1).getByRole('button', { name: 'Ask to play' }).click()
+        await expect(page.locator('[data-group-picker]')).toHaveCount(0)
+        expect((await harnessCalls(page)).opened).toEqual([{ target: '900000000000000003', serverId: 's3', ask: true }])
+    })
+
+    test('Watch opens a picker of the group servers with their player, map and flag, and spectates the one you pick', async ({ page }) => {
+        const actions = await openGroup(page, 'ask')
+        await actions.getByRole('button', { name: 'Watch' }).click()
+        const picker = page.locator('[data-group-picker="watch"]')
+        await expect(picker.locator('[data-group-picker-line]')).toHaveText('You can follow every player in the group from whichever server you pick.')
+        const rows = picker.locator('[data-group-watch]')
+        expect(await rows.evaluateAll(items => items.map(item => item.getAttribute('data-group-watch')))).toEqual(['s1', 's2', 's3'])
+        await expect(rows.nth(1)).toContainText('BasaltFox')
+        await expect(rows.nth(1)).toContainText('Bravo')
+        await expect(rows.nth(1).getByRole('img', { name: 'Poland · Certified Server #2' })).toBeVisible()
+
+        await rows.nth(1).getByRole('button', { name: 'Watch' }).click()
+        await expect(page.locator('[data-group-picker]')).toHaveCount(0)
+        expect(await harnessCalls(page)).toEqual({ opened: [], watched: ['s2'] })
     })
 })
