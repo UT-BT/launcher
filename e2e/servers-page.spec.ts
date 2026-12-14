@@ -123,9 +123,14 @@ test.describe('desktop', () => {
         await expect(page.getByText('Currently 6 players on 7 servers')).toBeVisible()
     })
 
-    test('on the web, a plain line counts the free servers and there is no Join empty server button', async ({ page }) => {
+    test('on the web, a plain line between the filter chips and Playing now counts the free servers, and there is no Join empty server button', async ({ page }) => {
         await openServers(page)
         await expect(page.locator('[data-free-now]')).toHaveText('2 servers free right now')
+        const line = (await page.locator('[data-free-now]').boundingBox())!
+        const chips = (await page.locator('[data-server-filters]').boundingBox())!
+        const table = (await playing(page).boundingBox())!
+        expect(line.y).toBeGreaterThanOrEqual(chips.y + chips.height)
+        expect(line.y + line.height).toBeLessThanOrEqual(table.y)
         await expect(page.getByRole('button', { name: 'Join empty server' })).toHaveCount(0)
         await expect(page.locator('[data-join-empty]')).toHaveCount(0)
         await page.getByRole('group', { name: 'Region' }).getByRole('button', { name: 'UK' }).click()

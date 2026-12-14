@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import { FreeNowLine, JoinEmptyButton, PlayingEmptyState, joinEmptyReason } from './JoinEmptyButton'
+import { FreeNowLine, JOIN_EMPTY_BUTTON_CLASS, JoinEmptyBar, JoinEmptyButton, joinEmptyReason } from './JoinEmptyButton'
 
 vi.mock('@/app/components/ui/tooltip', () => ({
     Tooltip: ({ content, children }: { content: ReactNode; children: ReactNode }) => <span data-tooltip={String(content)}>{children}</span>,
@@ -13,16 +13,22 @@ const render = (count: number | null, gameReason: string | null = null) =>
 const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
 describe('the Join empty server button', () => {
-    it('reads Join empty server with the free count beside it', () => {
+    it('reads Join empty server, with no count of its own', () => {
         const markup = render(32)
-        expect(text(markup)).toBe('Join empty server 32 free')
-        expect(markup).toMatch(/data-join-empty-count="?[^>]*>32 free</)
+        expect(text(markup)).toBe('Join empty server')
         expect(markup).not.toContain('disabled=""')
         expect(markup).toContain('data-tooltip="Pick a region and join a free server there."')
     })
 
-    it('leaves the count out until the list is read', () => {
-        expect(text(render(null))).toBe('Join empty server')
+    it('takes the accent tint the other join actions use, with no white or green', () => {
+        const button = render(32).match(/<button[^>]*class="([^"]*)"/)![1].split(' ')
+        expect(button).toEqual(expect.arrayContaining(JOIN_EMPTY_BUTTON_CLASS.split(' ')))
+        expect(button).toEqual(expect.arrayContaining(['bg-accent-500/15', 'border-accent-500/40', 'text-accent-200']))
+        expect(button).not.toContain('bg-primary')
+        expect(render(32)).not.toMatch(/emerald/)
+    })
+
+    it('is enabled before the list is read', () => {
         expect(render(null)).not.toContain('disabled=""')
     })
 
@@ -38,32 +44,37 @@ describe('the Join empty server button', () => {
         const markup = render(0)
         expect(markup).toContain('disabled=""')
         expect(markup).toContain('data-tooltip="No server is free right now."')
-        expect(text(markup)).toBe('Join empty server 0 free')
         expect(joinEmptyReason(0, 'Unsupported game version')).toBe('Unsupported game version')
         expect(joinEmptyReason(3, null)).toBeNull()
     })
 })
 
-describe('the count line for the web and phones', () => {
-    it('reads the count with no button', () => {
+describe('the count line', () => {
+    it('reads the count in muted text with no button', () => {
         const markup = renderToStaticMarkup(<FreeNowLine count={32} />)
         expect(text(markup)).toBe('32 servers free right now')
+        expect(markup).toContain('text-muted-foreground')
         expect(markup).not.toContain('<button')
     })
 })
 
-describe('the empty Playing now state', () => {
-    it('says nobody is playing, with the same button under it', () => {
-        const markup = renderToStaticMarkup(
-            <PlayingEmptyState line="Nobody is playing right now." join={<JoinEmptyButton count={32} gameReason={null} onOpen={() => {}} />} />,
-        )
-        expect(text(markup)).toBe('Nobody is playing right now. Join empty server 32 free')
-        expect(markup.indexOf('Nobody is playing')).toBeLessThan(markup.indexOf('data-join-empty'))
+describe('the row above Playing now', () => {
+    const button = <JoinEmptyButton count={32} gameReason={null} onOpen={() => {}} />
+
+    it('puts the button first, then the count line', () => {
+        const markup = renderToStaticMarkup(<JoinEmptyBar count={32} join={button} />)
+        expect(text(markup)).toBe('Join empty server 32 servers free right now')
+        expect(markup.indexOf('data-join-empty=')).toBeLessThan(markup.indexOf('data-free-now'))
     })
 
-    it('shows only the line where there is no button, on the web and phones', () => {
-        const markup = renderToStaticMarkup(<PlayingEmptyState line="Nobody is playing right now." join={null} />)
-        expect(text(markup)).toBe('Nobody is playing right now.')
+    it('shows the count line alone on the web and phones', () => {
+        const markup = renderToStaticMarkup(<JoinEmptyBar count={0} join={null} />)
+        expect(text(markup)).toBe('No servers free right now')
         expect(markup).not.toContain('<button')
+    })
+
+    it('shows the button alone until the list is read, and nothing on the web', () => {
+        expect(text(renderToStaticMarkup(<JoinEmptyBar count={null} join={button} />))).toBe('Join empty server')
+        expect(renderToStaticMarkup(<JoinEmptyBar count={null} join={null} />)).toBe('')
     })
 })

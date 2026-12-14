@@ -214,12 +214,14 @@ is `'Unsupported'`.
   members included), singular for one; empty, its heading is its name alone. There are no
   divider rows and no Free table. Filters and search apply to it. Empty, it shows one line
   (`playingEmptyLine`): "No servers with players match your filters." with a filter on, else
-  "Nobody is playing right now.", and on the desktop app the Join empty server button under it
-  (`PlayingEmptyState`; `DataTableEmpty` takes any node). The tutorial's sections step points at
+  "Nobody is playing right now." The Join empty server row sits right above it, so the empty
+  table doesn't repeat the button. The tutorial's sections step points at
   the Playing now heading. In the table every row has one cell per column, never a spanning cell,
   because the mobile crawl compares only full rows with the cards.
-- **Join empty server** (desktop app, signed in or not). A button at the top right of the page,
-  the page's primary action, with the free count beside it ("32 free",
+- **Join empty server** (desktop app, signed in or not). A button on its own row directly above
+  Playing now, below the search and filter chips (`JoinEmptyBar`), the page's primary action. It
+  takes the accent tint of the other join actions (`JOIN_EMPTY_BUTTON_CLASS`, as the sidebar's
+  Join Server). The free count follows it in muted text, the web's line ("32 servers free right now",
   `freeServers(servers).length`: `buildServerSections` with no filters, so the page's filters
   never change it; hidden until the first list read). It is disabled with the install reasons
   above (`gameDisabledReason`) or with "No server is free right now." at 0
@@ -242,9 +244,9 @@ is `'Unsupported'`.
     server; a failed launch shows its message in the window, a second Join while one starts says
     "Another Join is still starting. Try again in a moment."
   - **Sync Privacy**, signed in, at the bottom ([friends.md](friends.md#servers-page)).
-- **The web and phones** have no button and no window. A plain line under the page's subtitle
-  counts the free servers instead (`FreeNowLine`): "32 servers free right now", "1 server free
-  right now", "No servers free right now".
+- **The web and phones** have no button and no window. The same row shows the count line alone
+  (`FreeNowLine`): "32 servers free right now", "1 server free right now", "No servers free
+  right now".
 - **Synced groups.** Servers whose rows share a `sync_group` ([api.md](../api.md)) form one
   block in Playing now, never a map grouping. The header row (`pages/servers/ServerGroup.tsx`)
   has no map. In the table the sync icon and "Synced group" (`SyncedGroupTitle`) sit in the Map

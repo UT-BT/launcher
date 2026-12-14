@@ -15,7 +15,7 @@ import {
     type FilterState, type ServerPreset, type ServerPresetFilters, type ServerRow, type SyncedGroup,
 } from '@/app/utils/server-utils'
 import { freeServers } from '@/app/utils/joinEmpty'
-import { FreeNowLine, JoinEmptyButton, PlayingEmptyState } from '@/app/components/pages/servers/JoinEmptyButton'
+import { JoinEmptyBar, JoinEmptyButton } from '@/app/components/pages/servers/JoinEmptyButton'
 import {
     SyncIcon, SyncedGroupCounts, SyncedGroupHeader, SyncedGroupTitle,
 } from '@/app/components/pages/servers/ServerGroup'
@@ -432,16 +432,21 @@ export function ServerBrowserPage({
         return row.groupId !== null ? cn('bg-accent-500/[0.03]', GROUP_EDGE) : undefined
     }
 
-    const joinEmptyButton = (ref?: React.Ref<HTMLDivElement>) => rowJoin && (
-        <JoinEmptyButton
+    const joinEmptyBar = (
+        <JoinEmptyBar
             count={showSkeleton ? null : freeCount}
-            gameReason={rowJoin.disabledReason}
-            onOpen={() => setJoinEmptyOpen(true)}
-            buttonRef={ref}
+            join={rowJoin && (
+                <JoinEmptyButton
+                    count={showSkeleton ? null : freeCount}
+                    gameReason={rowJoin.disabledReason}
+                    onOpen={() => setJoinEmptyOpen(true)}
+                    buttonRef={joinEmptyRef}
+                />
+            )}
         />
     )
 
-    const emptyState = <PlayingEmptyState line={playingEmptyLine(hasActiveFilters)} join={joinEmptyButton()} />
+    const emptyState = playingEmptyLine(hasActiveFilters)
 
     const cardPlaceholder = showSkeleton ? (
         Array.from({ length: SKELETON_ROWS }).map((_, i) => (
@@ -529,10 +534,8 @@ export function ServerBrowserPage({
                     ) : (
                         <div className="h-3 w-40 bg-hairline/5 rounded mt-1.5 animate-pulse" />
                     )}
-                    {!rowJoin && !showSkeleton && <FreeNowLine count={freeCount} />}
                 </div>
                 <div className="ml-auto flex items-center gap-2">
-                    {joinEmptyButton(joinEmptyRef)}
                     <button
                         type="button"
                         onClick={startTutorial}
@@ -653,6 +656,8 @@ export function ServerBrowserPage({
                     className="shrink-0"
                 />
             )}
+
+            {joinEmptyBar}
 
             {playingTable}
 

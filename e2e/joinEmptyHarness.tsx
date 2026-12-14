@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ThemeProvider } from '../app/theme/ThemeProvider'
 import { fetchGatewayServers } from '../app/platform'
-import { JoinEmptyButton } from '../app/components/pages/servers/JoinEmptyButton'
+import { JoinEmptyBar, JoinEmptyButton } from '../app/components/pages/servers/JoinEmptyButton'
 import { JoinEmptyModal } from '../app/components/pages/servers/JoinEmptyModal'
 import { freeServers } from '../app/utils/joinEmpty'
 import type { Server } from '../app/utils/server-utils'
@@ -55,8 +55,11 @@ function JoinEmptyHarness() {
     }, [])
 
     return (
-        <div className="flex items-center justify-end p-6">
-            <JoinEmptyButton count={servers ? freeServers(servers).length : null} gameReason={null} onOpen={() => setOpen(true)} />
+        <div className="p-6">
+            <JoinEmptyBar
+                count={servers ? freeServers(servers).length : null}
+                join={<JoinEmptyButton count={servers ? freeServers(servers).length : null} gameReason={null} onOpen={() => setOpen(true)} />}
+            />
             {open && servers && (
                 <JoinEmptyModal
                     seed={servers}

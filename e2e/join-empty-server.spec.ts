@@ -79,7 +79,7 @@ async function openWindow(page: Page, { game = 'closed', random = 0, token = nul
     if (token) query.set('token', token)
     await page.goto(`${HARNESS}?${query}`)
     const button = page.getByRole('button', { name: 'Join empty server' })
-    await expect(page.locator('[data-join-empty-count]')).toHaveText('6 free')
+    await expect(page.locator('[data-free-now]')).toHaveText('6 servers free right now')
     await button.click()
     const dialog = page.locator('[data-modal-backdrop]').filter({ has: page.getByRole('heading', { name: 'Join empty server' }) })
     await expect(dialog).toBeVisible()
