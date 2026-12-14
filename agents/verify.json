@@ -1281,6 +1281,7 @@
     "app/components/pages/servers/GroupPickerModal.tsx",
     "app/components/pages/servers/GroupPickers.tsx",
     "app/components/pages/servers/ServerCells.tsx",
+    "app/components/pages/servers/SpectatorList.tsx",
     "app/components/pages/settings/FriendsSettings.tsx",
     "app/hooks/useSyncMe.ts",
     "app/utils/askToPlayFlow.ts",

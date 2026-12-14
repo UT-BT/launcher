@@ -37,9 +37,10 @@ const CHOICES: Record<ChoiceState, { label: string; tooltip: string }> = {
     none: { label: PLAY_LABELS.none, tooltip: PLAY_LABELS.none },
 }
 
-export function GroupAskList({ players, onChoose }: {
+export function GroupAskList({ players, onChoose, friendIds }: {
     players: GroupPlayer[]
     onChoose: (target: PlayTarget, ask: boolean) => void
+    friendIds: ReadonlySet<string> | null
 }) {
     if (players.length === 0) return <Empty />
     return (
@@ -60,6 +61,7 @@ export function GroupAskList({ players, onChoose }: {
                                 alias={entry.player.alias ?? entry.player.name}
                                 title={entry.player.active_title}
                                 size="sm"
+                                friend={friendIds?.has(entry.player.id) ?? false}
                                 interactive={false}
                                 className="min-w-0"
                             />
@@ -83,7 +85,11 @@ export function GroupAskList({ players, onChoose }: {
     )
 }
 
-export function GroupWatchList({ servers, onWatch }: { servers: Server[]; onWatch: (server: Server) => void }) {
+export function GroupWatchList({ servers, onWatch, friendIds }: {
+    servers: Server[]
+    onWatch: (server: Server) => void
+    friendIds: ReadonlySet<string> | null
+}) {
     if (servers.length === 0) return <Empty />
     return (
         <ul aria-label="Servers in the group" className="space-y-1">
@@ -102,6 +108,7 @@ export function GroupWatchList({ servers, onWatch }: { servers: Server[]; onWatc
                                         alias={first.alias ?? first.name}
                                         title={first.active_title}
                                         size="sm"
+                                        friend={friendIds?.has(first.id) ?? false}
                                         interactive={false}
                                         className="min-w-0"
                                     />

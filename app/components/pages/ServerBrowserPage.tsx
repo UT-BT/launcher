@@ -353,7 +353,7 @@ export function ServerBrowserPage({
             case 'map': return <MapName server={server} onMapSelect={onMapSelect} />
             case 'server': return <ServerName server={server} touch={touch} />
             case 'player': return <PlayerCell server={server} friendIds={friendIds} />
-            case 'watching': return <WatchingCell server={server} />
+            case 'watching': return <WatchingCell server={server} friendIds={friendIds} />
             case 'ping': return <PingCell server={server} />
             case 'actions': return (
                 <ServerRowActions
@@ -402,6 +402,7 @@ export function ServerBrowserPage({
                     selfId={selfId}
                     answers={answers ?? NO_ANSWERS}
                     servers={caches.servers}
+                    friendIds={friendIds}
                     actionsRef={group.id === firstGroupId ? firstGroupActionsRef : undefined}
                 />
             )
@@ -422,7 +423,7 @@ export function ServerBrowserPage({
                 <ServerName server={server} touch={touch} />
                 <span className="inline-flex items-center gap-2">
                     {capabilities.ping && <PingCell server={server} />}
-                    <WatchingCell server={server} />
+                    <WatchingCell server={server} friendIds={friendIds} />
                 </span>
             </div>
             <ServerRowActions server={server} join={null} favorite={favoriteOf(server)} />

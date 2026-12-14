@@ -36,10 +36,15 @@ const server = (n: number, extra: Partial<Server>): Server => ({
     sync_group: null, ...extra,
 })
 
+const TITLE = { name: 'Legendary Speed Demon', rarity: 4 as const, color_r: 220, color_g: 160, color_b: 40 }
+
 const busy = (n: number, extra: Partial<Server> = {}) =>
     server(n, {
         player_count: 1, spectators: 12,
-        players: [person(String(1000 + n), `AVeryLongPlayerName${n}`), person(String(2000 + n), `AVeryLongSpectatorName${n}`, true)],
+        players: [
+            { ...person(String(1000 + n), `AVeryLongPlayerName${n}`), active_title: TITLE },
+            person(String(2000 + n), `AVeryLongSpectatorName${n}`, true),
+        ],
         ...extra,
     })
 
@@ -53,7 +58,7 @@ const SERVERS: Server[] = [
     server(50, {}),
 ]
 
-const FRIENDS: ReadonlySet<string> = new Set(Array.from({ length: 10 }, (_, i) => String(1010 + i)))
+const FRIENDS: ReadonlySet<string> = new Set([...Array.from({ length: 10 }, (_, i) => String(1010 + i)), '1041', '1044'])
 
 const LABEL_BY_SERVER: Record<string, string> = { s41: TOGETHER_LABELS[0], s42: TOGETHER_LABELS[1], s43: TOGETHER_LABELS[2] }
 
@@ -79,6 +84,7 @@ const cells: ServerRowCells = {
                     selfId={null}
                     answers={new Map()}
                     servers={SERVERS}
+                    friendIds={FRIENDS}
                 />
             )
             default: return null
@@ -90,7 +96,7 @@ const cells: ServerRowCells = {
             case 'map': return <MapName server={row} />
             case 'server': return <ServerName server={row} touch={false} />
             case 'player': return <PlayerCell server={row} friendIds={FRIENDS} />
-            case 'watching': return <WatchingCell server={row} />
+            case 'watching': return <WatchingCell server={row} friendIds={FRIENDS} />
             case 'ping': return <PingCell server={row} />
             case 'actions': return (
                 <ServerRowActions

@@ -22,8 +22,8 @@ const person = (id: string, name: string): ServerPlayer => ({
 
 const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
-const render = (spectators: ServerPlayer[]) =>
-    renderToStaticMarkup(<ThemeProvider><SpectatorRows spectators={spectators} /></ThemeProvider>)
+const render = (spectators: ServerPlayer[], friendIds: ReadonlySet<string> | null = null) =>
+    renderToStaticMarkup(<ThemeProvider><SpectatorRows spectators={spectators} friendIds={friendIds} /></ThemeProvider>)
 
 describe('the spectator list', () => {
     it('heads the names with how many watch, singular for one', () => {
@@ -44,5 +44,18 @@ describe('the spectator list', () => {
         expect(markup).toMatch(/role="menuitem"[^>]*data-spectator-bot/)
         expect(text(markup)).toBe(`2 spectators AmberFox ${SPECTATOR_BOT_NAME}`)
         expect(opened).toEqual([SPECTATOR_BOT_STREAM])
+    })
+
+    it('tags a friend with Friend after their name, and nobody else', () => {
+        const markup = render([person('900000000000000001', 'AmberFox'), person('900000000000000002', 'Basalt')], new Set(['900000000000000001']))
+        expect(text(markup)).toBe('2 spectators AmberFox Friend Basalt')
+        expect(markup.match(/data-friend-tag/g)).toHaveLength(1)
+        expect(markup).toMatch(/>AmberFox<\/span>[^]*data-friend-tag[^]*>Basalt</)
+    })
+
+    it('tags nobody signed out or with no friend watching', () => {
+        const spectators = [person('900000000000000001', 'AmberFox'), person('900000000000000002', 'Basalt')]
+        expect(render(spectators)).not.toContain('data-friend-tag')
+        expect(render(spectators, new Set(['900000000000000009']))).not.toContain('data-friend-tag')
     })
 })

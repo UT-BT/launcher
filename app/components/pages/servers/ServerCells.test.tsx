@@ -133,15 +133,19 @@ describe('the player cell', () => {
         expect(text(render(<PlayerCell server={server()} friendIds={null} />))).toBe('Free')
     })
 
-    it('puts the friend icon, labelled Friend, left of a friend\'s name when signed in', () => {
+    it('tags a friend with Friend after their name when signed in, with no icon in front', () => {
         const markup = render(<PlayerCell server={ann} friendIds={new Set(['1'])} />)
-        expect(markup).toMatch(/data-tooltip="Friend"[^]*aria-label="Friend"[^]*AnnFox/)
-        expect(markup.match(/data-friend-icon/g)).toHaveLength(1)
+        expect(text(markup)).toBe('AnnFox Friend')
+        expect(markup).toMatch(/>AnnFox<\/span>[^]*data-friend-tag[^>]*>Friend</)
+        expect(markup.match(/data-friend-tag/g)).toHaveLength(1)
+        expect(markup).not.toContain('data-friend-icon')
+        expect(markup).not.toContain('aria-label="Friend"')
+        expect(markup).not.toContain('<svg')
     })
 
-    it('has no friend icon signed out or for someone who is not a friend', () => {
-        expect(render(<PlayerCell server={ann} friendIds={null} />)).not.toContain('data-friend-icon')
-        expect(render(<PlayerCell server={ann} friendIds={new Set(['2'])} />)).not.toContain('data-friend-icon')
+    it('has no Friend tag signed out or for someone who is not a friend', () => {
+        expect(render(<PlayerCell server={ann} friendIds={null} />)).not.toContain('data-friend-tag')
+        expect(text(render(<PlayerCell server={ann} friendIds={new Set(['2'])} />))).toBe('AnnFox')
     })
 
     it('lists the first name then +N on a multi-slot server, a friend first, with its slots', () => {
@@ -151,8 +155,7 @@ describe('the player cell', () => {
         })
         expect(text(render(<PlayerCell server={busy} friendIds={null} />))).toBe('Amy +2 3/12')
         const withFriend = render(<PlayerCell server={busy} friendIds={new Set(['3'])} />)
-        expect(text(withFriend)).toBe('Zed +2 3/12')
-        expect(withFriend).toContain('data-friend-icon')
+        expect(text(withFriend)).toBe('Zed Friend +2 3/12')
         expect(text(render(<PlayerCell server={server({ ruleset: 'casual', max_players: 12 })} friendIds={null} />))).toBe('Free 0/12')
     })
 })
@@ -189,16 +192,16 @@ describe('the server and watching cells', () => {
     })
 
     it('count the watchers with the eye, and show nothing without any', () => {
-        const markup = render(<WatchingCell server={server({ spectators: 2 })} />)
+        const markup = render(<WatchingCell server={server({ spectators: 2 })} friendIds={null} />)
         expect(markup).toContain('aria-label="2 watching"')
         expect(markup).toMatch(/role="img"/)
         expect(text(markup)).toBe('2')
-        expect(render(<WatchingCell server={server()} />)).toBe('')
+        expect(render(<WatchingCell server={server()} friendIds={null} />)).toBe('')
     })
 
     it('make the count a button that opens the spectator list when there are names', () => {
         const watched = server({ player_count: 1, spectators: 2, players: [person('1', 'Ann'), person('8', 'Sid', true), person('9', 'Tia', true)] })
-        const markup = render(<WatchingCell server={watched} />)
+        const markup = render(<WatchingCell server={watched} friendIds={new Set(['8'])} />)
         expect(markup).toMatch(/<button[^>]*aria-label="2 watching"[^>]*data-watching/)
         expect(markup).toContain('aria-haspopup="menu"')
         expect(markup).toContain('aria-expanded="false"')

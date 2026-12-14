@@ -41,7 +41,7 @@ function SpectatorBotItem() {
     )
 }
 
-export function SpectatorRows({ spectators }: { spectators: readonly ServerPlayer[] }) {
+export function SpectatorRows({ spectators, friendIds }: { spectators: readonly ServerPlayer[]; friendIds: ReadonlySet<string> | null }) {
     return (
         <>
             <div className="border-b border-hairline/5 px-2 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -52,7 +52,14 @@ export function SpectatorRows({ spectators }: { spectators: readonly ServerPlaye
                     ? <SpectatorBotItem key={`${player.id}-${index}`} />
                     : (
                         <div key={`${player.id}-${index}`} className="flex min-h-8 items-center rounded-md px-2 py-1 touch:min-h-11" data-spectator>
-                            <PlayerInfo userId={player.id} alias={player.alias ?? player.name} title={player.active_title} size="sm" className="min-w-0" />
+                            <PlayerInfo
+                                userId={player.id}
+                                alias={player.alias ?? player.name}
+                                title={player.active_title}
+                                size="sm"
+                                friend={friendIds?.has(player.id) ?? false}
+                                className="min-w-0"
+                            />
                         </div>
                     ))}
             </div>
@@ -62,7 +69,11 @@ export function SpectatorRows({ spectators }: { spectators: readonly ServerPlaye
 
 const isMouse = (event: PointerEvent) => event.pointerType === 'mouse'
 
-export function SpectatorList({ count, spectators }: { count: number; spectators: readonly ServerPlayer[] }) {
+export function SpectatorList({ count, spectators, friendIds }: {
+    count: number
+    spectators: readonly ServerPlayer[]
+    friendIds: ReadonlySet<string> | null
+}) {
     const [open, setOpen] = useState(false)
     const pinned = useRef(false)
     const byHover = useRef(false)
@@ -143,7 +154,7 @@ export function SpectatorList({ count, spectators }: { count: number; spectators
                     focusBefore.current = null
                 }}
             >
-                <SpectatorRows spectators={spectators} />
+                <SpectatorRows spectators={spectators} friendIds={friendIds} />
             </DropdownMenuContent>
         </DropdownMenu>
     )

@@ -163,7 +163,7 @@ is `'Unsupported'`.
     Casual), read from `ruleset` and `tournament`, never from the name. A lock labelled
     "Password required" follows when `password_protected` is true: an icon with a tooltip on a
     mouse, the words on touch.
-  - **Player**: the player through `PlayerInfo`, with the friend icon left of a friend's name
+  - **Player**: the player through `PlayerInfo`, with the Friend tag after a friend's name
     (below), or "Free" on an empty server. A server that isn't one-slot lists its first player
     (a friend first), then "+N", then its slots ("3/12").
   - **Watching**: the spectator count with an eye ("2 watching"), empty when nobody watches.
@@ -238,8 +238,8 @@ is `'Unsupported'`.
   `sanitizeServerFilters` loads any saved state: the old type, capacity and favourites filters
   and the sort are dropped, regions are bounded (32, each 1-64 characters), and a toggle is on
   only when it is exactly `true`.
-- **Friends.** Signed in, a friend's name gets the friend icon (`FriendIcon`, "Friend" as its
-  tooltip and screen-reader label), and "Friends playing" (`friendsOnly`) keeps the servers with
+- **Friends.** Signed in, a friend's name is followed by a "Friend" tag (`PlayerInfo`'s `friend`)
+  in the rows, cards, group pickers and spectator list, and "Friends playing" (`friendsOnly`) keeps the servers with
   a friend on them. Signed out, or before the first read of your friends lands, neither shows
   and a saved `friendsOnly` does nothing. The page
   reads `/sync/me` every 30 s through `useSyncMe`, and again each time it reads the server list
@@ -254,26 +254,28 @@ is `'Unsupported'`.
 - **Tests.** `server-utils.test.ts` (the two tables, their titles and empty lines, grouping and
   its counts with 0, 1 and several friends, sort, region, toggles, search, old saved filters,
   labels, flags and full names, spectators), `pages/servers/ServerCells.test.tsx` (Play and Watch
-  per row, the Play together slot's labels and tooltips, the friend icon, multi-slot players, the
+  per row, the Play together slot's labels and tooltips, the Friend tag and no icon, multi-slot players, the
   flag with its full name and the unknown-region fallback, the watching count and its list
-  button), `pages/servers/SpectatorList.test.tsx` (the names, the bot and its stream),
+  button), `pages/servers/SpectatorList.test.tsx` (the names, the Friend tag, the bot and its stream),
   `playTogether.test.ts` (each button state on rows and group headers, the group's
   best-player order, a mixed group going straight in, and what the group pickers list),
   `pages/servers/GroupPickers.test.tsx` (the group header's buttons, the player picker's states
-  and the server picker), `pages/servers/serversTutorialSteps.test.ts` (the group step),
+  and the server picker, the Friend tag in both), `pages/servers/serversTutorialSteps.test.ts` (the group step),
   `pages/servers/ServerGroup.test.tsx` (the counts, no map),
   `pages/servers/serverColumns.test.ts` (every desktop column fits 1280 px with the sidebar
   expanded); `e2e/servers-page.spec.ts` (the two tables with their headings and counts, the empty
   lines, groups, flags and their tooltip, the unknown region, the spectator list on hover and
-  click with the bot's stream, filters, the friend icon, the 1280×720 and 1920×1080 fit of both
-  tables, a 360 px phone, and "the page fits": at both sizes with the sidebar expanded and
+  click with the bot's stream, filters, the Friend tag after the name, a friend's long name, title
+  and tag fitting at 1280×720 and 1920×1080, the 1280×720 and 1920×1080 fit of both
+  tables, a 360 px phone (also a friend's card with its tag), and "the page fits": at both sizes with the sidebar expanded and
   collapsed, the group counts stay on one line and the friends pill clears the last row; then
   `e2e/serverRowsHarness.html` renders the desktop app's rows in two tables, with Play together,
-  Ask to play, Not joinable, Watch, the star, flags, spectator lists and a multi-slot row, the
+  Ask to play, Not joinable, Watch, the star, flags, spectator lists, Friend tags after long names
+  with titles and a multi-slot row, the
   group header's Play together and Watch and its member rows with only the star, at the
   table's real width, and no two row or header buttons overlap and nothing leaves its cell),
   `e2e/play-together.spec.ts` (on `e2e/groupPickersHarness.html`: the group button's three
-  states, both pickers, choosing a player into the ask and a server to watch),
+  states, both pickers with a friend's tag, choosing a player into the ask and a server to watch),
   `e2e/desktop-promo-servers.spec.ts` (type label and lock) and
   `e2e/mobile/player-server-cards.spec.ts` (the cards: flags with a tap tooltip, the spectator
   list on tap, the two sections).

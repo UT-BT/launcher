@@ -8,12 +8,13 @@ export interface GroupPickerModalProps {
     group: SyncedGroup
     selfId: string | null
     answers: PlayAnswers
+    friendIds: ReadonlySet<string> | null
     onChoose: (target: PlayTarget, ask: boolean) => void
     onWatch: (server: Server) => void
     onClose: () => void
 }
 
-export function GroupPickerModal({ kind, group, selfId, answers, onChoose, onWatch, onClose }: GroupPickerModalProps) {
+export function GroupPickerModal({ kind, group, selfId, answers, friendIds, onChoose, onWatch, onClose }: GroupPickerModalProps) {
     if (!kind) return null
     return (
         <Modal
@@ -26,8 +27,8 @@ export function GroupPickerModal({ kind, group, selfId, answers, onChoose, onWat
             <div className="space-y-3" data-group-picker={kind}>
                 <GroupPickerLine kind={kind} />
                 {kind === 'ask'
-                    ? <GroupAskList players={groupPlayers(group, selfId, answers)} onChoose={onChoose} />
-                    : <GroupWatchList servers={groupServersToWatch(group)} onWatch={onWatch} />}
+                    ? <GroupAskList players={groupPlayers(group, selfId, answers)} onChoose={onChoose} friendIds={friendIds} />
+                    : <GroupWatchList servers={groupServersToWatch(group)} onWatch={onWatch} friendIds={friendIds} />}
             </div>
         </Modal>
     )

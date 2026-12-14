@@ -44,7 +44,7 @@ const READY = { signedIn: true, ownOff: false, loaded: true, gameReason: null }
 const WATCH: GroupWatch = { disabledReason: null, onWatch: () => undefined }
 
 const actions = (together: TogetherButton | null, watch: GroupWatch | null = WATCH, group: SyncedGroup = GROUP) =>
-    render(<GroupActions group={group} together={together} watch={watch} selfId={null} answers={new Map()} servers={group.listed} />)
+    render(<GroupActions group={group} together={together} watch={watch} selfId={null} answers={new Map()} servers={group.listed} friendIds={null} />)
 
 describe('the group header', () => {
     it('carries one Play together and one Watch for a group with a player who lets you in', () => {
@@ -78,7 +78,7 @@ describe('the ask picker', () => {
     })
 
     it('lists every player with their map and flag: Ask to play first, Not joinable greyed and disabled', () => {
-        const markup = render(<GroupAskList players={groupPlayers(GROUP, null, answers({ '100000000000000002': 'ask' }))} onChoose={() => undefined} />)
+        const markup = render(<GroupAskList players={groupPlayers(GROUP, null, answers({ '100000000000000002': 'ask' }))} onChoose={() => undefined} friendIds={null} />)
         const rows = [...markup.matchAll(/<li([^>]*)>(.*?)<\/li>/g)]
         expect(rows.map(row => row[1].match(/data-group-player-state="(\w+)"/)?.[1])).toEqual(['ask', 'none'])
         expect(text(rows[0][2])).toContain('BasaltFox')
@@ -94,9 +94,9 @@ describe('the ask picker', () => {
     })
 
     it('offers Play together for a player who now lets you in, and says so when nobody plays', () => {
-        const markup = render(<GroupAskList players={groupPlayers(GROUP, null, answers({ '100000000000000001': 'play' }))} onChoose={() => undefined} />)
+        const markup = render(<GroupAskList players={groupPlayers(GROUP, null, answers({ '100000000000000001': 'play' }))} onChoose={() => undefined} friendIds={null} />)
         expect(buttonsOf(markup)).toEqual(['Play together', 'Not joinable (disabled)'])
-        expect(text(render(<GroupAskList players={[]} onChoose={() => undefined} />))).toBe(GROUP_PICKER_EMPTY)
+        expect(text(render(<GroupAskList players={[]} onChoose={() => undefined} friendIds={null} />))).toBe(GROUP_PICKER_EMPTY)
     })
 })
 
@@ -106,12 +106,40 @@ describe('the Watch picker', () => {
     })
 
     it('lists each server with its player, map and flag, and a Watch', () => {
-        const markup = render(<GroupWatchList servers={[a, b]} onWatch={() => undefined} />)
+        const markup = render(<GroupWatchList servers={[a, b]} onWatch={() => undefined} friendIds={null} />)
         const rows = [...markup.matchAll(/<li([^>]*)>(.*?)<\/li>/g)]
         expect(rows.map(row => row[1].match(/data-group-watch="([^"]+)"/)?.[1])).toEqual(['srv-1', 'srv-2'])
         expect(text(rows[1][2])).toContain('BasaltFox')
         expect(text(rows[1][2])).toContain('Bravo')
         expect(rows[1][2]).toContain('aria-label="Poland · Certified Server #2"')
         expect(buttonsOf(markup)).toEqual(['Watch', 'Watch'])
+    })
+})
+
+describe('the Friend tag in the group pickers', () => {
+    const FRIENDS = new Set(['100000000000000002'])
+    const rowsOf = (markup: string) => [...markup.matchAll(/<li([^>]*)>(.*?)<\/li>/g)].map(row => row[2])
+
+    it('follows a friend\'s name in the Ask to play list, and no one else\'s', () => {
+        const players = groupPlayers(GROUP, null, answers({ '100000000000000002': 'ask' }))
+        const [friend, other] = rowsOf(render(<GroupAskList players={players} onChoose={() => undefined} friendIds={FRIENDS} />))
+        expect(friend).toMatch(/>BasaltFox<\/span>[^]*data-friend-tag[^>]*>Friend</)
+        expect(other).toContain('AmberFox')
+        expect(other).not.toContain('data-friend-tag')
+        expect(render(<GroupAskList players={players} onChoose={() => undefined} friendIds={null} />)).not.toContain('data-friend-tag')
+    })
+
+    it('follows a friend\'s name in the Watch list, and no one else\'s', () => {
+        const [other, friend] = rowsOf(render(<GroupWatchList servers={[a, b]} onWatch={() => undefined} friendIds={FRIENDS} />))
+        expect(friend).toMatch(/>BasaltFox<\/span>[^]*data-friend-tag[^>]*>Friend</)
+        expect(other).not.toContain('data-friend-tag')
+        expect(render(<GroupWatchList servers={[a, b]} onWatch={() => undefined} friendIds={null} />)).not.toContain('data-friend-tag')
+    })
+
+    it('leaves no icon in front of a player', () => {
+        const players = groupPlayers(GROUP, null, answers({ '100000000000000002': 'ask' }))
+        const markup = render(<GroupAskList players={players} onChoose={() => undefined} friendIds={FRIENDS} />)
+        expect(markup).not.toContain('aria-label="Friend"')
+        expect(markup).not.toContain('data-friend-icon')
     })
 })

@@ -72,7 +72,7 @@ export function buildSteps(refs: StepRefs, actions: StepActions, { canJoin }: St
         {
             id: 'player',
             title: 'Who is playing',
-            body: 'Each server shows its region\'s flag (point at it or tap it for the full name) and its player, with the friend icon before a friend\'s name, or Free when nobody is on it.\n\nPoint at or tap the eye under Watching to see who is spectating.',
+            body: 'Each server shows its region\'s flag (point at it or tap it for the full name) and its player, with a Friend tag after a friend\'s name, or Free when nobody is on it.\n\nPoint at or tap the eye under Watching to see who is spectating.',
             targetRef: refs.firstRowPlayerRef,
         },
         {

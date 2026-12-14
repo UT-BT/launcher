@@ -16,10 +16,13 @@ interface PlayerInfoProps {
     layout?: 'horizontal' | 'vertical'
     highlight?: boolean
     showYouBadge?: boolean
+    friend?: boolean
     className?: string
     interactive?: boolean
     presentation?: 'full' | 'avatar' | 'name'
 }
+
+export const FRIEND_TAG = 'Friend'
 
 const AVATAR_PX: Record<NonNullable<PlayerInfoProps['size']>, number> = {
     sm: 24,
@@ -80,7 +83,7 @@ export function openPlayer(userId: string | number) {
 export function PlayerInfo({
     userId, alias, title,
     size = 'md', layout = 'horizontal',
-    highlight, showYouBadge, className, interactive = true, presentation = 'full',
+    highlight, showYouBadge, friend = false, className, interactive = true, presentation = 'full',
 }: PlayerInfoProps) {
     const { themeId } = useTheme()
     const isLight = isLightTheme(themeId)
@@ -108,7 +111,7 @@ export function PlayerInfo({
 
     const nameBlock = (
         <div className={cn('flex flex-col min-w-0 leading-tight', layout === 'vertical' && 'items-center')}>
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 max-w-full items-center gap-1.5">
                 <span className={cn(
                     'font-semibold truncate',
                     nameSizeClass,
@@ -118,6 +121,11 @@ export function PlayerInfo({
                     {displayName}
                 </span>
                 {patreonTier !== 0 && <PatreonBadge tier={patreonTier} size={size === 'xl' ? 'lg' : size} />}
+                {friend && (
+                    <span className="shrink-0 whitespace-nowrap text-[9px] font-bold uppercase leading-none tracking-wider px-1.5 py-0.5 rounded bg-accent-500/20 text-accent-300 border border-accent-500/30" data-friend-tag>
+                        {FRIEND_TAG}
+                    </span>
+                )}
                 {showYouBadge && (
                     <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                         You

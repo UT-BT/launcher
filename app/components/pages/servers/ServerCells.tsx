@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Eye, Lock, Play, UserCheck, Users } from 'lucide-react'
+import { Eye, Lock, Play, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/app/components/ui/tooltip'
 import { FavoriteStar } from '@/app/components/shared/FavoriteStar'
@@ -14,19 +14,8 @@ import {
 } from '@/app/utils/server-utils'
 import { SpectatorList, WatchingCount } from './SpectatorList'
 
-export const FRIEND = 'Friend'
 export const FREE = 'Free'
 export const PASSWORD_REQUIRED = 'Password required'
-
-export function FriendIcon() {
-    return (
-        <Tooltip content={FRIEND} side="top">
-            <span role="img" aria-label={FRIEND} className="inline-flex shrink-0" data-friend-icon>
-                <UserCheck aria-hidden className="size-3.5 text-accent-300" />
-            </span>
-        </Tooltip>
-    )
-}
 
 export function ServerThumbnail({ server, className }: { server: Server; className?: string }) {
     return (
@@ -141,9 +130,15 @@ export function PlayerCell({ server, friendIds }: { server: Server; friendIds: R
     }
     return (
         <span className="flex min-w-0 items-center gap-1.5" data-server-player>
-            {first && friendIds?.has(first.id) && <FriendIcon />}
             {first && (
-                <PlayerInfo userId={first.id} alias={first.alias ?? first.name} title={first.active_title} size="sm" className="min-w-0" />
+                <PlayerInfo
+                    userId={first.id}
+                    alias={first.alias ?? first.name}
+                    title={first.active_title}
+                    size="sm"
+                    friend={friendIds?.has(first.id) ?? false}
+                    className="min-w-0"
+                />
             )}
             {more > 0 && <span className="shrink-0 text-xs font-semibold text-muted-foreground">+{more}</span>}
             {multi && <SlotCount server={server} />}
@@ -159,11 +154,11 @@ function SlotCount({ server }: { server: Server }) {
     )
 }
 
-export function WatchingCell({ server }: { server: Server }) {
+export function WatchingCell({ server, friendIds }: { server: Server; friendIds: ReadonlySet<string> | null }) {
     if (server.spectators <= 0) return null
     const spectators = spectatorsOf(server)
     if (spectators.length === 0) return <WatchingCount count={server.spectators} />
-    return <SpectatorList count={server.spectators} spectators={spectators} />
+    return <SpectatorList count={server.spectators} spectators={spectators} friendIds={friendIds} />
 }
 
 const PING_BARS = 3

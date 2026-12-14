@@ -1,7 +1,7 @@
 # Friends
 
 The Friends dock, the signed-in player's sync data it reads and writes under `/sync/me`, the
-Friends section of Settings, the profile's friend buttons and Block, the friend icon and
+Friends section of Settings, the profile's friend buttons and Block, the Friend tag and
 Friends playing toggle on the Servers page, and Play together and Watch. Read it before touching any of them. The Servers page
 itself, groups and the join path are in [game.md](game.md); profiles in [records.md](records.md);
 the settings modal in [settings/README.md](../../app/components/pages/settings/README.md).
@@ -206,17 +206,24 @@ write through it; an error shows under them, and nothing shows until the first r
 
 Signed in, from the same store (30 s while open):
 
-- **Friend icon.** A friend playing on a server gets the friend icon left of their name in the
-  player cell (`FriendIcon` in `pages/servers/ServerCells.tsx`), with "Friend" as its tooltip and
-  screen-reader label, in the table row and on the phone card. There is no count. A synced
-  group's header counts the friends on its servers, spectators included.
+- **Friend tag.** A friend gets a small "Friend" tag after their name, in the name line where
+  the "You" and Patreon badges go: `PlayerInfo`'s `friend` prop
+  ([shared-components.md](../shared-components.md#playerinfo-every-player-display)), set from the
+  page's `friendIds`. It is real text that reads without hovering, and a long name truncates
+  before it. It shows everywhere the Servers page shows a player: single rows and group member
+  rows in both tables and on the phone cards (`PlayerCell` in `pages/servers/ServerCells.tsx`),
+  the Ask to play and Watch pickers (`GroupAskList`, `GroupWatchList` in
+  `pages/servers/GroupPickers.tsx`, through `GroupActions` and `GroupPickerModal`), and the
+  spectator list (`SpectatorRows` in `pages/servers/SpectatorList.tsx`, through `WatchingCell`).
+  Nothing sits in front of the avatar, and there is no count. A synced group's header counts the
+  friends on its servers, spectators included.
 - **Friends playing.** A toggle next to "Synced" (`FilterState.friendsOnly`) keeps only the
   servers with a friend on them, players or spectators, matched by player id. It is saved with
   the other filters and presets; a saved state without it loads with it off, and signed out it
   does nothing. Until the first read of your friends lands, or while it fails, the page
-  behaves as signed out: no toggle, no icon, no friends count, and a saved `friendsOnly` does nothing.
+  behaves as signed out: no toggle, no tag, no friends count, and a saved `friendsOnly` does nothing.
 
-Signed out, neither the icon nor the toggle shows. Only mutual friends count; a request doesn't.
+Signed out, neither the tag nor the toggle shows. Only mutual friends count; a request doesn't.
 
 On the desktop app, occupied rows outside a synced group carry Play together, Ask to play or
 Not joinable, and a synced group's header carries one such button and one Watch for the whole

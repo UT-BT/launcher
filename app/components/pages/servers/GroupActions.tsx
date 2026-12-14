@@ -23,10 +23,11 @@ export interface GroupActionsProps {
     selfId: string | null
     answers: PlayAnswers
     servers: Server[]
+    friendIds: ReadonlySet<string> | null
     actionsRef?: Ref<HTMLDivElement>
 }
 
-export function GroupActions({ group, together, watch, selfId, answers, servers, actionsRef }: GroupActionsProps) {
+export function GroupActions({ group, together, watch, selfId, answers, servers, friendIds, actionsRef }: GroupActionsProps) {
     const [picker, setPicker] = useState<GroupPickerKind | null>(null)
     const watchable = watch !== null && groupServersToWatch(group).length > 0
     if (!together && !watchable) return null
@@ -71,6 +72,7 @@ export function GroupActions({ group, together, watch, selfId, answers, servers,
                     group={group}
                     selfId={selfId}
                     answers={answers}
+                    friendIds={friendIds}
                     onChoose={choose}
                     onWatch={spectate}
                     onClose={() => setPicker(null)}

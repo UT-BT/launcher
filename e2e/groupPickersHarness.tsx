@@ -28,6 +28,8 @@ const AMBER = '900000000000000001'
 const BASALT = '900000000000000002'
 const CEDAR = '900000000000000003'
 
+const FRIENDS: ReadonlySet<string> = new Set([CEDAR])
+
 const SERVERS: Server[] = [
     server(1, 'Germany', { map_name: 'CTF-BT-Alpha', player_count: 1, players: [person(AMBER, 'AmberFox')] }),
     server(2, 'Poland', { map_name: 'CTF-BT-Bravo', player_count: 1, ping: 60, players: [person(BASALT, 'BasaltFox')] }),
@@ -86,6 +88,7 @@ function GroupPickersHarness() {
                 selfId={null}
                 answers={answers}
                 servers={SERVERS}
+                friendIds={FRIENDS}
             />
         </div>
     )
