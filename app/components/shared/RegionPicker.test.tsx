@@ -32,7 +32,7 @@ function state(mode: RegionMode, regionKey: string | null = null, serverId: stri
     const regions = regionGroups(CHOICES)
     const region = selectedRegion(regions, regionKey)
     return {
-        regions, region, server: selectedServer(region, serverId), mode, setRegion: () => {}, setServer: () => {}, setMode: () => {},
+        regions, region, servers: region?.items ?? [], server: selectedServer(region, serverId), mode, setRegion: () => {}, setServer: () => {}, setMode: () => {},
     }
 }
 

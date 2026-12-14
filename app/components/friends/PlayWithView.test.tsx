@@ -38,7 +38,7 @@ function pickerOf(choices: PlayChoice[], mode: RegionMode = 'region', regionKey:
     const regions = regionGroups(choices)
     const region = selectedRegion(regions, regionKey)
     return {
-        regions, region, server: selectedServer(region, null), mode, setRegion: () => {}, setServer: () => {}, setMode: () => {},
+        regions, region, servers: region?.items ?? [], server: selectedServer(region, null), mode, setRegion: () => {}, setServer: () => {}, setMode: () => {},
     }
 }
 const TARGET = { id: '42', name: 'Ann', serverId: 'srv-1', mapName: 'CTF-BT-Their' }

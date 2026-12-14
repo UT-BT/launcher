@@ -26,6 +26,7 @@ launcher packaging, not the game: lib/main/README.md.
 | `app/hooks/useServerJoin.ts` | `useServerJoin` (Join/Spec for the server browser and Home, with the notice it shows) and `launchStandaloneGame` (sidebar Play) |
 | `app/components/layout/sidebar/SidebarActions.tsx` | sidebar Join Server and Play |
 | `app/components/pages/ServerBrowserPage.tsx`, `app/components/pages/servers/`, `app/utils/server-utils.ts` | the Servers page: its table and cards, cells, columns, synced group header and tutorial, and the pure sections, filters and labels (Vitest beside each) |
+| `app/utils/joinEmpty.ts`, `pages/servers/JoinEmptyButton.tsx`, `JoinEmptyView.tsx`, `JoinEmptyModal.tsx` | Join empty server: which servers it counts, the random pick and the join (`joinEmpty.test.ts`), the button and the web count line (`JoinEmptyButton.test.tsx`), the window (`JoinEmptyView.test.tsx`; the modal is lazy) |
 | `app/platform/` | capability flags, `saveMapZip` / `saveDemoFile` with their web fallbacks, the gateway server list (normaliser tested in `gateway.test.ts`) |
 | `app/hooks/useMapDownload.ts`, `app/hooks/useDemoDownload.ts`, `app/components/shared/` | download state, and the `*DownloadStatusModal` reason → message tables |
 | `app/components/window/` | titlebar, window controls, the Game Profiles and Demo Uploads modals; desktop only |
@@ -75,7 +76,7 @@ returns early without `capabilities.install`, so no banner shows.
 
 | | `valid` | `unsupported` | `no-install` |
 |---|---|---|---|
-| Join, Spec, sidebar Play | enabled; Join also needs a free slot | disabled, tooltip "Unsupported game version" | disabled, "No valid UT99 installation found" |
+| Join, Spec, sidebar Play, Join empty server | enabled; Join also needs a free slot | disabled, tooltip "Unsupported game version" | disabled, "No valid UT99 installation found" |
 | `InstallationBanner` (opens Settings at `game-installation`) | hidden | shown | shown |
 | Game settings sections, titlebar Game Profiles | enabled | disabled | disabled |
 | Map and demo saves (main side, re-validated per call) | written | written (`valid: true`) | refused `no-install` |
@@ -150,8 +151,8 @@ is `'Unsupported'`.
 - **The Servers page** (`ServerBrowserPage.tsx`, cells in `pages/servers/ServerCells.tsx`,
   table rows in `pages/servers/ServerTableRow.tsx`, columns in `pages/servers/serverColumns.ts`,
   spectator list in `pages/servers/SpectatorList.tsx`, rules in `app/utils/server-utils.ts`). It is built
-  for one-slot certified servers. Two dense tables, Playing now and Free (below), with the same
-  columns, rows about 48 px:
+  for one-slot certified servers. One dense table, Playing now (below), rows about 48 px. Empty
+  servers aren't listed: Join empty server (below) takes their place.
   - Columns: a square map thumbnail (decorative), the map, the server, the player, watching,
     ping (desktop only, `capabilities.ping`) and the actions. There is no column menu and no
     sort header; the sections set the order.
@@ -171,7 +172,7 @@ is `'Unsupported'`.
     "Password required" follows when `password_protected` is true: an icon with a tooltip on a
     mouse, the words on touch.
   - **Player**: the player through `PlayerInfo`, with the Friend tag after a friend's name
-    (below), or "Free" on an empty server. A server that isn't one-slot lists its first player
+    (below), or "Free" on an empty member of a synced group. A server that isn't one-slot lists its first player
     (a friend first), then "+N", then its slots ("3/12").
   - **Watching**: the spectator count with an eye ("2 watching"), empty when nobody watches.
     When the row lists spectators (`spectatorsOf`: players with `is_spectator`, by name), the
@@ -201,23 +202,49 @@ is `'Unsupported'`.
     "998 ms". Row buttons never wrap their label, and the actions wrap inside their cell instead
     of spilling out: a multi-slot server with Play, Play together, Watch and the star puts Watch
     and the star on a second line, so nothing runs into its ping or slot count.
-- **Two tables.** `buildServerSections(servers, filters, friendIds)` returns Playing now
+- **One table.** `buildServerSections(servers, filters, friendIds)` returns Playing now
   (synced groups first, ordered by their best ping, then the other occupied servers by ping) and
-  Free (empty servers by ping). An unknown ping sorts last, then the server label. A server
-  counts as occupied when `player_count` is above 0; spectators alone leave it free.
-  `serverTables(sections)` gives each its own rows (a group header, a server), which its table
-  and its cards both render, so card N always matches row N. Each table sits in a
-  `section[data-server-table]` under an `h2` (`data-server-section`): a tinted icon, the name and
-  muted counts (`sectionCounts`), then a hairline rule. Playing now counts players and servers
-  ("Playing now · 13 players on 11 servers", group members included), Free its servers
-  ("Free · 32 servers"), singular for one; an empty table's heading is its name alone. There are
-  no divider rows. Filters and search apply to both. Both tables always show; an empty one shows
-  one line (`sectionEmptyLine`): "No servers with players match your filters." or "No free
-  servers match your filters." with a filter on, else "Nobody is playing right now." or "No free
-  servers right now.". Each table resolves its columns on its own (same widths, so they line up),
-  and the tutorial's sections step points at the Playing now heading. In the table every row has
-  one cell per column, never a spanning cell, because the mobile crawl compares only full rows
-  with the cards.
+  `free` (empty servers outside a synced group, by ping), which only Join empty server counts. An
+  unknown ping sorts last, then the server label. A server counts as occupied when
+  `player_count` is above 0; spectators alone leave it free. `playingRows(sections)` gives the
+  rows (a group header, a server), which the table and its cards both render, so card N always
+  matches row N. The table sits in `section[data-server-table="playing"]` under an `h2`
+  (`data-server-section`): a tinted icon, the name and muted counts (`playingCounts`), then a
+  hairline rule. It counts players and servers ("Playing now · 13 players on 11 servers", group
+  members included), singular for one; empty, its heading is its name alone. There are no
+  divider rows and no Free table. Filters and search apply to it. Empty, it shows one line
+  (`playingEmptyLine`): "No servers with players match your filters." with a filter on, else
+  "Nobody is playing right now.", and on the desktop app the Join empty server button under it
+  (`PlayingEmptyState`; `DataTableEmpty` takes any node). The tutorial's sections step points at
+  the Playing now heading. In the table every row has one cell per column, never a spanning cell,
+  because the mobile crawl compares only full rows with the cards.
+- **Join empty server** (desktop app, signed in or not). A button at the top right of the page,
+  the page's primary action, with the free count beside it ("32 free",
+  `freeServers(servers).length`: `buildServerSections` with no filters, so the page's filters
+  never change it; hidden until the first list read). It is disabled with the install reasons
+  above (`gameDisabledReason`) or with "No server is free right now." at 0
+  (`joinEmptyReason`). It opens a window (`JoinEmptyModal`, lazy) that reads the server list
+  fresh and pings the rest (`useFreshServers`, shared with the Play with window), and shows the
+  region picker ([friends.md](friends.md#play-together), "One component for both windows") without any hold or link:
+  - **Simple view:** regions with flag, name, "<N> free" and best ping, the best preselected.
+    They count the free certified servers with no tournament or password (`emptyChoices`). When
+    casual servers are free too, a Certified / Casual switch ("Server type") shows above the
+    regions, Certified first; only casual servers free lists them with no switch (`firstKind`).
+    Join picks a random server of the region (`pickEmptyServer`, the random source a prop).
+  - **Choose a specific server** lists every free server of the selected region
+    (`useRegionPicker`'s third argument, `regionServers`), tournament, casual and password ones
+    included, with their type label, lock and map, favourites first with a star
+    (`specificChoices`), each part by ping. "Choose a region instead" goes back.
+  - **Joining** goes through `joinEmptyServer`, which is `joinServer(port, server, false)` with
+    no hold or join option, the same call as a row's Play: the game starts on the server when
+    closed, or the running game switches to it. A password server is joined the same way and
+    the game asks for the password, as a row's Play did. The window closes once the game has the
+    server; a failed launch shows its message in the window, a second Join while one starts says
+    "Another Join is still starting. Try again in a moment."
+  - **Sync Privacy**, signed in, at the bottom ([friends.md](friends.md#servers-page)).
+- **The web and phones** have no button and no window. A plain line under the page's subtitle
+  counts the free servers instead (`FreeNowLine`): "32 servers free right now", "1 server free
+  right now", "No servers free right now".
 - **Synced groups.** Servers whose rows share a `sync_group` ([api.md](../api.md)) form one
   block in Playing now, never a map grouping. The header row (`pages/servers/ServerGroup.tsx`)
   has no map. In the table the sync icon and "Synced group" (`SyncedGroupTitle`) sit in the Map
@@ -255,10 +282,10 @@ is `'Unsupported'`.
 - **Phone cards.** On touch, each table shows only when every non-decorative column fits;
   otherwise each row is a stacked card: the thumbnail, the map over the player or Free, the
   flag (with its type label and lock; a tap shows the full name) over the ping and watching (a
-  tap opens the spectator list), and the star. The two sections stay two card lists ("Playing
-  now" and "Free") under the same headings; group headers span the card grid. There is no expand panel, no sort control and
-  no Play or Watch. The body has no tap action, as there is no server page.
-- **Tests.** `server-utils.test.ts` (the two tables, their titles and empty lines, grouping and
+  tap opens the spectator list), and the star. Playing now stays one card list under the same
+  heading; group headers span the card grid. There is no expand panel, no sort control and
+  no Play, Watch or Join empty server. The body has no tap action, as there is no server page.
+- **Tests.** `server-utils.test.ts` (the one table, its title and empty line, the free list, grouping and
   its counts with 0, 1 and several friends, sort, region, toggles, search, old saved filters,
   labels, flags and full names, spectators), `pages/servers/ServerCells.test.tsx` (Play and Watch
   per row, the Play together slot's labels and tooltips, the Friend tag and no icon, multi-slot players, the
@@ -267,16 +294,17 @@ is `'Unsupported'`.
   `playTogether.test.ts` (each button state on rows and group headers, the group's
   best-player order, a mixed group going straight in, and what the group pickers list),
   `pages/servers/GroupPickers.test.tsx` (the group header's buttons, the player picker's states
-  and the server picker, the Friend tag in both), `pages/servers/serversTutorialSteps.test.ts` (the group step),
+  and the server picker, the Friend tag in both), `pages/servers/serversTutorialSteps.test.ts` (the group step, the Join empty server step where the Free step was),
+  `joinEmpty.test.ts`, `pages/servers/JoinEmptyButton.test.tsx` and `JoinEmptyView.test.tsx` (Join empty server, above),
   `pages/servers/ServerGroup.test.tsx` (the counts, no map),
   `pages/servers/serverColumns.test.ts` (every desktop column fits 1280 px with the sidebar
-  expanded); `e2e/servers-page.spec.ts` (the two tables with their headings and counts, the empty
-  lines, groups, flags and their tooltip, the unknown region, the spectator list on hover and
+  expanded); `e2e/servers-page.spec.ts` (the one table with its heading and counts, no Free table,
+  the web's count line and no button, the empty line, groups, flags and their tooltip, the unknown region, the spectator list on hover and
   click with the bot's stream, filters, the Friend tag after the name, a friend's long name, title
-  and tag fitting at 1280×720 and 1920×1080, the 1280×720 and 1920×1080 fit of both
-  tables, a 360 px phone (also a friend's card with its tag), and "the page fits": at both sizes with the sidebar expanded and
+  and tag fitting at 1280×720 and 1920×1080, the 1280×720 and 1920×1080 fit of the
+  table, a 360 px phone (also a friend's card with its tag), and "the page fits": at both sizes with the sidebar expanded and
   collapsed, the group counts stay on one line and the friends pill clears the last row; then
-  `e2e/serverRowsHarness.html` renders the desktop app's rows in two tables, with Play together,
+  `e2e/serverRowsHarness.html` renders the desktop app's rows in one table, with Play together,
   Ask to play, Not joinable, Watch, the star, flags, spectator lists, Friend tags after long names
   with titles and a multi-slot row, the
   group header's Play together and Watch and its member rows with only the star, at the
@@ -284,9 +312,13 @@ is `'Unsupported'`.
   `e2e/play-together.spec.ts` (on `e2e/groupPickersHarness.html`: the group button's three
   states, both pickers with their help line, the Ask tooltip and a friend's tag, choosing a player
   into the ask and a server to watch),
-  `e2e/desktop-promo-servers.spec.ts` (type label and lock) and
+  `e2e/desktop-promo-servers.spec.ts` (type label and lock),
+  `e2e/join-empty-server.spec.ts` (on `e2e/joinEmptyHarness.html`: Join through a region with the
+  game closed and open, the Casual switch, a specific server with the favourite star, the
+  tournament and password marks and the password server's join, Sync Privacy saving and its
+  error, and the window at 1280×720) and
   `e2e/mobile/player-server-cards.spec.ts` (the cards: flags with a tap tooltip, the spectator
-  list on tap, the two sections).
+  list on tap, Playing now only and the count line).
 
 ### The game already running
 

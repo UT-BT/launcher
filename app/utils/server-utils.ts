@@ -242,8 +242,6 @@ export interface ServerSections {
     free: Server[]
 }
 
-export type ServerSectionId = 'playing' | 'free'
-
 export type ServerRow =
     | { kind: 'group'; group: SyncedGroup }
     | { kind: 'server'; server: Server; groupId: number | null }
@@ -317,22 +315,13 @@ export const buildServerSections = (
 
 export const PLAYING_NOW = 'Playing now'
 
-export const FREE_SECTION = 'Free'
-
-export interface ServerTables {
-    playing: ServerRow[]
-    free: ServerRow[]
-}
-
-export const serverTables = (sections: ServerSections): ServerTables => ({
-    playing: sections.playing.flatMap((entry): ServerRow[] => entry.kind === 'server'
+export const playingRows = (sections: ServerSections): ServerRow[] =>
+    sections.playing.flatMap((entry): ServerRow[] => entry.kind === 'server'
         ? [{ kind: 'server', server: entry.server, groupId: null }]
         : [
             { kind: 'group', group: entry.group },
             ...entry.group.members.map((server): ServerRow => ({ kind: 'server', server, groupId: entry.group.id })),
-        ]),
-    free: sections.free.map((server): ServerRow => ({ kind: 'server', server, groupId: null })),
-})
+        ])
 
 const playingServers = (sections: ServerSections): Server[] =>
     sections.playing.flatMap(entry => entry.kind === 'server' ? [entry.server] : entry.group.members)
@@ -341,25 +330,20 @@ export const sectionServers = (sections: ServerSections): Server[] => [...playin
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
-export const sectionName = (section: ServerSectionId): string => section === 'playing' ? PLAYING_NOW : FREE_SECTION
-
-export const sectionCounts = (section: ServerSectionId, sections: ServerSections): string | null => {
-    if (section === 'free') return sections.free.length > 0 ? plural(sections.free.length, 'server', 'servers') : null
+export const playingCounts = (sections: ServerSections): string | null => {
     const servers = playingServers(sections)
     if (servers.length === 0) return null
     const players = servers.reduce((sum, server) => sum + server.player_count, 0)
     return `${plural(players, 'player', 'players')} on ${plural(servers.length, 'server', 'servers')}`
 }
 
-export const sectionTitle = (section: ServerSectionId, sections: ServerSections): string => {
-    const counts = sectionCounts(section, sections)
-    return counts ? `${sectionName(section)} · ${counts}` : sectionName(section)
+export const playingTitle = (sections: ServerSections): string => {
+    const counts = playingCounts(sections)
+    return counts ? `${PLAYING_NOW} · ${counts}` : PLAYING_NOW
 }
 
-export const sectionEmptyLine = (section: ServerSectionId, filtered: boolean): string =>
-    section === 'playing'
-        ? filtered ? 'No servers with players match your filters.' : 'Nobody is playing right now.'
-        : filtered ? 'No free servers match your filters.' : 'No free servers right now.'
+export const playingEmptyLine = (filtered: boolean): string =>
+    filtered ? 'No servers with players match your filters.' : 'Nobody is playing right now.'
 
 export const syncedGroupCounts = (group: SyncedGroup): { servers: string; playing: string } => ({
     servers: plural(group.servers, 'server', 'servers'),

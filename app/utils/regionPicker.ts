@@ -24,6 +24,8 @@ function regionName(server: Server): string {
     return name ? name : OTHER_REGION
 }
 
+export const regionKeyOf = (server: Server): string => regionName(server).toLowerCase()
+
 export function lowestPing<T extends RegionChoice>(items: readonly T[]): T | null {
     let best: T | null = null
     let bestPing = Infinity
@@ -49,7 +51,7 @@ export function regionGroups<T extends RegionChoice>(items: readonly T[], failed
     for (const item of items) {
         if (failed.has(item.server.id)) continue
         const name = regionName(item.server)
-        const key = name.toLowerCase()
+        const key = regionKeyOf(item.server)
         const group = groups.get(key)
         if (group) group.items.push(item)
         else groups.set(key, { name, items: [item] })
@@ -70,8 +72,16 @@ export function regionGroups<T extends RegionChoice>(items: readonly T[], failed
 export const selectedRegion = <T extends RegionChoice>(regions: readonly Region<T>[], key: string | null): Region<T> | null =>
     regions.find(region => region.key === key) ?? regions[0] ?? null
 
+export const regionServers = <T extends RegionChoice>(region: Region<T> | null, listed?: readonly T[]): T[] => {
+    if (!region) return []
+    return listed ? listed.filter(item => regionKeyOf(item.server) === region.key) : region.items
+}
+
+export const selectedIn = <T extends RegionChoice>(items: readonly T[], serverId: string | null): T | null =>
+    items.find(item => item.server.id === serverId) ?? lowestPing(items)
+
 export const selectedServer = <T extends RegionChoice>(region: Region<T> | null, serverId: string | null): T | null =>
-    region ? region.items.find(item => item.server.id === serverId) ?? lowestPing(region.items) : null
+    region ? selectedIn(region.items, serverId) : null
 
 export const pickerMode = (region: Region<RegionChoice> | null, specificIn: string | null): RegionMode =>
     specificIn !== null && region?.key === specificIn ? 'server' : 'region'

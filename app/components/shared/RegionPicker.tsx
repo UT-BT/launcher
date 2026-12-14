@@ -81,7 +81,7 @@ function Servers<T extends RegionChoice>({ picker, name, showPing, renderLine, r
         <fieldset className="space-y-1.5">
             <legend className={LEGEND}>{REGION_PICKER_LINES.servers(region.name)}</legend>
             <div role="radiogroup" aria-label={`Free servers in ${region.name}`} className="space-y-1">
-                {region.items.map(choice => {
+                {picker.servers.map(choice => {
                     const checked = choice.server.id === picker.server?.server.id
                     return (
                         <label key={choice.server.id} data-region-server={choice.server.id} className={rowClass(checked)}>

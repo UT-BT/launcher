@@ -18,13 +18,17 @@ const DOWNLOADING_HINT = 'Downloading… If Windows warns about an unrecognised 
 const DISMISS_LABEL = 'Dismiss the desktop app suggestion'
 const NAV_ROW_LABEL = 'Get the desktop app'
 
+const RUNNER = {
+    id: '31', name: 'SoloRunner', alias: 'SoloRunner', ping: 60, time: 300, team: 0, deaths: 0, is_spectator: false, active_title: null,
+}
+
 const GATEWAY_SERVERS = [
     {
-        id: 'bt-1', ip: '192.0.2.10', hostport: 7777, hostname: 'UTBT Test Server One', map_name: 'CTF-BT-Test', max_players: 12, players: [],
+        id: 'bt-1', ip: '192.0.2.10', hostport: 7777, hostname: 'UTBT Test Server One', map_name: 'CTF-BT-Test', max_players: 12, player_count: 1, players: [RUNNER],
         ruleset: 'certified', region: 'Germany', tournament: true, password_protected: false,
     },
     {
-        id: 'bt-2', ip: '192.0.2.11', hostport: 7777, hostname: 'UTBT Test Server Two', map_name: 'CTF-BT-Other', max_players: 12, players: [],
+        id: 'bt-2', ip: '192.0.2.11', hostport: 7777, hostname: 'UTBT Test Server Two', map_name: 'CTF-BT-Other', max_players: 12, player_count: 1, players: [RUNNER],
         ruleset: 'casual', region: 'Australia', tournament: false, password_protected: true,
     },
 ]

@@ -12,11 +12,11 @@ import {
     sanitizeServerFilters,
     regionFlagCode,
     regionFlagUrl,
-    sectionEmptyLine,
-    sectionTitle,
+    playingEmptyLine,
+    playingRows,
+    playingTitle,
     serverFullName,
     serverLabel,
-    serverTables,
     serverTypeLabel,
     spectatorsOf,
     isSpectatorBot,
@@ -72,10 +72,10 @@ const rowIds = (rows: ServerRow[]) => rows.map(row =>
 
 const listOf = (servers: Server[], f: Partial<FilterState> = {}, friendIds: ReadonlySet<string> | null = null) => {
     const sections = buildServerSections(servers, filters(f), friendIds)
-    const tables = serverTables(sections)
+    const playing = playingRows(sections)
     return [
-        ...(tables.playing.length > 0 ? ['Playing now', ...rowIds(tables.playing)] : []),
-        ...(tables.free.length > 0 ? ['Free', ...rowIds(tables.free)] : []),
+        ...(playing.length > 0 ? ['Playing now', ...rowIds(playing)] : []),
+        ...(sections.free.length > 0 ? ['Free', ...sections.free.map(free => free.id)] : []),
     ]
 }
 
@@ -170,37 +170,32 @@ describe('the server list sections', () => {
         server('free-unknown'),
     ]
 
-    it('lists synced groups first under Playing now, then occupied servers by ping, then Free by ping', () => {
-        expect(sectionTitle('playing', buildServerSections(rows, DEFAULT_FILTERS))).toBe('Playing now · 3 players on 4 servers')
-        expect(sectionTitle('free', buildServerSections(rows, DEFAULT_FILTERS))).toBe('Free · 3 servers')
+    it('lists synced groups first under Playing now, then occupied servers by ping, and keeps the free servers by ping for their count', () => {
+        expect(playingTitle(buildServerSections(rows, DEFAULT_FILTERS))).toBe('Playing now · 3 players on 4 servers')
         expect(listOf(rows)).toEqual([
             'Playing now', 'group 5', '  g-a', '  g-b', 'busy-near', 'busy-far',
             'Free', 'free-near', 'free-far', 'free-unknown',
         ])
     })
 
-    it('splits the rows into two tables with no section rows', () => {
-        const tables = serverTables(buildServerSections(rows, DEFAULT_FILTERS))
-        expect(rowIds(tables.playing)).toEqual(['group 5', '  g-a', '  g-b', 'busy-near', 'busy-far'])
-        expect(rowIds(tables.free)).toEqual(['free-near', 'free-far', 'free-unknown'])
+    it('gives the one table only the playing rows, with no free servers and no section rows', () => {
+        const sections = buildServerSections(rows, DEFAULT_FILTERS)
+        expect(rowIds(playingRows(sections))).toEqual(['group 5', '  g-a', '  g-b', 'busy-near', 'busy-far'])
+        expect(sections.free.map(free => free.id)).toEqual(['free-near', 'free-far', 'free-unknown'])
     })
 
-    it('titles each table with its counts, singular for one', () => {
+    it('titles the table with its counts, singular for one', () => {
         const one = buildServerSections([busy('a', '1', 'Ann'), server('b')], DEFAULT_FILTERS)
-        expect(sectionTitle('playing', one)).toBe('Playing now · 1 player on 1 server')
-        expect(sectionTitle('free', one)).toBe('Free · 1 server')
+        expect(playingTitle(one)).toBe('Playing now · 1 player on 1 server')
         const multi = buildServerSections([server('c', { ruleset: 'casual', max_players: 12, player_count: 5 }), busy('d', '2', 'Bob')], DEFAULT_FILTERS)
-        expect(sectionTitle('playing', multi)).toBe('Playing now · 6 players on 2 servers')
+        expect(playingTitle(multi)).toBe('Playing now · 6 players on 2 servers')
     })
 
     it('titles an empty table by its name alone and gives it a short line', () => {
         const none = buildServerSections([], DEFAULT_FILTERS)
-        expect(sectionTitle('playing', none)).toBe('Playing now')
-        expect(sectionTitle('free', none)).toBe('Free')
-        expect(sectionEmptyLine('playing', false)).toBe('Nobody is playing right now.')
-        expect(sectionEmptyLine('free', false)).toBe('No free servers right now.')
-        expect(sectionEmptyLine('playing', true)).toBe('No servers with players match your filters.')
-        expect(sectionEmptyLine('free', true)).toBe('No free servers match your filters.')
+        expect(playingTitle(none)).toBe('Playing now')
+        expect(playingEmptyLine(false)).toBe('Nobody is playing right now.')
+        expect(playingEmptyLine(true)).toBe('No servers with players match your filters.')
     })
 })
 

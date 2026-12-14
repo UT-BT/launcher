@@ -87,12 +87,12 @@ function tables(page: Page): Locator {
     return page.getByRole('main').locator('table')
 }
 
-function section(page: Page, id: 'playing' | 'free'): Locator {
-    return page.getByRole('main').locator(`section[data-server-table="${id}"]`)
+function playing(page: Page): Locator {
+    return page.getByRole('main').locator('section[data-server-table="playing"]')
 }
 
-async function rowIds(page: Page, id: 'playing' | 'free'): Promise<string[]> {
-    return section(page, id).locator('tbody > tr').evaluateAll(rows => rows.map(tr => {
+async function rowIds(page: Page): Promise<string[]> {
+    return playing(page).locator('tbody > tr').evaluateAll(rows => rows.map(tr => {
         const group = tr.getAttribute('data-sync-group')
         if (group) return `group ${group}`
         const row = tr.getAttribute('data-server-row')
@@ -108,21 +108,28 @@ function serverRow(page: Page, id: string): Locator {
 test.describe('desktop', () => {
     test.skip(({ isMobile }) => isMobile, 'desktop layout only')
 
-    test('Playing now and Free are two tables, each under a heading with its counts, with no divider rows', async ({ page }) => {
+    test('Playing now is the one table, under a heading with its counts, with no Free table and no divider rows', async ({ page }) => {
         await openServers(page)
-        await expect(serverRow(page, 'free-uk')).toBeVisible()
-        await expect(tables(page)).toHaveCount(2)
-        await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
-            'Playing now · 6 players on 5 servers', 'Free · 2 servers',
-        ])
-        expect(await rowIds(page, 'playing')).toEqual(['group 7', '  alpha', '  bravo', '  charlie', 'casual', 'busy'])
-        expect(await rowIds(page, 'free')).toEqual(['free-de', 'free-uk'])
-        for (const id of ['playing', 'free'] as const) {
-            await expect(section(page, id).locator('thead th')).toHaveCount(6)
-            await expect(section(page, id).locator('[data-server-section]')).toHaveCount(1)
-            await expect(section(page, id).locator('tbody [data-server-section]')).toHaveCount(0)
-        }
+        await expect(serverRow(page, 'busy')).toBeVisible()
+        await expect(tables(page)).toHaveCount(1)
+        await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Playing now · 6 players on 5 servers'])
+        expect(await rowIds(page)).toEqual(['group 7', '  alpha', '  bravo', '  charlie', 'casual', 'busy'])
+        await expect(page.getByRole('main').locator('section[data-server-table="free"]')).toHaveCount(0)
+        await expect(serverRow(page, 'free-de')).toHaveCount(0)
+        await expect(serverRow(page, 'free-uk')).toHaveCount(0)
+        await expect(playing(page).locator('thead th')).toHaveCount(6)
+        await expect(playing(page).locator('[data-server-section]')).toHaveCount(1)
+        await expect(playing(page).locator('tbody [data-server-section]')).toHaveCount(0)
         await expect(page.getByText('Currently 6 players on 7 servers')).toBeVisible()
+    })
+
+    test('on the web, a plain line counts the free servers and there is no Join empty server button', async ({ page }) => {
+        await openServers(page)
+        await expect(page.locator('[data-free-now]')).toHaveText('2 servers free right now')
+        await expect(page.getByRole('button', { name: 'Join empty server' })).toHaveCount(0)
+        await expect(page.locator('[data-join-empty]')).toHaveCount(0)
+        await page.getByRole('group', { name: 'Region' }).getByRole('button', { name: 'UK' }).click()
+        await expect(page.locator('[data-free-now]')).toHaveText('2 servers free right now')
     })
 
     test('a synced group is one block: a header reading N playing with no map, free count or dots, then member rows each with their own map', async ({ page }) => {
@@ -152,17 +159,17 @@ test.describe('desktop', () => {
         await expect(alpha.getByText('AmberFox', { exact: true })).toBeVisible()
         await expect(alpha.getByRole('button', { name: '1 watching' })).toBeVisible()
         await expect(alpha.getByText('Watcher')).toHaveCount(0)
-        const uk = serverRow(page, 'free-uk')
-        await expect(uk.getByRole('img', { name: 'United Kingdom · Certified Server #6', exact: true })).toBeVisible()
-        await expect(uk.getByText('Free', { exact: true })).toBeVisible()
-        await expect(uk.getByRole('button', { name: 'Favorite UK 6' })).toBeVisible()
-        await expect(uk.locator('[data-watching], [role="img"][aria-label$="watching"]')).toHaveCount(0)
+        const pl = serverRow(page, 'busy')
+        await expect(pl.getByRole('img', { name: 'Poland · Certified Server #1', exact: true })).toBeVisible()
+        await expect(pl.getByRole('button', { name: 'Favorite PL 1' })).toBeVisible()
+        await expect(pl.locator('[data-watching], [role="img"][aria-label$="watching"]')).toHaveCount(0)
+        await expect(serverRow(page, 'charlie').getByText('Free', { exact: true })).toBeVisible()
         await expect(tables(page).getByRole('button', { name: /^(Play|Watch|Join|Spec)$/ })).toHaveCount(0)
         await expect(tables(page).locator('[data-server-type]')).toHaveCount(1)
     })
 
     test('a server with no known region shows its short name instead of a flag', async ({ page }) => {
-        await openServers(page, { servers: [...SERVERS, row('far', 8, 'Atlantis', { map_name: 'CTF-BT-Deep' })] })
+        await openServers(page, { servers: [...SERVERS, row('far', 8, 'Atlantis', { map_name: 'CTF-BT-Deep', player_count: 1, players: [person('32', 'DeepRunner')] })] })
         const far = serverRow(page, 'far')
         await expect(far.getByText('ATL 8', { exact: true })).toBeVisible()
         await expect(far.locator('[data-server-flag]')).toHaveCount(0)
@@ -216,7 +223,7 @@ test.describe('desktop', () => {
         await expect(casual.locator('[data-server-player]')).toHaveText(/Ann\s*\+2\s*3\/12/)
     })
 
-    test('region chips, the Synced toggle and one search narrow both tables; an empty one says so', async ({ page }) => {
+    test('region chips, the Synced toggle and one search narrow the table; an empty one says so', async ({ page }) => {
         await openServers(page)
         const regions = page.getByRole('group', { name: 'Region' })
         await expect(regions.getByRole('button')).toHaveText(['All', 'DE', 'PL', 'UK'])
@@ -226,38 +233,39 @@ test.describe('desktop', () => {
 
         await regions.getByRole('button', { name: 'UK' }).click()
         await expect(regions.getByRole('button', { name: 'UK' })).toHaveAttribute('aria-pressed', 'true')
+        await expect(tables(page).locator('tr[data-server-row]')).toHaveCount(0)
+        await expect(playing(page)).toContainText('No servers with players match your filters.')
+        await expect(playing(page).getByRole('heading', { level: 2 })).toHaveText('Playing now')
+        await regions.getByRole('button', { name: 'PL' }).click()
         await expect(tables(page).locator('tr[data-server-row]')).toHaveCount(1)
-        await expect(section(page, 'playing')).toContainText('No servers with players match your filters.')
-        await expect(section(page, 'playing').getByRole('heading', { level: 2 })).toHaveText('Playing now')
-        await expect(section(page, 'free').getByRole('heading', { level: 2 })).toHaveText('Free · 1 server')
         await regions.getByRole('button', { name: 'All' }).click()
 
         await page.getByRole('button', { name: 'Synced' }).click()
         await expect(tables(page).locator('tr[data-server-row]')).toHaveCount(3)
         await expect(tables(page).locator('tr[data-sync-group]')).toHaveCount(1)
-        await expect(section(page, 'free')).toContainText('No free servers match your filters.')
         await page.getByRole('button', { name: 'Synced' }).click()
 
         const search = page.getByRole('searchbox', { name: 'Search maps, servers and players' })
         await search.fill('basalt')
-        expect(await rowIds(page, 'playing')).toEqual(['group 7', '  bravo'])
-        expect(await rowIds(page, 'free')).toEqual(['empty: No free servers match your filters.'])
-        await search.fill('harbor')
+        expect(await rowIds(page)).toEqual(['group 7', '  bravo'])
+        await search.fill('lonely')
         await expect(tables(page).locator('tr[data-server-row]')).toHaveCount(1)
-        await expect(serverRow(page, 'free-uk')).toBeVisible()
+        await expect(serverRow(page, 'busy')).toBeVisible()
+        await search.fill('harbor')
+        expect(await rowIds(page)).toEqual(['empty: No servers with players match your filters.'])
         await search.fill('nothing like this')
-        await expect(tables(page)).toHaveCount(2)
-        await expect(section(page, 'playing')).toContainText('No servers with players match your filters.')
-        await expect(section(page, 'free')).toContainText('No free servers match your filters.')
+        await expect(tables(page)).toHaveCount(1)
+        await expect(playing(page)).toContainText('No servers with players match your filters.')
         await page.getByRole('button', { name: 'Clear search' }).click()
-        await expect(tables(page).locator('tr[data-server-row]')).toHaveCount(7)
+        await expect(tables(page).locator('tr[data-server-row]')).toHaveCount(5)
     })
 
-    test('with no servers, both tables stay with a short line each', async ({ page }) => {
+    test('with nobody playing, the table says so and the count line says how many are free', async ({ page }) => {
         await openServers(page, { servers: [] })
-        await expect(section(page, 'playing')).toContainText('Nobody is playing right now.')
-        await expect(section(page, 'free')).toContainText('No free servers right now.')
-        await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Playing now', 'Free'])
+        await expect(playing(page)).toContainText('Nobody is playing right now.')
+        await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Playing now'])
+        await expect(page.locator('[data-free-now]')).toHaveText('No servers free right now')
+        await expect(playing(page).getByRole('button', { name: 'Join empty server' })).toHaveCount(0)
     })
 
     test('signed in, a friend gets the Friend tag after their name with no icon in front, the group counts its friends, and Friends playing keeps their servers', async ({ page }) => {
@@ -277,7 +285,6 @@ test.describe('desktop', () => {
         await page.getByRole('button', { name: 'Friends playing' }).click()
         await expect(tables(page).locator('tr[data-server-row]')).toHaveCount(1)
         await expect(serverRow(page, 'alpha')).toBeVisible()
-        await expect(section(page, 'free')).toContainText('No free servers match your filters.')
     })
 
     test('signed out there is no Friend tag and no friends count', async ({ page }) => {
@@ -323,36 +330,31 @@ test.describe('desktop', () => {
             const height = (await serverRow(page, 'alpha').boundingBox())!.height
             expect(height).toBeGreaterThanOrEqual(44)
             expect(height).toBeLessThanOrEqual(52)
-            for (const id of ['playing', 'free'] as const) {
-                const shell = section(page, id).locator('table').locator('xpath=..')
-                expect(await shell.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
-            }
+            const shell = playing(page).locator('table').locator('xpath=..')
+            expect(await shell.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
         })
     }
 
     for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
-        test(`at ${viewport.width}×${viewport.height} with the sidebar expanded every column shows in both tables without sideways scroll`, async ({ page }) => {
+        test(`at ${viewport.width}×${viewport.height} with the sidebar expanded every column shows in the table without sideways scroll`, async ({ page }) => {
             await page.setViewportSize(viewport)
             await openServers(page)
             expect(await railWidth(page)).toBeGreaterThan(200)
-            await expect(serverRow(page, 'free-uk')).toBeVisible()
-            for (const id of ['playing', 'free'] as const) {
-                const table = section(page, id).locator('table')
-                const headers = await table.locator('thead th').allTextContents()
-                expect(headers.map(header => header.trim())).toEqual(['', 'Map', 'Server', 'Player', 'Watching', ''])
-                const shell = table.locator('xpath=..')
-                expect(await shell.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
-                const shellBox = (await shell.boundingBox())!
-                const sample = id === 'playing' ? 'alpha' : 'free-uk'
+            await expect(serverRow(page, 'busy')).toBeVisible()
+            const table = playing(page).locator('table')
+            const headers = await table.locator('thead th').allTextContents()
+            expect(headers.map(header => header.trim())).toEqual(['', 'Map', 'Server', 'Player', 'Watching', ''])
+            const shell = table.locator('xpath=..')
+            expect(await shell.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+            const shellBox = (await shell.boundingBox())!
+            for (const sample of ['alpha', 'busy']) {
                 for (const cell of await serverRow(page, sample).locator('td').all()) {
                     const box = (await cell.boundingBox())!
                     expect(box.x + box.width).toBeLessThanOrEqual(shellBox.x + shellBox.width + 1)
                 }
             }
-            const lefts = await tables(page).evaluateAll(all => all.map(table => [...table.querySelectorAll('thead th')].map(th => th.getBoundingClientRect().left)))
-            lefts[0].forEach((left, index) => expect(Math.abs(left - lefts[1][index])).toBeLessThanOrEqual(1))
-            for (const id of ['alpha', 'free-uk']) {
+            for (const id of ['alpha', 'busy']) {
                 const height = (await serverRow(page, id).boundingBox())!.height
                 expect(height).toBeGreaterThanOrEqual(44)
                 expect(height).toBeLessThanOrEqual(52)
@@ -362,24 +364,21 @@ test.describe('desktop', () => {
     }
 })
 
-test('on a 360 px phone the two sections stack as cards under their headings, with flags, chips, no Play or Watch, and nothing scrolls sideways', async ({ page }) => {
+test('on a 360 px phone Playing now stacks as cards under its heading, with flags, chips, the free count line, no Play, Watch or Join empty server, and nothing scrolls sideways', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     await openServers(page)
     const main = page.getByRole('main')
-    const playing = main.getByRole('list', { name: 'Playing now', exact: true })
-    const free = main.getByRole('list', { name: 'Free', exact: true })
-    await expect(playing).toBeVisible()
-    await expect(free).toBeVisible()
-    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Playing now · 6 players on 5 servers', 'Free · 2 servers'])
-    await expect(playing.locator(':scope > [role="listitem"]')).toHaveCount(6)
-    await expect(playing.locator(':scope > [role="listitem"]').first()).toHaveText(/^Synced group\s*3 servers\s*2 playing$/)
-    const freeCards = free.locator(':scope > [role="listitem"]')
-    await expect(freeCards).toHaveCount(2)
-    const uk = freeCards.filter({ has: page.locator('[data-server-row="free-uk"]') })
-    await expect(uk).toContainText('Harbor')
-    await expect(uk).toContainText('Free')
-    await expect(uk.getByRole('img', { name: 'United Kingdom · Certified Server #6', exact: true })).toBeVisible()
-    await expect(main.getByRole('button', { name: /^(Play|Watch)$/ })).toHaveCount(0)
+    const cards = main.getByRole('list', { name: 'Playing now', exact: true })
+    await expect(cards).toBeVisible()
+    await expect(main.getByRole('list', { name: 'Free', exact: true })).toHaveCount(0)
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Playing now · 6 players on 5 servers'])
+    await expect(cards.locator(':scope > [role="listitem"]')).toHaveCount(6)
+    await expect(cards.locator(':scope > [role="listitem"]').first()).toHaveText(/^Synced group\s*3 servers\s*2 playing$/)
+    const pl = cards.locator(':scope > [role="listitem"]').filter({ has: page.locator('[data-server-row="busy"]') })
+    await expect(pl).toContainText('Lonely')
+    await expect(pl.getByRole('img', { name: 'Poland · Certified Server #1', exact: true })).toBeVisible()
+    await expect(page.locator('[data-free-now]')).toHaveText('2 servers free right now')
+    await expect(main.getByRole('button', { name: /^(Play|Watch|Join empty server)$/ })).toHaveCount(0)
     await expect(page.getByRole('group', { name: 'Region' }).getByRole('button', { name: 'UK' })).toBeAttached()
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
 })
@@ -409,7 +408,9 @@ const HARNESS = `/@fs/${path.resolve(__dirname, 'serverRowsHarness.html').replac
 
 const MANY_SERVERS = [
     ...SERVERS,
-    ...Array.from({ length: 24 }, (_, i) => row(`extra-${i}`, 20 + i, 'Germany', { map_name: `CTF-BT-Extra${i}` })),
+    ...Array.from({ length: 24 }, (_, i) => row(`extra-${i}`, 20 + i, 'United Kingdom', {
+        map_name: `CTF-BT-Extra${i}`, player_count: 1, players: [person(String(500 + i), `Runner${i}`)],
+    })),
 ]
 
 interface Box { x: number; y: number; width: number; height: number }
@@ -494,10 +495,10 @@ test.describe('the page fits', () => {
                 const lastBox = (await last.boundingBox())!
                 expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(pillBox.y)
 
-                const shellWidth = (await section(page, 'playing').locator('table').locator('xpath=..').boundingBox())!.width
+                const shellWidth = (await playing(page).locator('table').locator('xpath=..').boundingBox())!.width
                 await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort())
                 await page.goto(`${HARNESS}?width=${Math.round(shellWidth)}`)
-                await expect(page.locator('table')).toHaveCount(2)
+                await expect(page.locator('table')).toHaveCount(1)
                 await expect(page.locator('table').first().locator('thead th')).toHaveCount(7)
                 await expect(page.locator('tr[data-server-row="s41"] [data-server-flag]')).toBeVisible()
                 await expect(page.locator('tr[data-server-row="s41"] [data-watching]')).toBeVisible()

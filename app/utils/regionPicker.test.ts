@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Server } from '@/app/utils/server-utils'
-import { OTHER_REGION, pickerMode, regionGroups, selectedRegion, selectedServer } from './regionPicker'
+import { OTHER_REGION, pickerMode, regionGroups, regionServers, selectedIn, selectedRegion, selectedServer } from './regionPicker'
 
 function server(n: number, region: string | null, ping?: number): { server: Server } {
     return {
@@ -87,5 +87,26 @@ describe('the selection', () => {
         const withoutGermany = regionGroups([server(1, 'Germany', 60), server(2, 'Poland', 30), server(4, 'Germany', 50)], new Set(['srv-1', 'srv-4']))
         expect(pickerMode(selectedRegion(withoutGermany, 'germany'), 'germany')).toBe('region')
         expect(pickerMode(null, 'germany')).toBe('region')
+    })
+})
+
+describe('a wider list for the specific servers', () => {
+    const counted = [server(1, 'Germany', 60), server(2, 'Poland', 30)]
+    const listed = [server(3, ' germany ', 90), server(1, 'Germany', 60), server(2, 'Poland', 30), server(4, null, 10)]
+    const regions = regionGroups(counted)
+
+    it('lists every server of the selected region from the wider list, in its order, and only the region when none is given', () => {
+        const germany = selectedRegion(regions, 'germany')
+        expect(regionServers(germany, listed).map(item => item.server.id)).toEqual(['srv-3', 'srv-1'])
+        expect(regionServers(germany).map(item => item.server.id)).toEqual(['srv-1'])
+        expect(regionServers(null, listed)).toEqual([])
+    })
+
+    it('preselects the lowest ping in the list, and keeps a server you picked while it is listed', () => {
+        const germany = regionServers(selectedRegion(regions, 'germany'), listed)
+        expect(selectedIn(germany, null)?.server.id).toBe('srv-1')
+        expect(selectedIn(germany, 'srv-3')?.server.id).toBe('srv-3')
+        expect(selectedIn(germany, 'srv-2')?.server.id).toBe('srv-1')
+        expect(selectedIn([], null)).toBeNull()
     })
 })

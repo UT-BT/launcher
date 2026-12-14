@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRefreshCooldown } from '@/app/hooks/useRefreshCooldown'
 import { useRegisterPageRefresh } from '@/app/components/navigation/PageRefreshContext'
 import { useNavScrollRestore } from '@/app/components/navigation/useNavScrollRestore'
-import { AlertCircle, CircleDot, HelpCircle, RefreshCw, Search, UserCheck, Users, X } from 'lucide-react'
+import { AlertCircle, HelpCircle, RefreshCw, Search, UserCheck, Users, X } from 'lucide-react'
 import { Modal } from '@/app/components/ui/modal'
 import { Tutorial } from '@/app/components/shared/Tutorial'
 import { useTutorialState } from '@/app/components/shared/useTutorialState'
@@ -10,10 +10,12 @@ import { buildSteps as buildServerTutorialSteps } from '@/app/components/pages/s
 import { cn } from '@/lib/utils'
 import { useLogger } from '@/app/hooks/use-logger'
 import {
-    DEFAULT_FILTERS, SEARCH_MAX_LENGTH, buildServerSections, regionCode, sanitizeServerFilters, sectionCounts, sectionEmptyLine,
-    sectionName, sectionServers, serverTables, syncedGroupCounts,
-    type FilterState, type ServerPreset, type ServerPresetFilters, type ServerRow, type ServerSectionId, type SyncedGroup,
+    DEFAULT_FILTERS, PLAYING_NOW, SEARCH_MAX_LENGTH, buildServerSections, playingCounts, playingEmptyLine, playingRows, regionCode,
+    sanitizeServerFilters, sectionServers, syncedGroupCounts,
+    type FilterState, type ServerPreset, type ServerPresetFilters, type ServerRow, type SyncedGroup,
 } from '@/app/utils/server-utils'
+import { freeServers } from '@/app/utils/joinEmpty'
+import { FreeNowLine, JoinEmptyButton, PlayingEmptyState } from '@/app/components/pages/servers/JoinEmptyButton'
 import {
     SyncIcon, SyncedGroupCounts, SyncedGroupHeader, SyncedGroupTitle,
 } from '@/app/components/pages/servers/ServerGroup'
@@ -54,16 +56,13 @@ import {
     type ResponsiveColumn,
 } from '@/app/components/shared/DataTable'
 
+const JoinEmptyModal = lazy(() => import('@/app/components/pages/servers/JoinEmptyModal'))
+
 const AUTO_REFRESH_MS = 60_000
+const SKELETON_ROWS = 5
 const NO_ANSWERS: PlayAnswers = new Map()
 
 const SEARCH_LABEL = 'Search maps, servers and players'
-const SECTIONS: readonly ServerSectionId[] = ['playing', 'free']
-
-const SECTION_ICON: Record<ServerSectionId, { icon: typeof Users; tint: string }> = {
-    playing: { icon: Users, tint: 'bg-accent-500/15 text-accent-300' },
-    free: { icon: CircleDot, tint: 'bg-emerald-500/15 text-emerald-400' },
-}
 
 const newPresetId = (): string => {
     try { return crypto.randomUUID() }
@@ -126,6 +125,8 @@ export function ServerBrowserPage({
     const firstRowPlayerRef = useRef<HTMLElement | null>(null)
     const firstRowActionsRef = useRef<HTMLElement | null>(null)
     const firstGroupActionsRef = useRef<HTMLDivElement | null>(null)
+    const joinEmptyRef = useRef<HTMLDivElement | null>(null)
+    const [joinEmptyOpen, setJoinEmptyOpen] = useState(false)
 
     const tutorial = useTutorialState('utbt:serversPageTutorial:v1')
     const [tutorialActive, setTutorialActive] = useState(false)
@@ -235,8 +236,9 @@ export function ServerBrowserPage({
         () => buildServerSections(caches.servers, filters, friendIds),
         [caches.servers, filters, friendIds],
     )
-    const tables = useMemo(() => serverTables(sections), [sections])
+    const rows = useMemo(() => playingRows(sections), [sections])
     const shownServers = useMemo(() => sectionServers(sections), [sections])
+    const freeCount = useMemo(() => freeServers(caches.servers).length, [caches.servers])
 
     const totalPlayerCount = useMemo(
         () => shownServers.reduce((sum, s) => sum + s.player_count, 0),
@@ -304,18 +306,9 @@ export function ServerBrowserPage({
 
     const columns = useMemo(() => serverColumnSpecs({ ping: capabilities.ping, game: capabilities.game }), [])
 
-    const [resolved, setResolved] = useState<Record<ServerSectionId, Set<ServerColumnId> | null>>({ playing: null, free: null })
-    const resolvePlaying = useCallback((ids: Set<string>) => {
-        setResolved(prev => ({ ...prev, playing: ids as Set<ServerColumnId> }))
-    }, [])
-    const resolveFree = useCallback((ids: Set<string>) => {
-        setResolved(prev => ({ ...prev, free: ids as Set<ServerColumnId> }))
-    }, [])
-    const onResolve: Record<ServerSectionId, (ids: Set<string>) => void> = { playing: resolvePlaying, free: resolveFree }
-    const visibleColumnsOf = (section: ServerSectionId) => {
-        const ids = resolved[section]
-        return columns.filter(column => !ids || ids.has(column.id))
-    }
+    const [resolved, setResolved] = useState<Set<ServerColumnId> | null>(null)
+    const onResolve = useCallback((ids: Set<string>) => setResolved(ids as Set<ServerColumnId>), [])
+    const visibleColumns = columns.filter(column => !resolved || resolved.has(column.id))
 
     const rowJoin: RowJoin | null = capabilities.game ? {
         disabledReason: gameDisabledReason(installationStatus),
@@ -371,10 +364,9 @@ export function ServerBrowserPage({
         cell: row => row.kind === 'server' ? serverCell(column.id, row.server) : null,
     }))
 
-    const allRows = [...tables.playing, ...tables.free]
-    const firstServerId = allRows.find(row => row.kind === 'server')?.server.id
-    const firstSingleId = allRows.flatMap(row => row.kind === 'server' && row.groupId === null ? [row.server.id] : [])[0]
-    const firstGroupId = allRows.flatMap(row => row.kind === 'group' ? [row.group.id] : [])[0]
+    const firstServerId = rows.find(row => row.kind === 'server')?.server.id
+    const firstSingleId = rows.flatMap(row => row.kind === 'server' && row.groupId === null ? [row.server.id] : [])[0]
+    const firstGroupId = rows.flatMap(row => row.kind === 'group' ? [row.group.id] : [])[0]
 
     const cellRef = (id: ServerColumnId, server: Server) => {
         if (id === 'player' && server.id === firstServerId) return firstRowPlayerRef as React.RefObject<HTMLTableCellElement>
@@ -440,85 +432,84 @@ export function ServerBrowserPage({
         return row.groupId !== null ? cn('bg-accent-500/[0.03]', GROUP_EDGE) : undefined
     }
 
-    const skeletonCount = (section: ServerSectionId) => section === 'playing' ? 5 : 3
+    const joinEmptyButton = (ref?: React.Ref<HTMLDivElement>) => rowJoin && (
+        <JoinEmptyButton
+            count={showSkeleton ? null : freeCount}
+            gameReason={rowJoin.disabledReason}
+            onOpen={() => setJoinEmptyOpen(true)}
+            buttonRef={ref}
+        />
+    )
 
-    const cardPlaceholder = (section: ServerSectionId) => showSkeleton ? (
-        Array.from({ length: skeletonCount(section) }).map((_, i) => (
+    const emptyState = <PlayingEmptyState line={playingEmptyLine(hasActiveFilters)} join={joinEmptyButton()} />
+
+    const cardPlaceholder = showSkeleton ? (
+        Array.from({ length: SKELETON_ROWS }).map((_, i) => (
             <div key={i} className="h-14 mx-3 my-2 rounded-lg bg-hairline/5 animate-pulse" />
         ))
-    ) : tables[section].length === 0 ? (
-        <div className="px-4 py-6 text-center text-sm text-muted-foreground" data-server-empty={section}>{sectionEmptyLine(section, hasActiveFilters)}</div>
+    ) : rows.length === 0 ? (
+        <div className="px-4 py-6 text-center text-sm text-muted-foreground">{emptyState}</div>
     ) : undefined
 
-    const sectionHeading = (section: ServerSectionId) => {
-        const counts = showSkeleton ? null : sectionCounts(section, sections)
-        const { icon: Icon, tint } = SECTION_ICON[section]
-        return (
+    const counts = showSkeleton ? null : playingCounts(sections)
+
+    const playingTable = (
+        <section className="space-y-2 shrink-0" data-server-table="playing">
             <div className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden className={cn('inline-flex size-6 shrink-0 items-center justify-center rounded-md', tint)}>
-                    <Icon className="size-3.5" />
+                <span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-accent-500/15 text-accent-300">
+                    <Users className="size-3.5" />
                 </span>
                 <h2
-                    ref={section === 'playing' ? firstSectionRef as React.RefObject<HTMLHeadingElement> : undefined}
+                    ref={firstSectionRef as React.RefObject<HTMLHeadingElement>}
                     className="min-w-0 truncate text-sm font-bold text-foreground"
-                    data-server-section={section}
+                    data-server-section="playing"
                 >
-                    {sectionName(section)}
+                    {PLAYING_NOW}
                     {counts && <>{' '}<span className="font-medium text-muted-foreground tabular-nums">· {counts}</span></>}
                 </h2>
                 <span aria-hidden className="h-px min-w-6 flex-1 bg-hairline/10" />
             </div>
-        )
-    }
-
-    const serverTable = (section: ServerSectionId) => {
-        const rows = tables[section]
-        const visibleColumns = visibleColumnsOf(section)
-        return (
-            <section key={section} className="space-y-2 shrink-0" data-server-table={section}>
-                {sectionHeading(section)}
-                <DataTableShell
-                    responsive={{
-                        columns: serverColumns,
-                        onResolve: onResolve[section],
-                        nameFloorRem: MAP_FLOOR_REM,
-                        compactAriaLabel: sectionName(section),
-                        cards: {
-                            rows,
-                            rowKey: serverRowKey,
-                            face: cardFace,
-                            rowClassName: cardClass,
-                            placeholder: cardPlaceholder(section),
-                        },
-                    }}
-                >
-                    <DataTableHeaderRow theadDataAttr="data-utbt-servers-thead">
-                        {visibleColumns.map(column => (
-                            <DataTableHeaderCell
-                                key={column.id}
-                                width={column.width}
-                                align={column.align}
-                                className="normal-case tracking-normal whitespace-nowrap"
-                            >
-                                {column.header || null}
-                            </DataTableHeaderCell>
-                        ))}
-                    </DataTableHeaderRow>
-                    <tbody>
-                        {showSkeleton ? (
-                            Array.from({ length: skeletonCount(section) }).map((_, i) => (
-                                <DataTableSkeletonRow key={i} columnCount={visibleColumns.length} />
-                            ))
-                        ) : rows.length === 0 ? (
-                            <DataTableEmpty colSpan={visibleColumns.length} message={sectionEmptyLine(section, hasActiveFilters)} />
-                        ) : (
-                            rows.map(row => <ServerTableRow key={serverRowKey(row)} row={row} columns={visibleColumns} cells={rowCells} />)
-                        )}
-                    </tbody>
-                </DataTableShell>
-            </section>
-        )
-    }
+            <DataTableShell
+                responsive={{
+                    columns: serverColumns,
+                    onResolve,
+                    nameFloorRem: MAP_FLOOR_REM,
+                    compactAriaLabel: PLAYING_NOW,
+                    cards: {
+                        rows,
+                        rowKey: serverRowKey,
+                        face: cardFace,
+                        rowClassName: cardClass,
+                        placeholder: cardPlaceholder,
+                    },
+                }}
+            >
+                <DataTableHeaderRow theadDataAttr="data-utbt-servers-thead">
+                    {visibleColumns.map(column => (
+                        <DataTableHeaderCell
+                            key={column.id}
+                            width={column.width}
+                            align={column.align}
+                            className="normal-case tracking-normal whitespace-nowrap"
+                        >
+                            {column.header || null}
+                        </DataTableHeaderCell>
+                    ))}
+                </DataTableHeaderRow>
+                <tbody>
+                    {showSkeleton ? (
+                        Array.from({ length: SKELETON_ROWS }).map((_, i) => (
+                            <DataTableSkeletonRow key={i} columnCount={visibleColumns.length} />
+                        ))
+                    ) : rows.length === 0 ? (
+                        <DataTableEmpty colSpan={visibleColumns.length} message={emptyState} />
+                    ) : (
+                        rows.map(row => <ServerTableRow key={serverRowKey(row)} row={row} columns={visibleColumns} cells={rowCells} />)
+                    )}
+                </tbody>
+            </DataTableShell>
+        </section>
+    )
 
     const pickRegion = (region: string | null) => updateFilters({
         ...filters,
@@ -527,8 +518,8 @@ export function ServerBrowserPage({
 
     return (
         <div className="space-y-4 flex flex-col overflow-hidden">
-            <div className="flex items-end justify-between shrink-0">
-                <div>
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 shrink-0">
+                <div className="min-w-0">
                     <h1 className="text-2xl font-bold text-foreground leading-tight">Servers</h1>
                     {!showSkeleton ? (
                         <p className="text-xs text-muted-foreground mt-0.5">
@@ -538,16 +529,20 @@ export function ServerBrowserPage({
                     ) : (
                         <div className="h-3 w-40 bg-hairline/5 rounded mt-1.5 animate-pulse" />
                     )}
+                    {!rowJoin && !showSkeleton && <FreeNowLine count={freeCount} />}
                 </div>
-                <button
-                    type="button"
-                    onClick={startTutorial}
-                    aria-label="Restart Servers tutorial"
-                    title="Launch tutorial"
-                    className="p-2 touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-hairline/5 transition-colors cursor-pointer"
-                >
-                    <HelpCircle className="size-4" />
-                </button>
+                <div className="ml-auto flex items-center gap-2">
+                    {joinEmptyButton(joinEmptyRef)}
+                    <button
+                        type="button"
+                        onClick={startTutorial}
+                        aria-label="Restart Servers tutorial"
+                        title="Launch tutorial"
+                        className="p-2 touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-hairline/5 transition-colors cursor-pointer"
+                    >
+                        <HelpCircle className="size-4" />
+                    </button>
+                </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -659,7 +654,18 @@ export function ServerBrowserPage({
                 />
             )}
 
-            {SECTIONS.map(serverTable)}
+            {playingTable}
+
+            {joinEmptyOpen && (
+                <Suspense fallback={null}>
+                    <JoinEmptyModal
+                        seed={caches.servers}
+                        accessToken={accessToken}
+                        favoriteServerIds={favoriteServerIds}
+                        onClose={() => setJoinEmptyOpen(false)}
+                    />
+                </Suspense>
+            )}
 
             <ErrorModal
                 isOpen={launchNotice !== null}
@@ -704,6 +710,7 @@ export function ServerBrowserPage({
                             firstRowPlayerRef,
                             firstRowActionsRef,
                             firstGroupActionsRef,
+                            joinEmptyRef,
                         },
                         { setPresetsMenuOpen },
                         { canJoin: capabilities.game },

@@ -12,6 +12,7 @@ export interface StepRefs {
     firstRowPlayerRef: React.RefObject<HTMLElement | null>
     firstRowActionsRef: React.RefObject<HTMLElement | null>
     firstGroupActionsRef: React.RefObject<HTMLElement | null>
+    joinEmptyRef: React.RefObject<HTMLElement | null>
 }
 
 export interface StepActions {
@@ -30,6 +31,12 @@ export const GROUP_STEP: TutorialStep = {
     id: 'group',
     title: 'One Play and one Watch per synced group',
     body: `${GROUP_RULE}\n\n${GROUP_WATCH_RULE}`,
+}
+
+export const JOIN_EMPTY_STEP: TutorialStep = {
+    id: 'join-empty',
+    title: 'Join empty server',
+    body: 'Want to play on your own? Join empty server picks a free server in the region you choose and starts your game on it. The count beside it says how many servers are free.\n\nChoose a specific server in the window to pick one yourself.',
 }
 
 export function buildSteps(refs: StepRefs, actions: StepActions, { canJoin }: StepOptions): TutorialStep[] {
@@ -65,23 +72,24 @@ export function buildSteps(refs: StepRefs, actions: StepActions, { canJoin }: St
             onEnter: () => actions.setPresetsMenuOpen(true),
             onExit: () => actions.setPresetsMenuOpen(false),
         },
+        ...(canJoin ? [{ ...JOIN_EMPTY_STEP, targetRef: refs.joinEmptyRef }] : []),
         {
             id: 'sections',
-            title: 'Playing now and Free',
-            body: 'Two tables, each with its count. Playing now lists synced groups first, each under one header, then the other occupied servers by ping. Free lists the empty servers by ping. Filters and search apply to both.',
+            title: 'Playing now',
+            body: 'The servers with players, with their count. Synced groups come first, each under one header, then the other servers by ping. Filters and search apply to it.',
             targetRef: refs.firstSectionRef,
         },
         {
             id: 'player',
             title: 'Who is playing',
-            body: 'Each server shows its region\'s flag (point at it or tap it for the full name) and its player, with a Friend tag after a friend\'s name, or Free when nobody is on it.\n\nPoint at or tap the eye under Watching to see who is spectating.',
+            body: 'Each server shows its region\'s flag (point at it or tap it for the full name) and its player, with a Friend tag after a friend\'s name, or Free on a group server nobody is on.\n\nPoint at or tap the eye under Watching to see who is spectating.',
             targetRef: refs.firstRowPlayerRef,
         },
         {
             id: 'actions',
             title: canJoin ? 'Play, Watch and favorites' : 'Favorites',
             body: canJoin
-                ? 'Play takes a free server. Watch spectates an occupied one. The launcher sets up your game and starts it.\n\nStar a server to keep it on your Home page.'
+                ? 'Play joins a server with a free slot. Watch spectates an occupied one. The launcher sets up your game and starts it.\n\nStar a server to keep it on your Home page.'
                 : 'Star a server to keep it on your Home page.',
             targetRef: refs.firstRowActionsRef,
         },

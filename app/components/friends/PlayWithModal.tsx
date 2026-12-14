@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from '@/app/components/ui/modal'
 import { capabilities, fetchGatewayServers } from '@/app/platform'
+import { useFreshServers } from '@/app/hooks/useFreshServers'
 import { useRegionPicker } from '@/app/hooks/useRegionPicker'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
 import { runAsk, type AskDeps } from '@/app/utils/askToPlayFlow'
@@ -14,46 +15,10 @@ import type { Server } from '@/app/utils/server-utils'
 import { cancelAsk, createAsk, readAsk } from '@/app/utils/syncAsks'
 import { createHold, readHold } from '@/app/utils/syncHolds'
 import { PlayWithBody, PlayWithFooter, type PlayWithPhase } from './PlayWithView'
-import { WATCH_MESSAGES, isGameOpen, launchPlayer, pingMissing, spectate } from './playWithGame'
+import { WATCH_MESSAGES, isGameOpen, launchPlayer, spectate } from './playWithGame'
 import { playWith, usePlayWith, type PlayWithRequest } from './playWithState'
 
 const nextNonce = createNonceSource()
-
-function withPings(servers: Server[], pings: ReadonlyMap<string, number>): Server[] {
-    return servers.map(server => {
-        const ping = pings.get(server.ip)
-        return ping === undefined || server.ping !== undefined ? server : { ...server, ping }
-    })
-}
-
-function useFreshServers(seed: Server[] | null) {
-    const [servers, setServers] = useState<Server[]>(seed ?? [])
-    const [loading, setLoading] = useState(true)
-    const [listFailed, setListFailed] = useState(false)
-
-    useEffect(() => {
-        let alive = true
-        const known = new Map((seed ?? []).flatMap(server => server.ping === undefined ? [] : [[server.ip, server.ping] as const]))
-        void fetchGatewayServers()
-            .then(fresh => {
-                if (!alive) return
-                const listed = withPings(fresh, known)
-                setServers(listed)
-                return pingMissing(listed, pings => setServers(prev => withPings(prev, pings)), () => alive)
-            })
-            .catch(() => {
-                if (alive) setListFailed(true)
-            })
-            .finally(() => {
-                if (alive) setLoading(false)
-            })
-        return () => {
-            alive = false
-        }
-    }, [seed])
-
-    return { servers, loading, listFailed }
-}
 
 const STEP_COUNT = 4
 

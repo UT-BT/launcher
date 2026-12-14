@@ -12,7 +12,7 @@ import { GroupActions } from '../app/components/pages/servers/GroupActions'
 import { SyncedGroupCounts, SyncedGroupTitle } from '../app/components/pages/servers/ServerGroup'
 import { ServerTableRow, serverRowKey, type ServerRowCells } from '../app/components/pages/servers/ServerTableRow'
 import { MAP_FLOOR_REM, serverColumnSpecs } from '../app/components/pages/servers/serverColumns'
-import { DEFAULT_FILTERS, buildServerSections, serverTables, syncedGroupCounts, type Server, type ServerPlayer, type ServerRow } from '../app/utils/server-utils'
+import { DEFAULT_FILTERS, buildServerSections, playingRows, syncedGroupCounts, type Server, type ServerPlayer, type ServerRow } from '../app/utils/server-utils'
 import { PLAY_LINES } from '../app/utils/playTogether'
 import type { ServerColumnId } from '../app/components/pages/ServerBrowserPage.types'
 import '../app/styles/index.css'
@@ -67,7 +67,7 @@ const togetherFor = (label: string): RowTogether => ({ disabledReason: null, onO
 const favorite = { isFavorited: false, onToggle: () => undefined }
 
 const columns = serverColumnSpecs({ ping: true, game: true })
-const tables = serverTables(buildServerSections(SERVERS, DEFAULT_FILTERS, FRIENDS))
+const rows = playingRows(buildServerSections(SERVERS, DEFAULT_FILTERS, FRIENDS))
 
 const cells: ServerRowCells = {
     group: (id, group) => {
@@ -154,8 +154,7 @@ function HarnessTable({ rows }: { rows: ServerRow[] }) {
 function ServerRowsHarness() {
     return (
         <div style={{ width }} className="flex flex-col gap-4" data-harness-table>
-            <HarnessTable rows={tables.playing} />
-            <HarnessTable rows={tables.free} />
+            <HarnessTable rows={rows} />
         </div>
     )
 }

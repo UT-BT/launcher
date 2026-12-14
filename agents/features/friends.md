@@ -27,8 +27,9 @@ game's own changes show here on the next read.
 | `app/components/friends/ProfileFriendActions.tsx` | the profile buttons (`ProfileFriendActions.test.tsx`) |
 | `app/components/pages/settings/FriendsSettings.tsx` | Settings › Friends (`FriendsSettings.test.tsx`) |
 | `app/utils/playTogether.ts` | Play together's choices and the pick inside a region (`pickInRegion`), its lines and steps, who a Servers page button aims at and what it reads, the nonce (`playTogether.test.ts`) |
-| `app/utils/regionPicker.ts` | the region picker's regions: grouping, "Other", counts, sort and preselection (`regionPicker.test.ts`) |
-| `app/hooks/useRegionPicker.ts` | the region picker's state: the selected region, the specific server and the mode |
+| `app/utils/regionPicker.ts` | the region picker's regions: grouping, "Other", counts, sort and preselection, and a region's servers from a wider list (`regionServers`) (`regionPicker.test.ts`) |
+| `app/hooks/useRegionPicker.ts` | the region picker's state: the selected region, its specific servers, the specific server and the mode |
+| `app/hooks/useFreshServers.ts` | the fresh server list and pings both region-picker windows read when they open |
 | `app/components/shared/RegionPicker.tsx` | the region picker: the region list and the specific-server view in one component (`RegionPicker.test.tsx`) |
 | `app/utils/syncHolds.ts` | the hold fetchers `createHold` and `readHold` (`syncHolds.test.ts`) |
 | `app/utils/playTogetherFlow.ts` | `runPlayTogether`: hold, poll, launch, with every error and cancel; `runInRegion`: up to three servers in a region; `watchLink`: the confirmed last step (`playTogetherFlow.test.ts`) |
@@ -226,6 +227,15 @@ Signed in, from the same store (30 s while open):
   does nothing. Until the first read of your friends lands, or while it fails, the page
   behaves as signed out: no toggle, no tag, no friends count, and a saved `friendsOnly` does nothing.
 
+- **Sync Privacy in Join empty server.** Signed in, the Join empty server window
+  ([game.md](game.md)) ends with one row: "Sync Privacy", its four choices as a radio group (each
+  choice's line is its tooltip) and "Choose who can join you on this server." (`SyncPrivacyRow` in
+  `pages/servers/JoinEmptyView.tsx`). A click saves at once with the same call and store write as
+  Settings › Friends (`saveSyncMode` through `useSyncMe().write`), so the dock and the page follow;
+  the choices lock while it saves, and a failed save keeps the old choice and shows its message
+  under the row. It is never a question or a step: Join never waits on it, and signed out, or
+  before the first read lands, the row isn't there.
+
 Signed out, neither the tag nor the toggle shows. Only mutual friends count; a request doesn't.
 
 On the desktop app, occupied rows outside a synced group carry Play together, Ask to play or
@@ -328,7 +338,7 @@ buttons.
 `playWith.open(target, servers?, { ask })` opens it; the dock mounts `PlayWithModal` through
 `LazyModalGate`, so its code loads on the first open; Play in the dock's sheet closes the sheet
 first. The Servers page passes its list (with its pings); the dialog always reads the server list
-fresh, keeps known pings and pings the rest. When that read fails with nothing to show, it says
+fresh, keeps known pings and pings the rest (`useFreshServers`, also used by Join empty server). When that read fails with nothing to show, it says
 "The server list can't be read right now. Try again in a minute."
 
 - **Header:** their map's square screenshot, the map name, and one line under it
@@ -359,9 +369,15 @@ fresh, keeps known pings and pings the rest. When that read fails with nothing t
   and its ping, the lowest ping preselected. "Choose a region instead" goes back. A server picked
   here gets one try, with no retry, as before. The view stays on the region it was opened for
   (`pickerMode`); if that region drops out, the dialog goes back to the region list.
-- **One component for both windows:** `RegionPicker` takes `useRegionPicker(choices, failed)`, a
-  `renderLine` for each server's line, and optionally `renderMarks` (extra marks after a server's
-  label) and `above` (a switch above the regions). It knows nothing about holds or links.
+- **One component for both windows:** `RegionPicker` takes `useRegionPicker(choices, failed,
+  listed?)`, a `renderLine` for each server's line, and optionally `renderMarks` (extra marks after
+  a server's label) and `above` (a switch above the regions). It knows nothing about holds or
+  links. `listed` is a wider list for "Choose a specific server": the view then shows the selected
+  region's servers from it, in its order (`regionServers`), while the regions still count
+  `choices`. Join empty server ([game.md](game.md)) uses all three: the Certified / Casual switch
+  in `above`, the type label, lock and favourite star in `renderMarks`, and every free server of
+  the region, tournament and password ones included, in `listed`. Play with passes no `listed`, so
+  its specific view lists the region's choices as before.
 - **Footer:** "Watch <name> instead", Cancel, Play together.
 
 ### After Play together
