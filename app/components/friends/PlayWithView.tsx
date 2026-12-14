@@ -3,14 +3,14 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/app/components/ui/button'
 import { Spinner } from '@/app/components/ui/spinner'
 import { MapThumbnail } from '@/app/components/shared/MapThumbnail'
-import { PingCell } from '@/app/components/pages/servers/ServerCells'
+import { RegionPicker } from '@/app/components/shared/RegionPicker'
+import type { RegionPickerState } from '@/app/hooks/useRegionPicker'
 import { displayMapName } from '@/app/utils/format'
 import { askLines } from '@/app/utils/askToPlayFlow'
 import {
-    PLAY_LINES, choiceLine, relationLine, showAllLabel, shownChoices, stepText,
+    PLAY_LINES, choiceLine, relationLine, stepText,
     type PlayChoice, type PlayLink, type PlayStep, type PlayTarget,
 } from '@/app/utils/playTogether'
-import { serverLabel } from '@/app/utils/server-utils'
 
 export type AskPhase = 'sending' | 'asking' | 'cannot' | 'askFailed'
 
@@ -29,16 +29,13 @@ export interface PlayWithBodyProps {
     mapName: string
     link: PlayLink
     loading: boolean
-    choices: PlayChoice[]
-    showAll: boolean
-    selectedId: string | null
+    picker: RegionPickerState<PlayChoice>
     phase: PlayWithPhase
     steps: PlayStep[]
     done: number
     error: string | null
+    retry: string | null
     showPing: boolean
-    onSelect: (serverId: string) => void
-    onShowAll: () => void
 }
 
 function Header({ mapName, line }: { mapName: string; line: string }) {
@@ -53,55 +50,8 @@ function Header({ mapName, line }: { mapName: string; line: string }) {
     )
 }
 
-function Pick({ choices, showAll, selectedId, showPing, mapName, onSelect, onShowAll }: Pick<
-    PlayWithBodyProps, 'choices' | 'showAll' | 'selectedId' | 'showPing' | 'mapName' | 'onSelect' | 'onShowAll'
->) {
-    const shown = shownChoices(choices, showAll, selectedId)
-    return (
-        <fieldset className="space-y-1.5">
-            <legend className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">Pick a free server</legend>
-            <div role="radiogroup" aria-label="Free servers" className="space-y-1">
-                {shown.map(choice => {
-                    const checked = choice.server.id === selectedId
-                    return (
-                        <label
-                            key={choice.server.id}
-                            data-play-choice={choice.server.id}
-                            className={cn(
-                                'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-colors',
-                                checked ? 'border-accent-500/50 bg-accent-500/10' : 'border-hairline/10 hover:bg-hairline/5',
-                            )}
-                        >
-                            <input
-                                type="radio"
-                                name="play-with-server"
-                                value={choice.server.id}
-                                checked={checked}
-                                onChange={() => onSelect(choice.server.id)}
-                                className="size-4 shrink-0 accent-accent-500"
-                            />
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-semibold tabular-nums text-foreground">{serverLabel(choice.server)}</span>
-                                <span className={cn('block truncate text-xs', choice.mark === 'ready' ? 'text-emerald-400' : 'text-muted-foreground')}>
-                                    {choiceLine(choice, mapName)}
-                                </span>
-                            </span>
-                            {showPing && <PingCell server={choice.server} />}
-                        </label>
-                    )
-                })}
-            </div>
-            {shown.length < choices.length && (
-                <button
-                    type="button"
-                    onClick={onShowAll}
-                    className="min-h-11 px-1 text-xs font-semibold text-accent-300 hover:text-accent-200 cursor-pointer"
-                >
-                    {showAllLabel(choices.length)}
-                </button>
-            )}
-        </fieldset>
-    )
+function PickLine({ choice, mapName }: { choice: PlayChoice; mapName: string }) {
+    return <span className={choice.mark === 'ready' ? 'text-emerald-300' : 'text-muted-foreground'}>{choiceLine(choice, mapName)}</span>
 }
 
 function stepState(index: number, done: number, active: boolean): 'done' | 'current' | 'waiting' {
@@ -109,10 +59,11 @@ function stepState(index: number, done: number, active: boolean): 'done' | 'curr
     return index === done && active ? 'current' : 'waiting'
 }
 
-function Steps({ steps, done, phase }: { steps: PlayStep[]; done: number; phase: PlayWithPhase }) {
+function Steps({ steps, done, phase, retry }: { steps: PlayStep[]; done: number; phase: PlayWithPhase; retry: string | null }) {
     const active = ACTIVE_PHASES.includes(phase)
     return (
         <div className="space-y-2">
+            {retry && phase === 'running' && <p className="text-xs text-muted-foreground" data-play-with-retry>{retry}</p>}
             <ol aria-label="Steps" className="space-y-1.5">
                 {steps.map((step, index) => {
                     const state = stepState(index, done, active)
@@ -172,24 +123,29 @@ function Asking({ target, mapName, phase, error }: { target: PlayTarget; mapName
 }
 
 export function PlayWithBody(props: PlayWithBodyProps) {
-    const { target, mapName, link, loading, choices, phase, steps, done, error } = props
+    const { target, mapName, link, loading, picker, phase, steps, done, error, retry, showPing } = props
     if (isAskPhase(phase)) return <Asking target={target} mapName={mapName} phase={phase} error={error} />
     return (
         <div className="space-y-4" data-play-with>
             <Header mapName={mapName} line={relationLine(target.name, link)} />
             {error && <ErrorLine error={error} />}
             {phase !== 'pick' ? (
-                <Steps steps={steps} done={done} phase={phase} />
-            ) : loading && choices.length === 0 ? (
+                <Steps steps={steps} done={done} phase={phase} retry={retry} />
+            ) : loading && picker.regions.length === 0 ? (
                 <div className="space-y-1 animate-pulse" aria-busy="true">
                     <div className="h-11 rounded-lg bg-hairline/5" />
                     <div className="h-11 rounded-lg bg-hairline/5" />
                     <div className="h-11 rounded-lg bg-hairline/5" />
                 </div>
-            ) : choices.length === 0 ? (
+            ) : picker.regions.length === 0 ? (
                 <p className="text-sm text-muted-foreground" data-play-with-none>{PLAY_LINES.noFreeServer}</p>
             ) : (
-                <Pick {...props} />
+                <RegionPicker
+                    picker={picker}
+                    name="play-with"
+                    showPing={showPing}
+                    renderLine={choice => <PickLine choice={choice} mapName={mapName} />}
+                />
             )}
         </div>
     )

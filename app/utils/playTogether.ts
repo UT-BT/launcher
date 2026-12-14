@@ -1,6 +1,6 @@
 import { displayMapName } from '@/app/utils/format'
 import {
-    compareByPing, getServerType, isOccupied, knownPing, serverSyncGroup,
+    compareByPing, getServerType, isOccupied, serverSyncGroup,
     type Server, type ServerPlayer, type SyncedGroup,
 } from '@/app/utils/server-utils'
 import { PLAYER_ID, type PlayAnswer, type SyncFriend, type SyncMe } from '@/app/utils/syncMe'
@@ -18,8 +18,6 @@ export interface PlayChoice {
     server: Server
     mark: ChoiceMark
 }
-
-export const PICK_SHOWN = 5
 
 export const PLAY_LINES = {
     ownServer: 'You will get your own server to play this map together with them.',
@@ -83,25 +81,15 @@ export function playChoices(servers: Server[], from: Server | null, mapName: str
     ]
 }
 
-export function shownChoices(choices: PlayChoice[], showAll: boolean, selectedId: string | null = null): PlayChoice[] {
-    if (showAll || choices.length <= PICK_SHOWN) return choices
-    const first = choices.slice(0, PICK_SHOWN)
-    const selected = choices.slice(PICK_SHOWN).find(choice => choice.server.id === selectedId)
-    return selected ? [...first, selected] : first
-}
-
-export function preselectedChoice(choices: PlayChoice[], failed: ReadonlySet<string> = new Set()): PlayChoice | null {
+export function pickInRegion(choices: readonly PlayChoice[], failed: ReadonlySet<string>, random: () => number): PlayChoice | null {
     const open = choices.filter(choice => !failed.has(choice.server.id))
-    let best: PlayChoice | null = null
-    for (const choice of open) {
-        const ping = knownPing(choice.server)
-        if (ping === null) continue
-        if (best === null || ping < (knownPing(best.server) ?? Infinity)) best = choice
-    }
-    return best ?? open[0] ?? null
+    const first = open.find(choice => choice.mark === 'ready') ?? open.find(choice => choice.mark === 'on-map')
+    if (first) return first
+    if (open.length === 0) return null
+    return open[Math.min(open.length - 1, Math.floor(random() * open.length))]
 }
 
-export const showAllLabel = (count: number): string => `Show all ${count} free servers`
+export const retryLine = (region: string): string => `Trying another server in ${region}…`
 
 export function choiceLine(choice: PlayChoice, mapName: string): string {
     if (choice.mark === 'ready') return PLAY_LINES.ready

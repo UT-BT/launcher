@@ -228,11 +228,21 @@ interface PlayWithCalls {
 
 const viewer = () => ({ ...player({ id: VIEWER.id, name: VIEWER.alias }) })
 
-async function openPlayWith(page: Page, { game = 'closed', ask = false }: { game?: 'open' | 'closed'; ask?: boolean } = {}) {
-    const state = { linked: false, listReads: 0, asks: [] as string[] }
+const POLAND = server(5, { region: 'Poland', hostname: '[UTBT.NET] - BunnyTrack Certified Server #5 (Poland)' })
+
+type HoldAnswer = { status: number; json: Record<string, unknown>; delay?: number }
+
+const HOLD_READY: HoldAnswer = { status: 202, json: { hold: HOLD_ID, state: 'ready' } }
+
+async function openPlayWith(page: Page, { game = 'closed', ask = false, hold = () => HOLD_READY }: {
+    game?: 'open' | 'closed'
+    ask?: boolean
+    hold?: (serverId: string, count: number) => HoldAnswer
+} = {}) {
+    const state = { linked: false, listReads: 0, asks: [] as string[], holds: [] as string[] }
     const listed = () => state.linked
-        ? [SERVERS[0], server(2, { sync_group: GROUP, player_count: 1, players: [viewer()] }), SERVERS[2], SERVERS[3]]
-        : SERVERS
+        ? [SERVERS[0], server(2, { sync_group: GROUP, player_count: 1, players: [viewer()] }), SERVERS[2], SERVERS[3], POLAND]
+        : [...SERVERS, POLAND]
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, async route => {
         const request = route.request()
         const url = new URL(request.url())
@@ -251,7 +261,11 @@ async function openPlayWith(page: Page, { game = 'closed', ask = false }: { game
             return
         }
         if (path === '/sync/me/holds' && request.method() === 'POST') {
-            await route.fulfill({ status: 202, json: { hold: HOLD_ID, state: 'ready' } })
+            const serverId = (request.postDataJSON() as { server_id: string }).server_id
+            state.holds.push(serverId)
+            const answer = hold(serverId, state.holds.length)
+            if (answer.delay) await new Promise(resolve => setTimeout(resolve, answer.delay))
+            await route.fulfill({ status: answer.status, json: answer.json })
             return
         }
         if (path === '/sync/me/asks' && request.method() === 'POST') {
@@ -274,6 +288,10 @@ async function openPlayWith(page: Page, { game = 'closed', ask = false }: { game
 
 const playWithCalls = (page: Page) => page.evaluate(() => (window as unknown as { playWithHarness: PlayWithCalls }).playWithHarness)
 
+const regionRows = (dialog: Locator) =>
+    dialog.locator('[data-region]').evaluateAll(rows => rows.map(row =>
+        `${row.getAttribute('data-region')}${row.querySelector('input')?.checked ? '*' : ''} ${row.textContent?.replace(/\s+/g, ' ').trim()}`))
+
 const stepTexts = (dialog: Locator) =>
     dialog.getByRole('list', { name: 'Steps' }).getByRole('listitem').evaluateAll(items =>
         items.map(item => `${item.getAttribute('data-step-state')} ${item.textContent?.trim()}`))
@@ -281,13 +299,16 @@ const stepTexts = (dialog: Locator) =>
 test.describe('the Play with window on the desktop app', () => {
     test.skip(({ isMobile }) => isMobile, 'the desktop app only')
 
-    test('Play together with the game closed starts it on the held server and ends linked with the group', async ({ page }) => {
+    test('Play together through a region with the game closed starts it on the group server there and ends linked', async ({ page }) => {
         test.setTimeout(45_000)
         const { dialog, state } = await openPlayWith(page)
         await expect(dialog.locator('[data-play-with-relation]')).toHaveText('You will get your own server to play this map together with them.')
         await expect(dialog).not.toContainText('linked with theirs')
-        await expect(dialog.locator('[data-play-choice]').first()).toBeVisible()
-        await dialog.getByRole('radio').first().check()
+        await expect(dialog.getByRole('group', { name: 'Pick a region' })).toBeVisible()
+        await expect.poll(() => regionRows(dialog)).toEqual(['germany* Germany2 free', 'poland Poland1 free'])
+        await expect(dialog.locator('[data-region="germany"] img')).toHaveAttribute('src', 'https://flagcdn.com/w40/de.png')
+        await expect(dialog.locator('[data-region-server]')).toHaveCount(0)
+        await expect(dialog).not.toContainText('Show all')
         await dialog.getByRole('button', { name: 'Play together' }).click()
 
         await expect.poll(async () => (await playWithCalls(page)).launches).toEqual([
@@ -306,6 +327,7 @@ test.describe('the Play with window on the desktop app', () => {
 
         await expect(dialog.locator('[data-play-with-linked]')).toHaveText("You're linked with the group. Have fun!", { timeout: 15_000 })
         expect(state.listReads).toBe(readsBeforeLink + 1)
+        expect(state.holds).toEqual([SERVERS[1].id])
         expect(await stepTexts(dialog)).toEqual([
             'done Putting a hold on the server for you, done',
             'done The server is already on TestSkyline, done',
@@ -319,8 +341,7 @@ test.describe('the Play with window on the desktop app', () => {
 
     test('Play together with the game open switches the running game to the held server with the same link request', async ({ page }) => {
         const { dialog } = await openPlayWith(page, { game: 'open' })
-        await expect(dialog.locator('[data-play-choice]').first()).toBeVisible()
-        await dialog.getByRole('radio').first().check()
+        await expect(dialog.locator('[data-region="germany"]')).toBeVisible()
         await dialog.getByRole('button', { name: 'Play together' }).click()
         await expect.poll(async () => (await playWithCalls(page)).launches).toEqual([
             { kind: 'switch', ip: '192.0.2.2', port: 7777, asSpectator: false, syncJoin: expect.stringMatching(new RegExp(`^${ANN.id}-[1-9]\\d{0,8}$`)), syncHold: HOLD_ID },
@@ -330,11 +351,53 @@ test.describe('the Play with window on the desktop app', () => {
         await expect(dialog.getByRole('listitem').nth(3)).toHaveText('Linking together with the group…')
     })
 
+    test('Play together through a specific server lists only the selected region and plays on the one you pick', async ({ page }) => {
+        const { dialog, state } = await openPlayWith(page)
+        await expect(dialog.locator('[data-region="germany"]')).toBeVisible()
+        await dialog.getByRole('button', { name: 'Choose a specific server' }).click()
+        await expect(dialog.getByRole('group', { name: 'Pick a server in Germany' })).toBeVisible()
+        await expect(dialog.locator('[data-region]')).toHaveCount(0)
+        await expect.poll(() => dialog.locator('[data-region-server]').evaluateAll(rows => rows.map(row => row.getAttribute('data-region-server'))))
+            .toEqual([SERVERS[1].id, SERVERS[3].id])
+        await expect(dialog.locator(`[data-region-server="${SERVERS[1].id}"]`)).toContainText('Ready: already linked with their group')
+        await expect(dialog.locator(`[data-region-server="${SERVERS[3].id}"]`)).toContainText('Switches to TestSkyline')
+
+        await dialog.getByRole('button', { name: 'Choose a region instead' }).click()
+        await expect(dialog.locator('[data-region]')).toHaveCount(2)
+        await dialog.getByRole('radio', { name: /Poland/ }).check()
+        await dialog.getByRole('button', { name: 'Choose a specific server' }).click()
+        await expect(dialog.getByRole('group', { name: 'Pick a server in Poland' })).toBeVisible()
+        await expect(dialog.locator('[data-region-server]')).toHaveCount(1)
+        await dialog.getByRole('button', { name: 'Choose a region instead' }).click()
+        await dialog.getByRole('radio', { name: /Germany/ }).check()
+        await dialog.getByRole('button', { name: 'Choose a specific server' }).click()
+
+        await dialog.locator(`[data-region-server="${SERVERS[3].id}"]`).getByRole('radio').check()
+        await dialog.getByRole('button', { name: 'Play together' }).click()
+        await expect.poll(async () => (await playWithCalls(page)).launches.map(launch => launch.ip)).toEqual(['192.0.2.4'])
+        expect(state.holds).toEqual([SERVERS[3].id])
+        await expect.poll(async () => (await stepTexts(dialog))[1]).toBe('done Switching the server to TestSkyline, done')
+    })
+
+    test('a taken server makes it try another server in the same region, then the region drops out with the error', async ({ page }) => {
+        const taken: HoldAnswer = { status: 409, json: { error: 'taken', message: 'taken' } }
+        const { dialog, state } = await openPlayWith(page, { hold: (_id, count) => count === 1 ? taken : { ...taken, delay: 1500 } })
+        await expect(dialog.locator('[data-region="germany"]')).toBeVisible()
+        await dialog.getByRole('button', { name: 'Play together' }).click()
+        await expect(dialog.locator('[data-play-with-retry]')).toHaveText('Trying another server in Germany…')
+        await expect(dialog.getByRole('listitem').first()).toHaveText('Putting a hold on the server for you…')
+
+        await expect(dialog.getByRole('alert')).toHaveText('That server was just taken. Pick another one.')
+        expect(state.holds).toEqual([SERVERS[1].id, SERVERS[3].id])
+        await expect(dialog.locator('[data-play-with-retry]')).toHaveCount(0)
+        await expect.poll(() => regionRows(dialog)).toEqual(['poland* Poland1 free'])
+        expect((await playWithCalls(page)).launches).toEqual([])
+    })
+
     test('closing the window while it waits for the link stops reading the server list', async ({ page }) => {
         test.setTimeout(30_000)
         const { dialog, state } = await openPlayWith(page)
-        await expect(dialog.locator('[data-play-choice]').first()).toBeVisible()
-        await dialog.getByRole('radio').first().check()
+        await expect(dialog.locator('[data-region="germany"]')).toBeVisible()
         await dialog.getByRole('button', { name: 'Play together' }).click()
         await expect(dialog.getByRole('listitem').nth(3)).toHaveText('Linking together with the group…')
         await dialog.getByRole('button', { name: 'Close', exact: true }).click()
@@ -350,7 +413,7 @@ test.describe('the Play with window on the desktop app', () => {
         await expect(status).toHaveText('The player has been sent your join request. They will be given the message at their next death. Please wait…')
         await expect(status.locator('[data-play-with-spinner]')).toBeVisible()
         await expect(dialog.locator('[data-play-with-relation]')).toHaveText('You will get your own server to play this map together with them.')
-        await expect(dialog.locator('[data-play-choice]')).toHaveCount(0)
+        await expect(dialog.locator('[data-region], [data-region-server]')).toHaveCount(0)
         expect(await dialog.textContent()).not.toContain(';')
         await dialog.getByRole('button', { name: 'Cancel' }).click()
         await expect(dialog).toHaveCount(0)

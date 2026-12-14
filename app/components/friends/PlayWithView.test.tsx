@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/app/theme/ThemeProvider'
-import { playChoices, playSteps } from '@/app/utils/playTogether'
+import type { RegionMode, RegionPickerState } from '@/app/hooks/useRegionPicker'
+import { playChoices, playSteps, type PlayChoice } from '@/app/utils/playTogether'
+import { regionGroups, selectedRegion, selectedServer } from '@/app/utils/regionPicker'
 import type { Server } from '@/app/utils/server-utils'
 import { PlayWithBody, PlayWithFooter, type PlayWithBodyProps, type PlayWithFooterProps } from './PlayWithView'
 
@@ -25,14 +27,25 @@ const SERVERS = [
     THEIRS,
     server(2, { sync_group: GROUP, map_name: 'CTF-BT-Their', ping: 70 }),
     server(3, { map_name: 'CTF-BT-Their', ping: 20 }),
-    ...Array.from({ length: 6 }, (_, i) => server(i + 4, { ping: 40 + i })),
+    ...Array.from({ length: 3 }, (_, i) => server(i + 4, { ping: 40 + i })),
+    ...Array.from({ length: 3 }, (_, i) => server(i + 7, {
+        ping: 50 + i, region: 'Poland', hostname: `[UTBT.NET] - BunnyTrack Certified Server #${i + 7} (Poland)`,
+    })),
 ]
 const CHOICES = playChoices(SERVERS, THEIRS, 'CTF-BT-Their')
+
+function pickerOf(choices: PlayChoice[], mode: RegionMode = 'region', regionKey: string | null = null): RegionPickerState<PlayChoice> {
+    const regions = regionGroups(choices)
+    const region = selectedRegion(regions, regionKey)
+    return {
+        regions, region, server: selectedServer(region, null), mode, setRegion: () => {}, setServer: () => {}, setMode: () => {},
+    }
+}
 const TARGET = { id: '42', name: 'Ann', serverId: 'srv-1', mapName: 'CTF-BT-Their' }
 
 const BODY: PlayWithBodyProps = {
-    target: TARGET, mapName: 'CTF-BT-Their', link: 'friend', loading: false, choices: CHOICES, showAll: false, selectedId: 'srv-3',
-    phase: 'pick', steps: [], done: 0, error: null, showPing: false, onSelect: () => {}, onShowAll: () => {},
+    target: TARGET, mapName: 'CTF-BT-Their', link: 'friend', loading: false, picker: pickerOf(CHOICES),
+    phase: 'pick', steps: [], done: 0, error: null, retry: null, showPing: false,
 }
 
 const body = (overrides: Partial<PlayWithBodyProps> = {}) =>
@@ -40,7 +53,7 @@ const body = (overrides: Partial<PlayWithBodyProps> = {}) =>
 
 const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
 
-const radios = (markup: string) => [...markup.matchAll(/<label[^>]*data-play-choice="([^"]+)"[^>]*>(.*?)<\/label>/g)]
+const radios = (markup: string) => [...markup.matchAll(/<label[^>]*data-region(?:-server)?="([^"]+)"[^>]*>(.*?)<\/label>/g)]
     .map(match => `${match[1]}${/checked=""/.test(match[2]) ? '*' : ''} ${text(match[2])}`)
 
 describe('the Play with dialog', () => {
@@ -57,7 +70,7 @@ describe('the Play with dialog', () => {
     it('says who accepted and asks you to pick a server after a yes', () => {
         const markup = body({ link: 'accepted' })
         expect(relation(markup)).toBe('Ann accepted your request! Select a server below to link up.')
-        expect(radios(markup)).toHaveLength(5)
+        expect(radios(markup)).toHaveLength(2)
     })
 
     it('has no separate explanation paragraph', () => {
@@ -66,8 +79,16 @@ describe('the Play with dialog', () => {
         }
     })
 
-    it('lists five choices in pick order with their marks, the preselected one checked, then Show all', () => {
+    it('lists the regions with their free count, the best-ping region checked, and no Show all', () => {
         const markup = body()
+        expect(markup).toMatch(/<legend[^>]*>Pick a region<\/legend>/)
+        expect(radios(markup)).toEqual(['germany* Germany 5 free', 'poland Poland 3 free'])
+        expect(markup).toContain('Choose a specific server')
+        expect(markup).not.toContain('Show all')
+    })
+
+    it('lists the servers of the selected region with their marks when you choose a specific server', () => {
+        const markup = body({ picker: pickerOf(CHOICES, 'server') })
         expect(radios(markup)).toEqual([
             'srv-2 DE 2 Ready: already linked with their group',
             'srv-3* DE 3 Already on Their',
@@ -75,17 +96,12 @@ describe('the Play with dialog', () => {
             'srv-5 DE 5 Switches to Their',
             'srv-6 DE 6 Switches to Their',
         ])
-        expect(text(markup)).toContain('Show all 8 free servers')
-    })
-
-    it('lists every choice after Show all', () => {
-        const markup = body({ showAll: true })
-        expect(radios(markup)).toHaveLength(8)
-        expect(markup).not.toContain('Show all')
+        expect(markup).toContain('Choose a region instead')
+        expect(radios(body({ picker: pickerOf(CHOICES, 'server', 'poland') })).map(row => row.split(' ')[0])).toEqual(['srv-7*', 'srv-8', 'srv-9'])
     })
 
     it('says so when no server is free', () => {
-        const markup = body({ choices: [] })
+        const markup = body({ picker: pickerOf([]) })
         expect(markup).toContain('data-play-with-none')
         expect(radios(markup)).toEqual([])
     })
@@ -93,7 +109,7 @@ describe('the Play with dialog', () => {
     it('shows an error in the dialog, above the pick', () => {
         const markup = body({ error: 'That server was just taken. Pick another one.' })
         expect(markup).toMatch(/role="alert"[^>]*>That server was just taken\. Pick another one\.</)
-        expect(radios(markup)).toHaveLength(5)
+        expect(radios(markup)).toHaveLength(2)
     })
 
     const closedSteps = playSteps({ server: server(4), mapName: 'CTF-BT-Their', gameOpen: false })
@@ -116,6 +132,14 @@ describe('the Play with dialog', () => {
         ])
         expect(stepsOf({ phase: 'running', done: 2 })[2]).toBe('current Starting Unreal Tournament…')
         expect(radios(body({ phase: 'running', steps: closedSteps, done: 1 }))).toEqual([])
+    })
+
+    it('says quietly that it is trying another server in the region while the steps restart', () => {
+        const markup = body({ phase: 'running', steps: closedSteps, done: 0, retry: 'Trying another server in Germany…' })
+        expect(markup).toMatch(/data-play-with-retry[^>]*>Trying another server in Germany…</)
+        expect(stepsOf({ phase: 'running', done: 0, retry: 'Trying another server in Germany…' })[0]).toBe('current Putting a hold on the server for you…')
+        expect(body({ phase: 'pick', retry: 'Trying another server in Germany…' })).not.toContain('data-play-with-retry')
+        expect(body({ phase: 'running', steps: closedSteps })).not.toContain('data-play-with-retry')
     })
 
     it('says the server is already on the map without dots when it is', () => {
@@ -152,7 +176,8 @@ describe('the Play with dialog', () => {
 
     it('has no semicolons anywhere in the window', () => {
         const views = [
-            body(), body({ link: 'accepted' }), body({ choices: [] }),
+            body(), body({ link: 'accepted' }), body({ picker: pickerOf([]) }), body({ picker: pickerOf(CHOICES, 'server') }),
+            body({ phase: 'running', steps: closedSteps, retry: 'Trying another server in Germany…' }),
             body({ phase: 'running', steps: closedSteps, done: 1 }), body({ phase: 'linked', steps: closedSteps, done: 4 }),
             body({ phase: 'started', steps: closedSteps, done: 3 }),
             ...(['sending', 'asking', 'cannot'] as const).map(phase => body({ phase, link: 'ask' })),
@@ -171,7 +196,7 @@ describe('asking to play', () => {
         expect(text(status(markup) ?? '')).toBe('Asking Ann…')
         expect(status(markup)).toContain('data-play-with-spinner')
         expect(radios(markup)).toEqual([])
-        expect(markup).not.toContain('Pick a free server')
+        expect(markup).not.toContain('Pick a region')
     })
 
     it('says the request was sent and when they see it while it waits, with a spinner', () => {

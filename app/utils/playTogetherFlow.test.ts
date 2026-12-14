@@ -4,7 +4,8 @@ import { SyncMeError } from '@/app/utils/syncMe'
 import type { HoldStart, HoldStatus } from '@/app/utils/syncHolds'
 import type { JoinResult } from '@/app/utils/serverJoin'
 import {
-    FLOW_MESSAGES, HOLD_WAIT_MS, LINK_POLL_MS, LINK_WAIT_MS, runPlayTogether, watchLink, type FlowDeps, type LinkDeps,
+    FLOW_MESSAGES, HOLD_WAIT_MS, LINK_POLL_MS, LINK_WAIT_MS, REGION_TRIES, runInRegion, runPlayTogether, watchLink,
+    type FlowDeps, type FlowOutcome, type LinkDeps,
 } from './playTogetherFlow'
 
 const HOLD = '0123456789abcdef'
@@ -228,5 +229,88 @@ describe('the confirmed link', () => {
             return LISTED
         })
         expect(await watchLink(deps, isLinked, controller.signal)).toBe('cancelled')
+    })
+})
+
+const REGION = ['de-1', 'de-2', 'de-3', 'de-4', 'de-5'].map(id => ({ id }) as Server)
+
+const fail = (kind: 'taken' | 'offline' | 'unknown_map' | 'timeout' | 'expired' | 'other', message = `${kind} message`): FlowOutcome =>
+    ({ status: 'failed', error: { kind, message } })
+
+async function tryRegion(outcomes: FlowOutcome[], {
+    servers = REGION,
+    failedBefore = new Set<string>(),
+    signal = new AbortController().signal,
+    onAttempt = (_n: number) => {},
+} = {}) {
+    const tried: string[] = []
+    const next = (failed: ReadonlySet<string>) => servers.find(server => !failed.has(server.id) && !failedBefore.has(server.id)) ?? null
+    const result = await runInRegion(next, async (server, n) => {
+        tried.push(`${n} ${server.id}`)
+        onAttempt(n)
+        return outcomes.shift() ?? { status: 'started' }
+    }, signal)
+    return { ...result, tried, failed: [...result.failed] }
+}
+
+describe('Play together in a region', () => {
+    it('plays on the first server it picks when that works', async () => {
+        const { outcome, tried, failed } = await tryRegion([{ status: 'started' }])
+        expect(outcome).toEqual({ status: 'started' })
+        expect(tried).toEqual(['1 de-1'])
+        expect(failed).toEqual([])
+    })
+
+    it('tries the next server in the region when the hold is taken, offline, cannot load the map or times out', async () => {
+        for (const kind of ['taken', 'offline', 'unknown_map', 'timeout'] as const) {
+            const { outcome, tried, failed } = await tryRegion([fail(kind)])
+            expect(outcome).toEqual({ status: 'started' })
+            expect(tried).toEqual(['1 de-1', '2 de-2'])
+            expect(failed).toEqual(['de-1'])
+        }
+    })
+
+    it('stops after three servers with the last error, every one marked failed', async () => {
+        expect(REGION_TRIES).toBe(3)
+        const { outcome, tried, failed } = await tryRegion([fail('taken'), fail('offline'), fail('timeout', 'too slow'), { status: 'started' }])
+        expect(outcome).toEqual(fail('timeout', 'too slow'))
+        expect(tried).toEqual(['1 de-1', '2 de-2', '3 de-3'])
+        expect(failed).toEqual(['de-1', 'de-2', 'de-3'])
+    })
+
+    it('stops with the last error when the region has no other server, skipping servers that failed before', async () => {
+        const { outcome, tried, failed } = await tryRegion([fail('taken', 'first'), fail('offline', 'second')], {
+            servers: REGION.slice(0, 3), failedBefore: new Set(['de-1']),
+        })
+        expect(outcome).toEqual(fail('offline', 'second'))
+        expect(tried).toEqual(['1 de-2', '2 de-3'])
+        expect(failed).toEqual(['de-2', 'de-3'])
+    })
+
+    it('does not try again on an expired hold, an unreachable service or a failed launch', async () => {
+        for (const kind of ['expired', 'other'] as const) {
+            const { outcome, tried, failed } = await tryRegion([fail(kind)])
+            expect(outcome).toEqual(fail(kind))
+            expect(tried).toEqual(['1 de-1'])
+            expect(failed).toEqual([])
+        }
+    })
+
+    it('says so when the region has no free server left', async () => {
+        const { outcome, tried } = await tryRegion([], { servers: [] })
+        expect(outcome).toEqual(fail('other', FLOW_MESSAGES.noneLeft))
+        expect(FLOW_MESSAGES.noneLeft).toBe('No free server is left in that region. Pick another one.')
+        expect(tried).toEqual([])
+    })
+
+    it('stops at once on Cancel, during a try or between two', async () => {
+        const during = await tryRegion([fail('taken'), { status: 'cancelled' }])
+        expect(during.outcome).toEqual({ status: 'cancelled' })
+        expect(during.tried).toEqual(['1 de-1', '2 de-2'])
+
+        const controller = new AbortController()
+        const between = await tryRegion([fail('taken')], { signal: controller.signal, onAttempt: () => controller.abort() })
+        expect(between.outcome).toEqual({ status: 'cancelled' })
+        expect(between.tried).toEqual(['1 de-1'])
     })
 })

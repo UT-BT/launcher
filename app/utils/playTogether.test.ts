@@ -3,8 +3,8 @@ import type { Server, ServerPlayer, SyncedGroup } from '@/app/utils/server-utils
 import type { SyncMe } from '@/app/utils/syncMe'
 import {
     GAME_STEP, GROUP_LINES, PLAY_LABELS, PLAY_LINES, choiceLine, createNonceSource, gameDisabledReason, groupButton, groupPick, groupPlayOpen,
-    groupPlayers, groupServersToWatch, playAnswers, playChoices, playSteps, playTarget, preselectedChoice, relationLine, rowPick,
-    linkConfirmed, showAllLabel, stepText, shownChoices, syncJoinValue, togetherButton, PICK_SHOWN,
+    groupPlayers, groupServersToWatch, linkConfirmed, pickInRegion, playAnswers, playChoices, playSteps, playTarget, relationLine, retryLine,
+    rowPick, stepText, syncJoinValue, togetherButton,
     type PlayAnswers, type PlayPick,
 } from './playTogether'
 
@@ -93,34 +93,45 @@ describe('the pick', () => {
         expect(choiceLine(switches, 'CTF-BT-Their')).toBe('Switches to Their')
     })
 
-    it('shows five, then every free server after Show all', () => {
-        const choices = playChoices([theirs, ...Array.from({ length: 8 }, (_, i) => server(i + 2, { ping: 10 + i }))], theirs, 'CTF-BT-Their')
-        expect(PICK_SHOWN).toBe(5)
-        expect(shownChoices(choices, false).map(choice => choice.server.id)).toEqual(['srv-2', 'srv-3', 'srv-4', 'srv-5', 'srv-6'])
-        expect(shownChoices(choices, true)).toHaveLength(8)
-        expect(showAllLabel(choices.length)).toBe('Show all 8 free servers')
-    })
-
-    it('keeps the selected choice shown even past the first five', () => {
-        const choices = playChoices([theirs, ...Array.from({ length: 8 }, (_, i) => server(i + 2, { ping: 10 + i }))], theirs, 'CTF-BT-Their')
-        expect(shownChoices(choices, false, 'srv-9').map(choice => choice.server.id)).toEqual(['srv-2', 'srv-3', 'srv-4', 'srv-5', 'srv-6', 'srv-9'])
-    })
-
-    it('preselects the lowest-ping choice, or the first when no ping is known', () => {
+    it('picks a server already linked with their group first, the lowest ping of them', () => {
         const choices = playChoices(
-            [theirs, server(2, { sync_group: GROUP, ping: 140 }), server(3, { ping: 25 }), server(4, { ping: 60 })],
+            [theirs, server(2, { map_name: 'CTF-BT-Their', ping: 10 }), server(3, { sync_group: GROUP, ping: 90 }), server(4, { sync_group: GROUP, ping: 40 })],
             theirs,
             'CTF-BT-Their',
         )
-        expect(preselectedChoice(choices)?.server.id).toBe('srv-3')
-        const unknown = playChoices([theirs, server(2, { sync_group: GROUP }), server(3)], theirs, 'CTF-BT-Their')
-        expect(preselectedChoice(unknown)?.server.id).toBe('srv-2')
-        expect(preselectedChoice([])).toBeNull()
+        expect(pickInRegion(choices, new Set(), () => 0.99)?.server.id).toBe('srv-4')
     })
 
-    it('preselects past a server that just failed', () => {
-        const choices = playChoices([theirs, server(2, { ping: 20 }), server(3, { ping: 30 })], theirs, 'CTF-BT-Their')
-        expect(preselectedChoice(choices, new Set(['srv-2']))?.server.id).toBe('srv-3')
+    it('then one already on their map', () => {
+        const choices = playChoices(
+            [theirs, server(2, { ping: 10 }), server(3, { map_name: 'CTF-BT-Their', ping: 80 }), server(4, { map_name: 'CTF-BT-Their', ping: 30 })],
+            theirs,
+            'CTF-BT-Their',
+        )
+        expect(pickInRegion(choices, new Set(), () => 0)?.server.id).toBe('srv-4')
+    })
+
+    it('then a random free one, from the random source', () => {
+        const choices = playChoices([theirs, server(2, { ping: 10 }), server(3, { ping: 20 }), server(4, { ping: 30 })], theirs, 'CTF-BT-Their')
+        expect(pickInRegion(choices, new Set(), () => 0)?.server.id).toBe('srv-2')
+        expect(pickInRegion(choices, new Set(), () => 0.5)?.server.id).toBe('srv-3')
+        expect(pickInRegion(choices, new Set(), () => 0.999)?.server.id).toBe('srv-4')
+        expect(pickInRegion(choices, new Set(), () => 1)?.server.id).toBe('srv-4')
+    })
+
+    it('skips servers that failed, and has nothing left once every one did', () => {
+        const choices = playChoices(
+            [theirs, server(2, { sync_group: GROUP }), server(3, { map_name: 'CTF-BT-Their' }), server(4), server(5)],
+            theirs,
+            'CTF-BT-Their',
+        )
+        expect(pickInRegion(choices, new Set(['srv-2']), () => 0)?.server.id).toBe('srv-3')
+        expect(pickInRegion(choices, new Set(['srv-2', 'srv-3']), () => 0.6)?.server.id).toBe('srv-5')
+        expect(pickInRegion(choices, new Set(['srv-2', 'srv-3', 'srv-4', 'srv-5']), () => 0)).toBeNull()
+    })
+
+    it('says it is trying another server in the region', () => {
+        expect(retryLine('Germany')).toBe('Trying another server in Germany…')
     })
 })
 

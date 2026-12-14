@@ -16,6 +16,7 @@ export const FLOW_MESSAGES = {
     expired: 'The hold ran out before the game started. Try again.',
     timeout: "That server didn't get ready in time. Pick another one.",
     busy: 'Another Join is still starting. Try again in a moment.',
+    noneLeft: 'No free server is left in that region. Pick another one.',
 } as const
 
 export type FlowErrorKind = 'taken' | 'offline' | 'unknown_map' | 'expired' | 'timeout' | 'other'
@@ -121,6 +122,33 @@ export async function runPlayTogether(
     if (result.status === 'busy') return failed('other', FLOW_MESSAGES.busy)
     onStep(3)
     return { status: 'started' }
+}
+
+export const REGION_TRIES = 3
+
+const RETRY_KINDS: readonly FlowErrorKind[] = ['taken', 'offline', 'unknown_map', 'timeout']
+
+export interface RegionOutcome {
+    outcome: FlowOutcome
+    failed: ReadonlySet<string>
+}
+
+export async function runInRegion(
+    next: (failed: ReadonlySet<string>) => Server | null,
+    attempt: (server: Server, tryNumber: number) => Promise<FlowOutcome>,
+    signal: AbortSignal,
+): Promise<RegionOutcome> {
+    const failedHere = new Set<string>()
+    let outcome: FlowOutcome = failed('other', FLOW_MESSAGES.noneLeft)
+    for (let tryNumber = 1; tryNumber <= REGION_TRIES; tryNumber++) {
+        const server = next(failedHere)
+        if (!server) break
+        outcome = await attempt(server, tryNumber)
+        if (signal.aborted) return { outcome: CANCELLED, failed: failedHere }
+        if (outcome.status !== 'failed' || !RETRY_KINDS.includes(outcome.error.kind)) break
+        failedHere.add(server.id)
+    }
+    return { outcome, failed: failedHere }
 }
 
 export type LinkOutcome = 'linked' | 'timeout' | 'cancelled'

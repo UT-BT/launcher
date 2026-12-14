@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from '@/app/components/ui/modal'
 import { capabilities, fetchGatewayServers } from '@/app/platform'
+import { useRegionPicker } from '@/app/hooks/useRegionPicker'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
 import { runAsk, type AskDeps } from '@/app/utils/askToPlayFlow'
 import {
-    createNonceSource, friendServerOf, linkConfirmed, playChoices, playSteps, preselectedChoice, type PlayLink, type PlayTarget,
+    createNonceSource, friendServerOf, linkConfirmed, pickInRegion, playChoices, playSteps, retryLine, type PlayLink, type PlayTarget,
 } from '@/app/utils/playTogether'
 import {
-    abortableSleep, runPlayTogether, watchLink, type FlowDeps, type FlowErrorKind, type LinkDeps,
+    abortableSleep, runInRegion, runPlayTogether, watchLink, type FlowDeps, type FlowOutcome, type LinkDeps,
 } from '@/app/utils/playTogetherFlow'
 import type { Server } from '@/app/utils/server-utils'
 import { cancelAsk, createAsk, readAsk } from '@/app/utils/syncAsks'
@@ -17,8 +18,6 @@ import { WATCH_MESSAGES, isGameOpen, launchPlayer, pingMissing, spectate } from 
 import { playWith, usePlayWith, type PlayWithRequest } from './playWithState'
 
 const nextNonce = createNonceSource()
-
-const PICK_AGAIN: readonly FlowErrorKind[] = ['taken', 'offline', 'unknown_map', 'timeout']
 
 function withPings(servers: Server[], pings: ReadonlyMap<string, number>): Server[] {
     return servers.map(server => {
@@ -63,9 +62,8 @@ const linkDeps: LinkDeps = { readServers: fetchGatewayServers, sleep: abortableS
 function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithRequest; accessToken: string; selfId: string | null }) {
     const sync = useSyncMe(accessToken)
     const { servers, loading, listFailed } = useFreshServers(request.servers)
-    const [picked, setPicked] = useState<string | null>(null)
     const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
-    const [showAll, setShowAll] = useState(false)
+    const [retry, setRetry] = useState<string | null>(null)
     const [phase, setPhase] = useState<PlayWithPhase>(request.ask ? 'sending' : 'pick')
     const [accepted, setAccepted] = useState(false)
     const [askToken] = useState(accessToken)
@@ -118,8 +116,10 @@ function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithReq
     const open = sync.data?.joinable.some(entry => entry.id === target.id && entry.answer === 'play') ?? false
     const link: PlayLink = friend ? 'friend' : accepted ? 'accepted' : open ? 'open' : 'ask'
     const choices = useMemo(() => playChoices(servers, theirs, mapName), [servers, theirs, mapName])
-    const pickedChoice = choices.find(choice => choice.server.id === picked && !failed.has(picked))
-    const selected = pickedChoice ?? preselectedChoice(choices, failed)
+    const picker = useRegionPicker(choices, failed)
+    const region = picker.region
+    const specific = picker.mode === 'server' ? picker.server : null
+    const canPlay = picker.mode === 'server' ? specific !== null : region !== null
 
     const close = () => {
         controller.current?.abort()
@@ -127,15 +127,13 @@ function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithReq
     }
 
     const play = () => {
-        if (!selected) return
-        const server = selected.server
+        if (!region || (picker.mode === 'server' && !specific)) return
         const run = new AbortController()
         controller.current?.abort()
         controller.current = run
-        setChosen(server)
         setPhase('running')
-        setDone(0)
         setError(null)
+        setRetry(null)
         setGameOpen(false)
         void isGameOpen().then(open => {
             if (!run.signal.aborted) setGameOpen(open)
@@ -149,9 +147,21 @@ function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithReq
             nonce: nextNonce,
         }
         const linkTarget = { ...target, mapName }
-        void runPlayTogether(deps, { server, target: linkTarget }, setDone, run.signal).then(outcome => {
+        let current: Server | null = null
+        const attempt = (server: Server, tryNumber: number): Promise<FlowOutcome> => {
+            current = server
+            setChosen(server)
+            setDone(0)
+            setRetry(tryNumber > 1 ? retryLine(region.name) : null)
+            return runPlayTogether(deps, { server, target: linkTarget }, setDone, run.signal)
+        }
+        const next = specific
+            ? (failedHere: ReadonlySet<string>) => failedHere.size === 0 ? specific.server : null
+            : (failedHere: ReadonlySet<string>) => pickInRegion(region.items, failedHere, Math.random)?.server ?? null
+        void runInRegion(next, attempt, run.signal).then(({ outcome, failed: failedHere }) => {
             if (outcome.status === 'cancelled' || run.signal.aborted) return
-            if (outcome.status === 'started') {
+            const server = current
+            if (outcome.status === 'started' && server) {
                 setPhase('linking')
                 void watchLink(linkDeps, list => linkConfirmed(list, server.id, selfId, linkTarget), run.signal).then(watched => {
                     if (watched === 'cancelled' || run.signal.aborted) return
@@ -165,11 +175,9 @@ function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithReq
                 return
             }
             setPhase('pick')
-            setError(outcome.error.message)
-            if (PICK_AGAIN.includes(outcome.error.kind)) {
-                setFailed(prev => new Set(prev).add(server.id))
-                setPicked(null)
-            }
+            setRetry(null)
+            if (outcome.status === 'failed') setError(outcome.error.message)
+            if (failedHere.size > 0) setFailed(prev => new Set([...prev, ...failedHere]))
         })
     }
 
@@ -194,7 +202,7 @@ function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithReq
                 <PlayWithFooter
                     name={target.name}
                     phase={phase}
-                    canPlay={selected !== null}
+                    canPlay={canPlay}
                     canWatch={theirs !== null}
                     onWatch={watch}
                     onCancel={close}
@@ -207,16 +215,13 @@ function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithReq
                 mapName={mapName}
                 link={link}
                 loading={loading}
-                choices={choices}
-                showAll={showAll}
-                selectedId={selected?.server.id ?? null}
+                picker={picker}
                 phase={phase}
                 steps={chosen ? playSteps({ server: chosen, mapName, gameOpen }) : []}
                 done={done}
                 error={error ?? (listFailed && servers.length === 0 ? WATCH_MESSAGES.noList : null)}
+                retry={retry}
                 showPing={capabilities.ping}
-                onSelect={setPicked}
-                onShowAll={() => setShowAll(true)}
             />
         </Modal>
     )

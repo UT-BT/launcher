@@ -26,9 +26,12 @@ game's own changes show here on the next read.
 | `app/components/friends/FriendBits.tsx` | the shared button styles, the ask-once line (`ConfirmLine`, `blockQuestion`) and the relation chip |
 | `app/components/friends/ProfileFriendActions.tsx` | the profile buttons (`ProfileFriendActions.test.tsx`) |
 | `app/components/pages/settings/FriendsSettings.tsx` | Settings › Friends (`FriendsSettings.test.tsx`) |
-| `app/utils/playTogether.ts` | Play together's pick, its lines and steps, who a Servers page button aims at and what it reads, the nonce (`playTogether.test.ts`) |
+| `app/utils/playTogether.ts` | Play together's choices and the pick inside a region (`pickInRegion`), its lines and steps, who a Servers page button aims at and what it reads, the nonce (`playTogether.test.ts`) |
+| `app/utils/regionPicker.ts` | the region picker's regions: grouping, "Other", counts, sort and preselection (`regionPicker.test.ts`) |
+| `app/hooks/useRegionPicker.ts` | the region picker's state: the selected region, the specific server and the mode |
+| `app/components/shared/RegionPicker.tsx` | the region picker: the region list and the specific-server view in one component (`RegionPicker.test.tsx`) |
 | `app/utils/syncHolds.ts` | the hold fetchers `createHold` and `readHold` (`syncHolds.test.ts`) |
-| `app/utils/playTogetherFlow.ts` | `runPlayTogether`: hold, poll, launch, with every error and cancel; `watchLink`: the confirmed last step (`playTogetherFlow.test.ts`) |
+| `app/utils/playTogetherFlow.ts` | `runPlayTogether`: hold, poll, launch, with every error and cancel; `runInRegion`: up to three servers in a region; `watchLink`: the confirmed last step (`playTogetherFlow.test.ts`) |
 | `app/utils/syncAsks.ts` | the ask fetchers `createAsk`, `readAsk` and `cancelAsk` (`syncAsks.test.ts`) |
 | `app/utils/askToPlayFlow.ts` | `runAsk`: ask, poll, and withdraw on cancel, with every outcome, and the ask lines (`askToPlayFlow.test.ts`) |
 | `app/components/friends/playWithState.ts` | which "Play with" dialog is open (`playWithState.test.ts`) |
@@ -334,16 +337,31 @@ fresh, keeps known pings and pings the rest. When that read fails with nothing t
   friend, someone answered `play`, and while an ask waits). No other paragraph follows.
 - **Their server** is the one they play on in the fresh list (by player id), else the one the
   button named; the map follows it.
-- **The pick** (`playChoices`), radio buttons:
+- **The choices** (`playChoices`):
   - first, free servers in their synced group, by ping, marked "Ready: already linked with their
     group";
   - then empty servers in no group, by ping (an unknown ping last), marked "Already on <map>" or
     "Switches to <map>".
   - A choice has no players (spectators are fine), no password, isn't in tournament mode and is
     the same type as their server.
-  - Five show, then "Show all N free servers". The lowest known ping is preselected (else the
-    first); a choice past the five stays shown while selected.
   - With none: "No free server right now. Watch them instead, or try again in a minute."
+- **Pick a region** (`RegionPicker`, `regionGroups`): the choices grouped by `server.region`
+  (trimmed, case-insensitive), a server with no region under "Other". Radio rows under the legend
+  "Pick a region", each with the region's flag image (`regionFlagUrl`, the Servers page's flag;
+  "Other" and an unmapped region show a globe), its name, "<N> free" and its best known ping
+  (`PingCell`, desktop only). Sorted by best ping, regions without a ping last, then by name; the
+  first is preselected. Play together then takes a server in that region (`pickInRegion`): one
+  already linked with their group first (lowest ping), then one already on their map (lowest
+  ping), then a random free one (the random source is a parameter; the dialog passes
+  `Math.random`).
+- **Choose a specific server** under the regions lists every free server in the selected region,
+  in the choices' order: its label, its line ("Ready…", "Already on <map>", "Switches to <map>")
+  and its ping, the lowest ping preselected. "Choose a region instead" goes back. A server picked
+  here gets one try, with no retry, as before. The view stays on the region it was opened for
+  (`pickerMode`); if that region drops out, the dialog goes back to the region list.
+- **One component for both windows:** `RegionPicker` takes `useRegionPicker(choices, failed)`, a
+  `renderLine` for each server's line, and optionally `renderMarks` (extra marks after a server's
+  label) and `above` (a switch above the regions). It knows nothing about holds or links.
 - **Footer:** "Watch <name> instead", Cancel, Play together.
 
 ### After Play together
@@ -378,11 +396,14 @@ ends in "…"; done and waiting steps show their text without it (`playSteps`, `
 
 The web build can't open the dialog, so `e2e/play-together.spec.ts` drives it on
 `e2e/playWithHarness.html`, which mounts `PlayWithModal` with a stand-in game that records each
-start or switch. It checks a Play together run with the game closed that starts the game on the
-held server with `SyncHold` and `SyncJoin` and ends linked once the list shows you on the server, the
-same run with the game open switching the running game instead (no ini write), a Close during
-step 4 that stops the list reads, and an ask that
-waits with the spinner and is withdrawn on Cancel.
+start or switch. It checks a Play together run through a region with the game closed (the regions
+with their flag and count, the group's server taken in the preselected region) that starts the game
+on the held server with `SyncHold` and `SyncJoin` and ends linked once the list shows you on the
+server, the same run with the game open switching the running game instead (no ini write), a run
+through a specific server (only the selected region's servers, both ways between the views), a
+taken hold that tries the other server in the region and then drops the region with the error, a
+Close during step 4 that stops the list reads, and an ask that waits with the spinner and is
+withdrawn on Cancel.
 
 Errors stay in the dialog, above the pick shown again:
 
@@ -396,8 +417,18 @@ Errors stay in the dialog, above the pick shown again:
 | 400, 429, 503 | the body's `message` (as the other `/sync/me` errors), 401 as there |
 | no answer | "Play together can't be reached right now. Try again in a minute." |
 | the launch throws, or another Join is starting | its message, or "Another Join is still starting. Try again in a moment." |
+| the region has no free server left | "No free server is left in that region. Pick another one." |
 
-A server that was taken, offline, can't load the map or didn't get ready in time isn't preselected again. A network blip
+**Trying again by itself** (`runInRegion`; a specific server gets a single try through it): when the hold fails `taken`,
+`offline`, `unknown_map` or with the 60 s timeout, that server is marked failed and the flow runs
+again on another server in the same region (`pickInRegion` past the failed ones), up to three
+servers in all (`REGION_TRIES`). The steps restart for the new server under a quiet line, "Trying
+another server in <region>…". After the third failure, or when the region has no other server,
+the dialog shows the last error over the region list. Any other error stops at once. Cancel stops
+it at once.
+
+A server that was taken, offline, can't load the map or didn't get ready in time drops out of the
+lists for the rest of the dialog, and a region whose servers all failed drops out with it. A network blip
 while polling doesn't stop the wait. Cancel, Escape or closing the dialog aborts the run: polling
 stops and nothing launches; the hold then expires on its own. The backdrop doesn't close the
 dialog while the steps run.
