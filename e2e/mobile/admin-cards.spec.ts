@@ -314,7 +314,7 @@ test.describe('Admin cards', () => {
         await expect(card.getByText('Certified', { exact: true })).toBeVisible()
         await expect(card.getByText('pending', { exact: true })).toBeVisible()
         await openPanel(card)
-        await expect(terms(card)).toHaveText(['Config', 'Host', 'Probe', 'Process', 'Players', 'Map', 'Build', 'Region'])
+        await expect(terms(card)).toHaveText(['Config', 'Host', 'Probe', 'Process', 'Players', 'Map', 'Build', 'Region', 'Group'])
         await expect(card.getByRole('definition').first()).toHaveText('Drift (2)')
         await expect(card.getByText('Who is playing')).toBeVisible()
         await expect(card.getByText(person(60).alias, { exact: true })).toBeVisible()
