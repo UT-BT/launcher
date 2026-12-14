@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { UserCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ActiveTitle, avatarSizeFor, getAvatarUrl } from '@/app/utils/api'
 import { getAvatarBorderStyle, getTitleTextStyle } from '@/app/utils/titleStyles'
@@ -7,6 +8,7 @@ import { isLightTheme } from '@/app/theme/themes'
 import { usePatreonTier } from '@/app/utils/patreon'
 import { PatreonBadge } from '@/app/components/shared/PatreonBadge'
 import { NavLink } from '@/app/components/navigation/NavLink'
+import { Tooltip } from '@/app/components/ui/tooltip'
 
 interface PlayerInfoProps {
     userId?: string | number
@@ -22,7 +24,14 @@ interface PlayerInfoProps {
     presentation?: 'full' | 'avatar' | 'name'
 }
 
-export const FRIEND_TAG = 'Friend'
+export const FRIEND_LABEL = 'Friend'
+
+const FRIEND_ICON_PX: Record<NonNullable<PlayerInfoProps['size']>, number> = {
+    sm: 13,
+    md: 14,
+    lg: 16,
+    xl: 18,
+}
 
 const AVATAR_PX: Record<NonNullable<PlayerInfoProps['size']>, number> = {
     sm: 24,
@@ -122,9 +131,11 @@ export function PlayerInfo({
                 </span>
                 {patreonTier !== 0 && <PatreonBadge tier={patreonTier} size={size === 'xl' ? 'lg' : size} />}
                 {friend && (
-                    <span className="shrink-0 whitespace-nowrap text-[9px] font-bold uppercase leading-none tracking-wider px-1.5 py-0.5 rounded bg-accent-500/20 text-accent-300 border border-accent-500/30" data-friend-tag>
-                        {FRIEND_TAG}
-                    </span>
+                    <Tooltip content={FRIEND_LABEL} className="shrink-0">
+                        <span role="img" aria-label={FRIEND_LABEL} className="inline-flex" data-friend-icon>
+                            <UserCheck aria-hidden style={{ width: FRIEND_ICON_PX[size], height: FRIEND_ICON_PX[size] }} className="text-accent-300" />
+                        </span>
+                    </Tooltip>
                 )}
                 {showYouBadge && (
                     <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">

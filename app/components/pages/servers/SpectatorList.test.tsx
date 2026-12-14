@@ -5,6 +5,10 @@ import { ThemeProvider } from '@/app/theme/ThemeProvider'
 import { SPECTATOR_BOT_ID, SPECTATOR_BOT_STREAM, type ServerPlayer } from '@/app/utils/server-utils'
 import { SPECTATOR_BOT_NAME, SpectatorRows, spectatorListTitle } from './SpectatorList'
 
+vi.mock('@/app/components/ui/tooltip', () => ({
+    Tooltip: ({ content, children }: { content: ReactNode; children: ReactNode }) => <span data-tooltip={String(content)}>{children}</span>,
+}))
+
 const opened: string[] = []
 
 vi.mock('@/app/platform', () => ({ openExternal: (url: string) => opened.push(url) }))
@@ -46,16 +50,16 @@ describe('the spectator list', () => {
         expect(opened).toEqual([SPECTATOR_BOT_STREAM])
     })
 
-    it('tags a friend with Friend after their name, and nobody else', () => {
+    it('marks a friend with the Friend icon after their name, and nobody else', () => {
         const markup = render([person('900000000000000001', 'AmberFox'), person('900000000000000002', 'Basalt')], new Set(['900000000000000001']))
-        expect(text(markup)).toBe('2 spectators AmberFox Friend Basalt')
-        expect(markup.match(/data-friend-tag/g)).toHaveLength(1)
-        expect(markup).toMatch(/>AmberFox<\/span>[^]*data-friend-tag[^]*>Basalt</)
+        expect(text(markup)).toBe('2 spectators AmberFox Basalt')
+        expect(markup.match(/data-friend-icon/g)).toHaveLength(1)
+        expect(markup).toMatch(/>AmberFox<\/span><span data-tooltip="Friend"><span role="img" aria-label="Friend"[^]*>Basalt</)
     })
 
-    it('tags nobody signed out or with no friend watching', () => {
+    it('marks nobody signed out or with no friend watching', () => {
         const spectators = [person('900000000000000001', 'AmberFox'), person('900000000000000002', 'Basalt')]
-        expect(render(spectators)).not.toContain('data-friend-tag')
-        expect(render(spectators, new Set(['900000000000000009']))).not.toContain('data-friend-tag')
+        expect(render(spectators)).not.toContain('data-friend-icon')
+        expect(render(spectators, new Set(['900000000000000009']))).not.toContain('data-friend-icon')
     })
 })

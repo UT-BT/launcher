@@ -1,7 +1,7 @@
 # Friends
 
 The Friends dock, the signed-in player's sync data it reads and writes under `/sync/me`, the
-Friends section of Settings, the profile's friend buttons and Block, the Friend tag and
+Friends section of Settings, the profile's friend buttons and Block, the Friend icon and
 Friends playing toggle on the Servers page, and Play together and Watch. Read it before touching any of them. The Servers page
 itself, groups and the join path are in [game.md](game.md); profiles in [records.md](records.md);
 the settings modal in [settings/README.md](../../app/components/pages/settings/README.md).
@@ -210,11 +210,11 @@ write through it; an error shows under them, and nothing shows until the first r
 
 Signed in, from the same store (30 s while open):
 
-- **Friend tag.** A friend gets a small "Friend" tag after their name, in the name line where
+- **Friend icon.** A friend gets the friend icon after their name, in the name line where
   the "You" and Patreon badges go: `PlayerInfo`'s `friend` prop
   ([shared-components.md](../shared-components.md#playerinfo-every-player-display)), set from the
-  page's `friendIds`. It is real text that reads without hovering, and a long name truncates
-  before it. It shows everywhere the Servers page shows a player: single rows and group member
+  page's `friendIds`. It is the icon only, named "Friend" with a "Friend" tooltip, so it takes
+  little room, and a long name truncates before it. It shows everywhere the Servers page shows a player: single rows and group member
   rows in both tables and on the phone cards (`PlayerCell` in `pages/servers/ServerCells.tsx`),
   the Ask to play and Watch pickers (`GroupAskList`, `GroupWatchList` in
   `pages/servers/GroupPickers.tsx`, through `GroupActions` and `GroupPickerModal`), and the

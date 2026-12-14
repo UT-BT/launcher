@@ -1,7 +1,12 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/app/theme/ThemeProvider'
-import { FRIEND_TAG, PlayerInfo, isPlayerLinkable } from './PlayerInfo'
+import { FRIEND_LABEL, PlayerInfo, isPlayerLinkable } from './PlayerInfo'
+
+vi.mock('@/app/components/ui/tooltip', () => ({
+    Tooltip: ({ content, children, className }: { content: ReactNode; children: ReactNode; className?: string }) => <span data-tooltip={String(content)} className={className}>{children}</span>,
+}))
 
 const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
@@ -40,39 +45,46 @@ describe('isPlayerLinkable', () => {
     })
 })
 
-describe('the Friend tag', () => {
-    it('reads Friend', () => {
-        expect(FRIEND_TAG).toBe('Friend')
+describe('the Friend icon', () => {
+    const ICON = '<span role="img" aria-label="Friend" class="inline-flex" data-friend-icon="true">'
+    const ICON_AFTER_NAME = /<span class="[^"]*\btruncate\b[^"]*">AmberFox<\/span><span data-tooltip="Friend" class="shrink-0"><span role="img" aria-label="Friend"[^>]*data-friend-icon="true"><svg[^]*?<\/svg><\/span><\/span><\/div>/
+
+    it('is named Friend', () => {
+        expect(FRIEND_LABEL).toBe('Friend')
     })
 
-    it('follows the name as text in the name line, above the title', () => {
+    it('follows the name in the name line, above the title, as an icon with a Friend tooltip and no text', () => {
         const markup = render({ userId: '260007417478250497', alias: 'AmberFox', title: TITLE, friend: true })
-        expect(text(markup)).toBe('AmberFox Friend Speed Demon')
-        expect(markup).toMatch(/>AmberFox<\/span>[^]*data-friend-tag[^>]*>Friend<\/span><\/div>[^]*Speed Demon/)
+        expect(text(markup)).toBe('AmberFox Speed Demon')
+        expect(markup).toMatch(ICON_AFTER_NAME)
+        expect(markup.indexOf(ICON)).toBeLessThan(markup.indexOf('Speed Demon'))
+        expect(markup.indexOf(ICON)).toBeGreaterThan(markup.indexOf('<img'))
     })
 
-    it('never truncates or shrinks, so a long name truncates first', () => {
+    it('never shrinks, so a long name truncates first', () => {
         const markup = render({ userId: '260007417478250497', alias: 'AVeryLongPlayerNameThatGoesOnAndOn', friend: true })
-        const tag = markup.match(/<span class="([^"]*)" data-friend-tag/)![1].split(' ')
-        expect(tag).toEqual(expect.arrayContaining(['shrink-0', 'whitespace-nowrap']))
-        expect(tag).not.toContain('truncate')
+        expect(markup).toContain(`<span data-tooltip="Friend" class="shrink-0">${ICON}`)
         expect(markup).toMatch(/<span class="[^"]*\btruncate\b[^"]*">AVeryLongPlayerNameThatGoesOnAndOn<\/span>/)
         expect(markup).toMatch(/<div class="[^"]*\bmin-w-0\b[^"]*"><span class="[^"]*\btruncate\b/)
     })
 
-    it('uses the accent colour like the You badge uses its own', () => {
-        const tag = render({ userId: '260007417478250497', alias: 'AmberFox', friend: true }).match(/<span class="([^"]*)" data-friend-tag/)![1]
-        expect(tag).toContain('text-accent-300')
-        expect(tag).toContain('bg-accent-500/20')
-        expect(tag).toContain('border-accent-500/30')
+    it('uses the accent colour and grows with the name size', () => {
+        const svgOf = (size: 'sm' | 'md' | 'lg' | 'xl') => render({ userId: '260007417478250497', alias: 'AmberFox', friend: true, size }).match(/data-friend-icon="true"><svg([^>]*)>/)![1]
+        expect(svgOf('sm')).toContain('text-accent-300')
+        expect(svgOf('sm')).toContain('width:13px')
+        expect(svgOf('md')).toContain('width:14px')
+        expect(svgOf('lg')).toContain('width:16px')
+        expect(svgOf('xl')).toContain('width:18px')
     })
 
     it('shows with the name alone and without a profile link', () => {
-        expect(text(render({ userId: '260007417478250497', alias: 'AmberFox', friend: true, presentation: 'name', interactive: false }))).toBe('AmberFox Friend')
+        const markup = render({ userId: '260007417478250497', alias: 'AmberFox', friend: true, presentation: 'name', interactive: false })
+        expect(markup).toMatch(ICON_AFTER_NAME)
+        expect(text(markup)).toBe('AmberFox')
     })
 
     it('is absent by default and when friend is false', () => {
-        expect(render({ userId: '260007417478250497', alias: 'AmberFox' })).not.toContain('data-friend-tag')
-        expect(text(render({ userId: '260007417478250497', alias: 'AmberFox', friend: false }))).toBe('AmberFox')
+        expect(render({ userId: '260007417478250497', alias: 'AmberFox' })).not.toContain('data-friend-icon')
+        expect(render({ userId: '260007417478250497', alias: 'AmberFox', friend: false })).not.toContain('aria-label="Friend"')
     })
 })

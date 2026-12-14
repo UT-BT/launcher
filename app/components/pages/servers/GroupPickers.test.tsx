@@ -116,30 +116,30 @@ describe('the Watch picker', () => {
     })
 })
 
-describe('the Friend tag in the group pickers', () => {
+describe('the Friend icon in the group pickers', () => {
     const FRIENDS = new Set(['100000000000000002'])
     const rowsOf = (markup: string) => [...markup.matchAll(/<li([^>]*)>(.*?)<\/li>/g)].map(row => row[2])
 
     it('follows a friend\'s name in the Ask to play list, and no one else\'s', () => {
         const players = groupPlayers(GROUP, null, answers({ '100000000000000002': 'ask' }))
         const [friend, other] = rowsOf(render(<GroupAskList players={players} onChoose={() => undefined} friendIds={FRIENDS} />))
-        expect(friend).toMatch(/>BasaltFox<\/span>[^]*data-friend-tag[^>]*>Friend</)
+        expect(friend).toMatch(/>BasaltFox<\/span><span data-tooltip="Friend"><span role="img" aria-label="Friend"[^>]*data-friend-icon/)
         expect(other).toContain('AmberFox')
-        expect(other).not.toContain('data-friend-tag')
-        expect(render(<GroupAskList players={players} onChoose={() => undefined} friendIds={null} />)).not.toContain('data-friend-tag')
+        expect(other).not.toContain('data-friend-icon')
+        expect(render(<GroupAskList players={players} onChoose={() => undefined} friendIds={null} />)).not.toContain('data-friend-icon')
     })
 
     it('follows a friend\'s name in the Watch list, and no one else\'s', () => {
         const [other, friend] = rowsOf(render(<GroupWatchList servers={[a, b]} onWatch={() => undefined} friendIds={FRIENDS} />))
-        expect(friend).toMatch(/>BasaltFox<\/span>[^]*data-friend-tag[^>]*>Friend</)
-        expect(other).not.toContain('data-friend-tag')
-        expect(render(<GroupWatchList servers={[a, b]} onWatch={() => undefined} friendIds={null} />)).not.toContain('data-friend-tag')
+        expect(friend).toMatch(/>BasaltFox<\/span><span data-tooltip="Friend"><span role="img" aria-label="Friend"[^>]*data-friend-icon/)
+        expect(other).not.toContain('data-friend-icon')
+        expect(render(<GroupWatchList servers={[a, b]} onWatch={() => undefined} friendIds={null} />)).not.toContain('data-friend-icon')
     })
 
-    it('leaves no icon in front of a player', () => {
+    it('puts the icon after the name, never in front of the player, and no Friend text', () => {
         const players = groupPlayers(GROUP, null, answers({ '100000000000000002': 'ask' }))
-        const markup = render(<GroupAskList players={players} onChoose={() => undefined} friendIds={FRIENDS} />)
-        expect(markup).not.toContain('aria-label="Friend"')
-        expect(markup).not.toContain('data-friend-icon')
+        const [friend] = rowsOf(render(<GroupAskList players={players} onChoose={() => undefined} friendIds={FRIENDS} />))
+        expect(friend.match(/data-friend-icon/g)).toHaveLength(1)
+        expect(friend.indexOf('data-friend-icon')).toBeGreaterThan(friend.indexOf('>BasaltFox<'))
     })
 })

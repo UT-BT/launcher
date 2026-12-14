@@ -133,18 +133,16 @@ describe('the player cell', () => {
         expect(text(render(<PlayerCell server={server()} friendIds={null} />))).toBe('Free')
     })
 
-    it('tags a friend with Friend after their name when signed in, with no icon in front', () => {
+    it('marks a friend with the Friend icon after their name when signed in, never in front of them', () => {
         const markup = render(<PlayerCell server={ann} friendIds={new Set(['1'])} />)
-        expect(text(markup)).toBe('AnnFox Friend')
-        expect(markup).toMatch(/>AnnFox<\/span>[^]*data-friend-tag[^>]*>Friend</)
-        expect(markup.match(/data-friend-tag/g)).toHaveLength(1)
-        expect(markup).not.toContain('data-friend-icon')
-        expect(markup).not.toContain('aria-label="Friend"')
-        expect(markup).not.toContain('<svg')
+        expect(text(markup)).toBe('AnnFox')
+        expect(markup).toMatch(/>AnnFox<\/span><span data-tooltip="Friend"><span role="img" aria-label="Friend"[^>]*data-friend-icon/)
+        expect(markup.match(/data-friend-icon/g)).toHaveLength(1)
     })
 
-    it('has no Friend tag signed out or for someone who is not a friend', () => {
-        expect(render(<PlayerCell server={ann} friendIds={null} />)).not.toContain('data-friend-tag')
+    it('has no Friend icon signed out or for someone who is not a friend', () => {
+        expect(render(<PlayerCell server={ann} friendIds={null} />)).not.toContain('data-friend-icon')
+        expect(render(<PlayerCell server={ann} friendIds={new Set(['2'])} />)).not.toContain('aria-label="Friend"')
         expect(text(render(<PlayerCell server={ann} friendIds={new Set(['2'])} />))).toBe('AnnFox')
     })
 
@@ -155,7 +153,8 @@ describe('the player cell', () => {
         })
         expect(text(render(<PlayerCell server={busy} friendIds={null} />))).toBe('Amy +2 3/12')
         const withFriend = render(<PlayerCell server={busy} friendIds={new Set(['3'])} />)
-        expect(text(withFriend)).toBe('Zed Friend +2 3/12')
+        expect(text(withFriend)).toBe('Zed +2 3/12')
+        expect(withFriend).toMatch(/>Zed<\/span><span data-tooltip="Friend"><span role="img" aria-label="Friend"/)
         expect(text(render(<PlayerCell server={server({ ruleset: 'casual', max_players: 12 })} friendIds={null} />))).toBe('Free 0/12')
     })
 })

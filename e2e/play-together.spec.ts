@@ -94,7 +94,7 @@ test.describe('the web', () => {
         await page.goto('/servers')
         const table = page.getByRole('main').getByRole('table')
         await expect(table.locator('[data-sync-group]')).toHaveCount(1)
-        await expect(table.locator('[data-friend-tag]')).toHaveText(['Friend'])
+        await expect(table.getByRole('img', { name: 'Friend' })).toHaveCount(1)
         await expectNoPlayButtons(page)
 
         await page.locator('[data-friends-pill]').click()
@@ -110,7 +110,7 @@ test.describe('the web', () => {
         await synced
         const table = page.getByRole('main').getByRole('table')
         await expect(table.locator('[data-sync-group]')).toHaveCount(1)
-        await expect(table.locator('[data-friend-tag]')).toHaveText(['Friend'])
+        await expect(table.getByRole('img', { name: 'Friend' })).toHaveCount(1)
         await expectNoPlayButtons(page)
         await expect(page.getByText(/^(Ask to play|Not joinable)$/)).toHaveCount(0)
     })
@@ -124,7 +124,7 @@ test.describe('on a phone', () => {
         await serve(page, ASK_SYNC_ME)
         await page.goto('/servers')
         await expect(page.locator('[data-server-row]').first()).toBeVisible()
-        await expect(page.locator('[data-friend-tag]').first()).toBeVisible()
+        await expect(page.getByRole('img', { name: 'Friend' }).first()).toBeVisible()
         await expectNoPlayButtons(page)
 
         await page.locator('[data-friends-pill]').click()
@@ -205,7 +205,7 @@ test.describe('a synced group header on the desktop app', () => {
         await expect(picker.locator('[data-group-picker-line]')).toHaveText('You can follow every player in the group from whichever server you pick.')
         const rows = picker.locator('[data-group-watch]')
         expect(await rows.evaluateAll(items => items.map(item => item.getAttribute('data-group-watch')))).toEqual(['s1', 's2', 's3'])
-        expect(await rows.evaluateAll(items => items.map(item => item.querySelector('[data-friend-tag]')?.textContent ?? null))).toEqual([null, null, 'Friend'])
+        expect(await rows.evaluateAll(items => items.map(item => item.querySelector('[data-friend-icon]')?.getAttribute('aria-label') ?? null))).toEqual([null, null, 'Friend'])
         await expect(rows.nth(1)).toContainText('BasaltFox')
         await expect(rows.nth(1)).toContainText('Bravo')
         await expect(rows.nth(1).getByRole('img', { name: 'Poland · Certified Server #2' })).toBeVisible()

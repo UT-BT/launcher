@@ -268,17 +268,17 @@ test.describe('desktop', () => {
         await expect(playing(page).getByRole('button', { name: 'Join empty server' })).toHaveCount(0)
     })
 
-    test('signed in, a friend gets the Friend tag after their name with no icon in front, the group counts its friends, and Friends playing keeps their servers', async ({ page }) => {
+    test('signed in, a friend gets the Friend icon after their name, never in front of them, the group counts its friends, and Friends playing keeps their servers', async ({ page }) => {
         await openServers(page, { signedIn: true })
-        const tag = serverRow(page, 'alpha').locator('[data-friend-tag]')
-        await expect(tag).toHaveText('Friend')
-        await expect(tag).toBeVisible()
-        await expect(tables(page).locator('[data-friend-tag]')).toHaveCount(1)
-        const tagBox = (await tag.boundingBox())!
+        const icon = serverRow(page, 'alpha').locator('[data-friend-icon]')
+        await expect(icon).toHaveAttribute('aria-label', 'Friend')
+        await expect(icon).toBeVisible()
+        await expect(tables(page).locator('[data-friend-icon]')).toHaveCount(1)
+        const iconBox = (await icon.boundingBox())!
         const nameBox = (await serverRow(page, 'alpha').getByText('AmberFox', { exact: true }).boundingBox())!
-        expect(tagBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width)
-        expect(Math.abs((tagBox.y + tagBox.height / 2) - (nameBox.y + nameBox.height / 2))).toBeLessThanOrEqual(2)
-        await expect(tables(page).getByRole('img', { name: 'Friend' })).toHaveCount(0)
+        expect(iconBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width)
+        expect(Math.abs((iconBox.y + iconBox.height / 2) - (nameBox.y + nameBox.height / 2))).toBeLessThanOrEqual(2)
+        await expect(tables(page).getByRole('img', { name: 'Friend' })).toHaveCount(1)
         await expect(serverRow(page, 'alpha').locator('[data-server-player] > :first-child')).toContainText('AmberFox')
         await expect(tables(page).locator('tr[data-sync-group="7"] [data-group-counts]')).toHaveText(['3 servers', '2 playing (1 friend)'])
 
@@ -287,15 +287,15 @@ test.describe('desktop', () => {
         await expect(serverRow(page, 'alpha')).toBeVisible()
     })
 
-    test('signed out there is no Friend tag and no friends count', async ({ page }) => {
+    test('signed out there is no Friend icon and no friends count', async ({ page }) => {
         await openServers(page)
         await expect(serverRow(page, 'alpha')).toBeVisible()
-        await expect(tables(page).locator('[data-friend-tag]')).toHaveCount(0)
+        await expect(tables(page).locator('[data-friend-icon]')).toHaveCount(0)
         await expect(tables(page).locator('tr[data-sync-group="7"]')).not.toContainText('friend')
     })
 
     for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
-        test(`at ${viewport.width}×${viewport.height} a friend with a long name and a title keeps the whole Friend tag in the player cell while the name truncates`, async ({ page }) => {
+        test(`at ${viewport.width}×${viewport.height} a friend with a long name and a title keeps the whole Friend icon in the player cell while the name truncates`, async ({ page }) => {
             await page.setViewportSize(viewport)
             const longName = 'AmberFoxWithAVeryLongPlayerNameIndeed'
             const servers = SERVERS.map(server => server.id !== 'alpha' ? server : {
@@ -308,24 +308,24 @@ test.describe('desktop', () => {
             await openServers(page, { signedIn: true, servers })
             expect(await railWidth(page)).toBeGreaterThan(200)
             const cell = serverRow(page, 'alpha').locator('td').filter({ has: page.locator('[data-server-player]') })
-            const tag = cell.locator('[data-friend-tag]')
-            await expect(tag).toHaveText('Friend')
+            const icon = cell.locator('[data-friend-icon]')
+            await expect(icon).toHaveAttribute('aria-label', 'Friend')
             await expect(cell).toContainText('Legendary Speed Demon')
             const fit = await cell.evaluate(td => {
                 const box = (el: Element) => el.getBoundingClientRect()
-                const tagEl = td.querySelector('[data-friend-tag]') as HTMLElement
+                const iconEl = td.querySelector('[data-friend-icon]') as HTMLElement
                 const name = [...td.querySelectorAll('span')].find(span => span.childElementCount === 0 && span.textContent?.startsWith('AmberFox'))!
                 const cellBox = box(td)
                 return {
-                    tagInside: box(tagEl).left >= cellBox.left - 0.5 && box(tagEl).right <= cellBox.right + 0.5,
-                    tagWhole: tagEl.scrollWidth <= tagEl.clientWidth,
-                    tagAfterName: box(tagEl).left >= box(name).right,
+                    iconInside: box(iconEl).left >= cellBox.left - 0.5 && box(iconEl).right <= cellBox.right + 0.5,
+                    iconWhole: iconEl.scrollWidth <= iconEl.clientWidth,
+                    iconAfterName: box(iconEl).left >= box(name).right,
                     nameTruncated: name.scrollWidth > name.clientWidth,
                 }
             })
-            expect(fit.tagInside).toBe(true)
-            expect(fit.tagWhole).toBe(true)
-            expect(fit.tagAfterName).toBe(true)
+            expect(fit.iconInside).toBe(true)
+            expect(fit.iconWhole).toBe(true)
+            expect(fit.iconAfterName).toBe(true)
             if (viewport.width === 1280) expect(fit.nameTruncated).toBe(true)
             const height = (await serverRow(page, 'alpha').boundingBox())!.height
             expect(height).toBeGreaterThanOrEqual(44)
@@ -383,7 +383,7 @@ test('on a 360 px phone Playing now stacks as cards under its heading, with flag
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
 })
 
-test('on a 360 px phone a friend\'s card keeps the whole Friend tag after a long name', async ({ page }) => {
+test('on a 360 px phone a friend\'s card keeps the whole Friend icon after a long name', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     const servers = SERVERS.map(server => server.id !== 'alpha' ? server : {
         ...server,
@@ -391,16 +391,16 @@ test('on a 360 px phone a friend\'s card keeps the whole Friend tag after a long
     })
     await openServers(page, { signedIn: true, servers })
     const card = page.getByRole('main').getByRole('list', { name: 'Playing now', exact: true }).locator('[data-server-row="alpha"]')
-    const tag = card.locator('[data-friend-tag]')
-    await expect(tag).toHaveText('Friend')
+    const icon = card.locator('[data-friend-icon]')
+    await expect(icon).toHaveAttribute('aria-label', 'Friend')
     const fit = await card.evaluate(face => {
-        const tagEl = face.querySelector('[data-friend-tag]') as HTMLElement
-        const tagBox = tagEl.getBoundingClientRect()
+        const iconEl = face.querySelector('[data-friend-icon]') as HTMLElement
+        const iconBox = iconEl.getBoundingClientRect()
         const faceBox = face.getBoundingClientRect()
-        return { inside: tagBox.left >= faceBox.left && tagBox.right <= faceBox.right + 0.5, whole: tagEl.scrollWidth <= tagEl.clientWidth }
+        return { inside: iconBox.left >= faceBox.left && iconBox.right <= faceBox.right + 0.5, whole: iconEl.scrollWidth <= iconEl.clientWidth }
     })
     expect(fit).toEqual({ inside: true, whole: true })
-    await expect(page.getByRole('main').locator('[data-friend-tag]')).toHaveCount(1)
+    await expect(page.getByRole('main').locator('[data-friend-icon]')).toHaveCount(1)
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
 })
 
@@ -437,9 +437,9 @@ async function harnessProblems(page: Page): Promise<string[]> {
                     if (!inside(box(child), box(td))) problems.push(`${id}: ${child.textContent || child.tagName} leaves its cell`)
                 }
             }
-            for (const tag of tr.querySelectorAll<HTMLElement>('[data-friend-tag]')) {
-                if (!inside(box(tag), box(tag.closest('td')!))) problems.push(`${id}: the Friend tag leaves its cell`)
-                if (tag.scrollWidth > tag.clientWidth) problems.push(`${id}: the Friend tag is cut off`)
+            for (const icon of tr.querySelectorAll<HTMLElement>('[data-friend-icon]')) {
+                if (!inside(box(icon), box(icon.closest('td')!))) problems.push(`${id}: the Friend icon leaves its cell`)
+                if (icon.scrollWidth > icon.clientWidth) problems.push(`${id}: the Friend icon is cut off`)
             }
             const actions = [...tr.querySelectorAll('[data-server-actions] button')]
             actions.forEach((a, i) => actions.slice(i + 1).forEach(b => {
@@ -502,8 +502,8 @@ test.describe('the page fits', () => {
                 await expect(page.locator('table').first().locator('thead th')).toHaveCount(7)
                 await expect(page.locator('tr[data-server-row="s41"] [data-server-flag]')).toBeVisible()
                 await expect(page.locator('tr[data-server-row="s41"] [data-watching]')).toBeVisible()
-                await expect(page.locator('tr[data-server-row="s41"] [data-friend-tag]')).toHaveText('Friend')
-                await expect(page.locator('tr[data-sync-member] [data-friend-tag]')).toHaveCount(10)
+                await expect(page.locator('tr[data-server-row="s41"] [data-friend-icon]')).toHaveAttribute('aria-label', 'Friend')
+                await expect(page.locator('tr[data-sync-member] [data-friend-icon]')).toHaveCount(10)
                 await expect(page.locator('tr[data-server-row="s44"] [data-server-actions] button')).toHaveCount(4)
                 await expect(page.locator('tr[data-server-row="s43"]')).toContainText('Not joinable')
                 await expect(page.locator('tr[data-server-row="s42"]')).toContainText('Ask to play')
