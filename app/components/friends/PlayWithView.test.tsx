@@ -38,26 +38,32 @@ const BODY: PlayWithBodyProps = {
 const body = (overrides: Partial<PlayWithBodyProps> = {}) =>
     renderToStaticMarkup(<ThemeProvider><PlayWithBody {...BODY} {...overrides} /></ThemeProvider>)
 
-const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
 
 const radios = (markup: string) => [...markup.matchAll(/<label[^>]*data-play-choice="([^"]+)"[^>]*>(.*?)<\/label>/g)]
     .map(match => `${match[1]}${/checked=""/.test(match[2]) ? '*' : ''} ${text(match[2])}`)
 
 describe('the Play with dialog', () => {
-    it('heads with their map and the friend line, then says what you get', () => {
-        const markup = body()
-        expect(markup).toContain('data-play-with-map')
-        expect(text(markup)).toContain('Their Friends link up without asking. You get your own server on their map, linked with theirs.')
+    const relation = (markup: string) => markup.match(/data-play-with-relation[^>]*>([^<]*)</)?.[1]
+
+    it('heads with their map and what you get, for a friend and for an Open player', () => {
+        for (const link of ['friend', 'open'] as const) {
+            const markup = body({ link })
+            expect(markup).toContain('data-play-with-map')
+            expect(relation(markup)).toBe('You will get your own server to play this map together with them.')
+        }
     })
 
-    it('tells you a player who is not a friend is asked first', () => {
-        expect(text(body({ link: 'ask' }))).toContain('Ann is asked first and sees it between runs.')
-    })
-
-    it('tells you a player who said yes is not asked again', () => {
+    it('says who accepted and asks you to pick a server after a yes', () => {
         const markup = body({ link: 'accepted' })
-        expect(text(markup)).toContain('Ann said yes. You link up without a second ask.')
+        expect(relation(markup)).toBe('Ann accepted your request! Select a server below to link up.')
         expect(radios(markup)).toHaveLength(5)
+    })
+
+    it('has no separate explanation paragraph', () => {
+        for (const link of ['friend', 'open', 'accepted', 'ask'] as const) {
+            expect(text(body({ link }))).not.toContain('linked with theirs')
+        }
     })
 
     it('lists five choices in pick order with their marks, the preselected one checked, then Show all', () => {
@@ -90,43 +96,97 @@ describe('the Play with dialog', () => {
         expect(radios(markup)).toHaveLength(5)
     })
 
-    it('ticks each step as it is done', () => {
-        const steps = playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', link: 'friend', gameOpen: false })
-        const states = (done: number, phase: PlayWithBodyProps['phase'] = 'running') =>
-            [...body({ phase, steps, done }).matchAll(/data-step-state="(\w+)"/g)].map(match => match[1])
-        expect(states(0)).toEqual(['current', 'waiting', 'waiting', 'waiting'])
-        expect(states(1)).toEqual(['done', 'current', 'waiting', 'waiting'])
-        expect(states(2)).toEqual(['done', 'done', 'current', 'waiting'])
-        expect(states(3, 'started')).toEqual(['done', 'done', 'done', 'current'])
-        const markup = body({ phase: 'running', steps, done: 1 })
-        expect(text(markup)).toContain('Holding DE 4 for you , done Switching DE 4 to Their Starting Unreal Tournament Linking up with Ann')
-        expect(radios(markup)).toEqual([])
-        expect(body({ phase: 'started', steps, done: 3 })).toContain('data-play-with-in-game')
+    const closedSteps = playSteps({ server: server(4), mapName: 'CTF-BT-Their', gameOpen: false })
+    const stepsOf = (overrides: Partial<PlayWithBodyProps>) =>
+        [...body({ steps: closedSteps, ...overrides }).matchAll(/<li[^>]*data-step-state="(\w+)"[^>]*>(.*?)<\/li>/g)]
+            .map(match => `${match[1]} ${text(match[2])}`)
+
+    it('ticks each step as it is done, with the dots on the current step only', () => {
+        expect(stepsOf({ phase: 'running', done: 0 })).toEqual([
+            'current Putting a hold on the server for you…',
+            'waiting Switching the server to Their',
+            'waiting Starting Unreal Tournament',
+            'waiting Linking together with the group',
+        ])
+        expect(stepsOf({ phase: 'running', done: 1 })).toEqual([
+            'done Putting a hold on the server for you , done',
+            'current Switching the server to Their…',
+            'waiting Starting Unreal Tournament',
+            'waiting Linking together with the group',
+        ])
+        expect(stepsOf({ phase: 'running', done: 2 })[2]).toBe('current Starting Unreal Tournament…')
+        expect(radios(body({ phase: 'running', steps: closedSteps, done: 1 }))).toEqual([])
+    })
+
+    it('says the server is already on the map without dots when it is', () => {
+        const steps = playSteps({ server: server(4, { map_name: 'CTF-BT-Their' }), mapName: 'CTF-BT-Their', gameOpen: false })
+        expect(stepsOf({ phase: 'running', done: 1, steps })[1]).toBe('current The server is already on Their')
+        expect(stepsOf({ phase: 'running', done: 2, steps })[1]).toBe('done The server is already on Their , done')
+    })
+
+    it('switches the running game to the server when the game is open', () => {
+        const steps = playSteps({ server: server(4), mapName: 'CTF-BT-Their', gameOpen: true })
+        expect(stepsOf({ phase: 'running', done: 2, steps })[2]).toBe('current Switching your game to the server…')
+    })
+
+    it('keeps linking current while it waits for the link, with Close and no closing line yet', () => {
+        const markup = body({ phase: 'linking', steps: closedSteps, done: 3 })
+        expect(stepsOf({ phase: 'linking', done: 3 })[3]).toBe('current Linking together with the group…')
+        expect(markup).not.toContain('data-play-with-linked')
+        expect(markup).not.toContain('data-play-with-in-game')
+    })
+
+    it('ticks every step and says you are linked once the list shows it', () => {
+        const markup = body({ phase: 'linked', steps: closedSteps, done: 4 })
+        expect(stepsOf({ phase: 'linked', done: 4 }).map(step => step.split(' ')[0])).toEqual(['done', 'done', 'done', 'done'])
+        expect(markup).toMatch(/data-play-with-linked[^>]*>You(&#x27;|')re linked with the group\. Have fun!</)
+        expect(markup).not.toContain('data-play-with-in-game')
+    })
+
+    it('says the game has the link when time runs out, with no step still running', () => {
+        const markup = body({ phase: 'started', steps: closedSteps, done: 3 })
+        expect(stepsOf({ phase: 'started', done: 3 })[3]).toBe('waiting Linking together with the group')
+        expect(markup).toMatch(/data-play-with-in-game[^>]*>Unreal Tournament has the link\. You link up once you spawn\.</)
+        expect(markup).not.toContain('data-play-with-linked')
+    })
+
+    it('has no semicolons anywhere in the window', () => {
+        const views = [
+            body(), body({ link: 'accepted' }), body({ choices: [] }),
+            body({ phase: 'running', steps: closedSteps, done: 1 }), body({ phase: 'linked', steps: closedSteps, done: 4 }),
+            body({ phase: 'started', steps: closedSteps, done: 3 }),
+            ...(['sending', 'asking', 'cannot'] as const).map(phase => body({ phase, link: 'ask' })),
+        ]
+        for (const markup of views) expect(text(markup)).not.toContain(';')
     })
 })
 
 describe('asking to play', () => {
     const asking = (phase: PlayWithBodyProps['phase'], overrides: Partial<PlayWithBodyProps> = {}) => body({ phase, link: 'ask', ...overrides })
 
-    it('says it is asking while the ask is sent, with no pick', () => {
+    const status = (markup: string) => markup.match(/<p role="status"[^>]*>(.*?)<\/p>/)?.[1] ?? null
+
+    it('says it is asking while the ask is sent, with a spinner and no pick', () => {
         const markup = asking('sending')
-        expect(markup).toMatch(/role="status"[^>]*>Asking Ann…</)
+        expect(text(status(markup) ?? '')).toBe('Asking Ann…')
+        expect(status(markup)).toContain('data-play-with-spinner')
         expect(radios(markup)).toEqual([])
         expect(markup).not.toContain('Pick a free server')
     })
 
-    it('says who was asked and when they see it while it waits', () => {
+    it('says the request was sent and when they see it while it waits, with a spinner', () => {
         const markup = asking('asking')
-        expect(markup).toMatch(/role="status"[^>]*>Asked Ann\. They see it between runs\.</)
+        expect(text(status(markup) ?? '')).toBe('The player has been sent your join request. They will be given the message at their next death. Please wait…')
+        expect(status(markup)).toContain('data-play-with-spinner')
         expect(markup).toContain('data-play-with-ask="asking"')
-        expect(text(markup)).toContain('You get your own server on their map, linked with theirs.')
-        expect(markup).not.toContain('is asked first')
+        expect(markup).toMatch(/data-play-with-relation[^>]*>You will get your own server to play this map together with them\.</)
         expect(radios(markup)).toEqual([])
     })
 
     it('says the same line for a decline and an expiry', () => {
         const markup = asking('cannot')
-        expect(markup).toMatch(/role="status"[^>]*>Ann can(&#x27;|')t play right now\.</)
+        expect(text(status(markup) ?? '')).toBe("Ann can't play right now.")
+        expect(markup).not.toContain('data-play-with-spinner')
         expect(markup).not.toContain('Asked Ann')
         expect(radios(markup)).toEqual([])
     })
@@ -155,6 +215,8 @@ describe('the dialog footer', () => {
 
     it('offers only Cancel while the steps run, and Close once the game has the link', () => {
         expect(footerButtons({ phase: 'running' })).toEqual(['Cancel'])
+        expect(footerButtons({ phase: 'linking' })).toEqual(['Close'])
+        expect(footerButtons({ phase: 'linked' })).toEqual(['Close'])
         expect(footerButtons({ phase: 'started' })).toEqual(['Close'])
     })
 

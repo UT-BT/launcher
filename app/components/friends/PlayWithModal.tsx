@@ -4,9 +4,11 @@ import { capabilities, fetchGatewayServers } from '@/app/platform'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
 import { runAsk, type AskDeps } from '@/app/utils/askToPlayFlow'
 import {
-    createNonceSource, friendServerOf, playChoices, playSteps, preselectedChoice, type PlayLink, type PlayTarget,
+    createNonceSource, friendServerOf, linkConfirmed, playChoices, playSteps, preselectedChoice, type PlayLink, type PlayTarget,
 } from '@/app/utils/playTogether'
-import { abortableSleep, runPlayTogether, type FlowDeps, type FlowErrorKind } from '@/app/utils/playTogetherFlow'
+import {
+    abortableSleep, runPlayTogether, watchLink, type FlowDeps, type FlowErrorKind, type LinkDeps,
+} from '@/app/utils/playTogetherFlow'
 import type { Server } from '@/app/utils/server-utils'
 import { cancelAsk, createAsk, readAsk } from '@/app/utils/syncAsks'
 import { createHold, readHold } from '@/app/utils/syncHolds'
@@ -54,7 +56,11 @@ function useFreshServers(seed: Server[] | null) {
     return { servers, loading, listFailed }
 }
 
-function PlayWithDialog({ request, accessToken }: { request: PlayWithRequest; accessToken: string }) {
+const STEP_COUNT = 4
+
+const linkDeps: LinkDeps = { readServers: fetchGatewayServers, sleep: abortableSleep, now: Date.now }
+
+function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithRequest; accessToken: string; selfId: string | null }) {
     const sync = useSyncMe(accessToken)
     const { servers, loading, listFailed } = useFreshServers(request.servers)
     const [picked, setPicked] = useState<string | null>(null)
@@ -142,10 +148,20 @@ function PlayWithDialog({ request, accessToken }: { request: PlayWithRequest; ac
             now: Date.now,
             nonce: nextNonce,
         }
-        void runPlayTogether(deps, { server, target: { ...target, mapName } }, setDone, run.signal).then(outcome => {
+        const linkTarget = { ...target, mapName }
+        void runPlayTogether(deps, { server, target: linkTarget }, setDone, run.signal).then(outcome => {
             if (outcome.status === 'cancelled' || run.signal.aborted) return
             if (outcome.status === 'started') {
-                setPhase('started')
+                setPhase('linking')
+                void watchLink(linkDeps, list => linkConfirmed(list, server.id, selfId, linkTarget), run.signal).then(watched => {
+                    if (watched === 'cancelled' || run.signal.aborted) return
+                    if (watched === 'timeout') {
+                        setPhase('started')
+                        return
+                    }
+                    setDone(STEP_COUNT)
+                    setPhase('linked')
+                })
                 return
             }
             setPhase('pick')
@@ -195,7 +211,7 @@ function PlayWithDialog({ request, accessToken }: { request: PlayWithRequest; ac
                 showAll={showAll}
                 selectedId={selected?.server.id ?? null}
                 phase={phase}
-                steps={chosen ? playSteps({ server: chosen, mapName, name: target.name, link, gameOpen }) : []}
+                steps={chosen ? playSteps({ server: chosen, mapName, gameOpen }) : []}
                 done={done}
                 error={error ?? (listFailed && servers.length === 0 ? WATCH_MESSAGES.noList : null)}
                 showPing={capabilities.ping}
@@ -206,10 +222,10 @@ function PlayWithDialog({ request, accessToken }: { request: PlayWithRequest; ac
     )
 }
 
-export function PlayWithModal({ accessToken }: { accessToken: string }) {
+export function PlayWithModal({ accessToken, selfId }: { accessToken: string; selfId: string | null }) {
     const request = usePlayWith()
     if (!request) return null
-    return <PlayWithDialog key={request.id} request={request} accessToken={accessToken} />
+    return <PlayWithDialog key={request.id} request={request} accessToken={accessToken} selfId={selfId} />
 }
 
 export default PlayWithModal

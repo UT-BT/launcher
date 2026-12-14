@@ -1,5 +1,5 @@
 import path from 'path'
-import { devices, expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Locator, type Page } from '@playwright/test'
 import type { SyncMe } from '../app/utils/syncMe'
 import { mockApi } from './sidebarRail'
 
@@ -170,13 +170,16 @@ test.describe('a synced group header on the desktop app', () => {
 
     test('Ask to play opens a picker of every player with their map, flag and state, and asks only the one you choose', async ({ page }) => {
         const actions = await openGroup(page, 'ask')
+        await actions.getByRole('button', { name: 'Ask to play' }).hover()
+        await expect(page.getByText('Choose a player in the group to ask.', { exact: true })).toBeVisible()
         await actions.getByRole('button', { name: 'Ask to play' }).click()
         const picker = page.locator('[data-group-picker="ask"]')
         await expect(picker).toBeVisible()
         expect((await harnessCalls(page)).opened).toEqual([])
         await expect(picker.locator('[data-group-picker-line]')).toHaveText(
-            'Joining a synced group links you with everyone in it. If anyone in it lets you in directly, you go straight in; otherwise you ask one player, and only they are asked.',
+            'Joining a synced group links you with everyone in it. Select a player below to ask if you can join.',
         )
+        expect(await picker.textContent()).not.toContain(';')
         const rows = picker.locator('[data-group-player]')
         await expect(rows).toHaveCount(3)
         expect(await rows.evaluateAll(items => items.map(item => item.getAttribute('data-group-player-state')))).toEqual(['ask', 'ask', 'none'])
@@ -210,5 +213,148 @@ test.describe('a synced group header on the desktop app', () => {
         await rows.nth(1).getByRole('button', { name: 'Watch' }).click()
         await expect(page.locator('[data-group-picker]')).toHaveCount(0)
         expect(await harnessCalls(page)).toEqual({ opened: [], watched: ['s2'] })
+    })
+})
+
+const PLAY_WITH_HARNESS = `/@fs/${path.resolve(__dirname, 'playWithHarness.html').replace(/\\/g, '/').replace(/^\/+/, '')}`
+
+const HOLD_ID = '0123456789abcdef'
+const ASK_ID = 'fedcba9876543210'
+
+interface PlayWithCalls {
+    launches: { kind: 'launch' | 'switch'; ip: string; port: number; asSpectator: boolean; syncJoin: string | null; syncHold: string | null }[]
+    ini: string[]
+}
+
+const viewer = () => ({ ...player({ id: VIEWER.id, name: VIEWER.alias }) })
+
+async function openPlayWith(page: Page, { game = 'closed', ask = false }: { game?: 'open' | 'closed'; ask?: boolean } = {}) {
+    const state = { linked: false, listReads: 0, asks: [] as string[] }
+    const listed = () => state.linked
+        ? [SERVERS[0], server(2, { sync_group: GROUP, player_count: 1, players: [viewer()] }), SERVERS[2], SERVERS[3]]
+        : SERVERS
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, async route => {
+        const request = route.request()
+        const url = new URL(request.url())
+        const path = url.pathname.replace(/\/$/, '')
+        if (url.hostname === 'gateway.utbt.net' && path === '/server-info') {
+            state.listReads += 1
+            await route.fulfill({ json: listed() })
+            return
+        }
+        if (url.hostname !== 'api.utbt.net') {
+            await route.abort()
+            return
+        }
+        if (path === '/sync/me') {
+            await route.fulfill({ json: { ...ASK_SYNC_ME, friends: ask ? [] : ASK_SYNC_ME.friends }, headers: { 'Cache-Control': 'no-store' } })
+            return
+        }
+        if (path === '/sync/me/holds' && request.method() === 'POST') {
+            await route.fulfill({ status: 202, json: { hold: HOLD_ID, state: 'ready' } })
+            return
+        }
+        if (path === '/sync/me/asks' && request.method() === 'POST') {
+            state.asks.push('POST')
+            await route.fulfill({ status: 202, json: { ask: ASK_ID, state: 'waiting' } })
+            return
+        }
+        if (path === `/sync/me/asks/${ASK_ID}`) {
+            state.asks.push(request.method())
+            await (request.method() === 'DELETE' ? route.fulfill({ status: 204 }) : route.fulfill({ json: { state: 'waiting' } }))
+            return
+        }
+        await route.abort()
+    })
+    await page.goto(`${PLAY_WITH_HARNESS}?game=${game}${ask ? '&ask=1' : ''}`)
+    const dialog = page.locator('[data-modal-backdrop]').filter({ has: page.getByRole('heading', { name: `Play with ${ANN.name}` }) })
+    await expect(dialog).toBeVisible()
+    return { dialog, state }
+}
+
+const playWithCalls = (page: Page) => page.evaluate(() => (window as unknown as { playWithHarness: PlayWithCalls }).playWithHarness)
+
+const stepTexts = (dialog: Locator) =>
+    dialog.getByRole('list', { name: 'Steps' }).getByRole('listitem').evaluateAll(items =>
+        items.map(item => `${item.getAttribute('data-step-state')} ${item.textContent?.trim()}`))
+
+test.describe('the Play with window on the desktop app', () => {
+    test.skip(({ isMobile }) => isMobile, 'the desktop app only')
+
+    test('Play together with the game closed starts it on the held server and ends linked with the group', async ({ page }) => {
+        test.setTimeout(45_000)
+        const { dialog, state } = await openPlayWith(page)
+        await expect(dialog.locator('[data-play-with-relation]')).toHaveText('You will get your own server to play this map together with them.')
+        await expect(dialog).not.toContainText('linked with theirs')
+        await expect(dialog.locator('[data-play-choice]').first()).toBeVisible()
+        await dialog.getByRole('radio').first().check()
+        await dialog.getByRole('button', { name: 'Play together' }).click()
+
+        await expect.poll(async () => (await playWithCalls(page)).launches).toEqual([
+            { kind: 'launch', ip: '192.0.2.2', port: 7777, asSpectator: false, syncJoin: expect.stringMatching(new RegExp(`^${ANN.id}-[1-9]\\d{0,8}$`)), syncHold: HOLD_ID },
+        ])
+        expect((await playWithCalls(page)).ini).toContain('User.ini [DefaultPlayer] OverrideClass=')
+        await expect.poll(() => stepTexts(dialog)).toEqual([
+            'done Putting a hold on the server for you, done',
+            'done The server is already on TestSkyline, done',
+            'done Starting Unreal Tournament, done',
+            'current Linking together with the group…',
+        ])
+        await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeVisible()
+        const readsBeforeLink = state.listReads
+        state.linked = true
+
+        await expect(dialog.locator('[data-play-with-linked]')).toHaveText("You're linked with the group. Have fun!", { timeout: 15_000 })
+        expect(state.listReads).toBe(readsBeforeLink + 1)
+        expect(await stepTexts(dialog)).toEqual([
+            'done Putting a hold on the server for you, done',
+            'done The server is already on TestSkyline, done',
+            'done Starting Unreal Tournament, done',
+            'done Linking together with the group, done',
+        ])
+        await expect(dialog.locator('[data-play-with-in-game]')).toHaveCount(0)
+        await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+        await expect(dialog).toHaveCount(0)
+    })
+
+    test('Play together with the game open switches the running game to the held server with the same link request', async ({ page }) => {
+        const { dialog } = await openPlayWith(page, { game: 'open' })
+        await expect(dialog.locator('[data-play-choice]').first()).toBeVisible()
+        await dialog.getByRole('radio').first().check()
+        await dialog.getByRole('button', { name: 'Play together' }).click()
+        await expect.poll(async () => (await playWithCalls(page)).launches).toEqual([
+            { kind: 'switch', ip: '192.0.2.2', port: 7777, asSpectator: false, syncJoin: expect.stringMatching(new RegExp(`^${ANN.id}-[1-9]\\d{0,8}$`)), syncHold: HOLD_ID },
+        ])
+        expect((await playWithCalls(page)).ini).toEqual([])
+        await expect.poll(async () => (await stepTexts(dialog))[2]).toBe('done Switching your game to the server, done')
+        await expect(dialog.getByRole('listitem').nth(3)).toHaveText('Linking together with the group…')
+    })
+
+    test('closing the window while it waits for the link stops reading the server list', async ({ page }) => {
+        test.setTimeout(30_000)
+        const { dialog, state } = await openPlayWith(page)
+        await expect(dialog.locator('[data-play-choice]').first()).toBeVisible()
+        await dialog.getByRole('radio').first().check()
+        await dialog.getByRole('button', { name: 'Play together' }).click()
+        await expect(dialog.getByRole('listitem').nth(3)).toHaveText('Linking together with the group…')
+        await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+        await expect(dialog).toHaveCount(0)
+        const readsAtClose = state.listReads
+        await page.waitForTimeout(6_000)
+        expect(state.listReads).toBe(readsAtClose)
+    })
+
+    test('an ask waits with a spinner and the request line, and Cancel withdraws it', async ({ page }) => {
+        const { dialog, state } = await openPlayWith(page, { ask: true })
+        const status = dialog.getByRole('status')
+        await expect(status).toHaveText('The player has been sent your join request. They will be given the message at their next death. Please wait…')
+        await expect(status.locator('[data-play-with-spinner]')).toBeVisible()
+        await expect(dialog.locator('[data-play-with-relation]')).toHaveText('You will get your own server to play this map together with them.')
+        await expect(dialog.locator('[data-play-choice]')).toHaveCount(0)
+        expect(await dialog.textContent()).not.toContain(';')
+        await dialog.getByRole('button', { name: 'Cancel' }).click()
+        await expect(dialog).toHaveCount(0)
+        await expect.poll(() => state.asks.at(-1)).toBe('DELETE')
+        expect(state.asks[0]).toBe('POST')
     })
 })

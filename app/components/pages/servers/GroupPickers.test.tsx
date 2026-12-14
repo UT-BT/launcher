@@ -56,7 +56,7 @@ describe('the group header', () => {
     it('reads Ask to play when only asking is left, and Not joinable, disabled, when nobody qualifies', () => {
         const ask = actions(groupButton({ answer: 'ask', target: { id: '1', name: 'AmberFox', serverId: 'srv-1', mapName: 'x' } }, READY))
         expect(buttonsOf(ask)).toEqual(['Ask to play', 'Watch'])
-        expect(ask).toContain(`data-tooltip="${GROUP_LINES.askPick}"`)
+        expect(ask).toContain('data-tooltip="Choose a player in the group to ask."')
         expect(buttonsOf(actions(groupButton({ answer: null, target: null }, READY)))).toEqual(['Not joinable (disabled)', 'Watch'])
     })
 
@@ -74,7 +74,7 @@ describe('the group header', () => {
 
 describe('the ask picker', () => {
     it('carries the help line', () => {
-        expect(text(render(<GroupPickerLine kind="ask" />))).toBe(GROUP_LINES.help)
+        expect(text(render(<GroupPickerLine kind="ask" />))).toBe('Joining a synced group links you with everyone in it. Select a player below to ask if you can join.')
     })
 
     it('lists every player with their map and flag: Ask to play first, Not joinable greyed and disabled', () => {

@@ -22,12 +22,14 @@ export interface StepOptions {
     canJoin: boolean
 }
 
-export const GROUP_RULE = 'Joining a synced group links you with everyone in it, so its header has one button: if anyone in it lets you in directly you go straight in, otherwise you pick one player to ask and only they are asked.'
+export const GROUP_RULE = 'Joining a synced group links you with everyone in it. If someone in the group lets you join, Play together takes you straight in. If not, Ask to play lets you pick a player to ask.'
+
+export const GROUP_WATCH_RULE = "Watch lets you pick one of the group's servers. From there you can follow every player in the group."
 
 export const GROUP_STEP: TutorialStep = {
     id: 'group',
     title: 'One Play and one Watch per synced group',
-    body: `${GROUP_RULE}\n\nWatch on the header lets you pick any of its servers; from there you can follow every player in the group.`,
+    body: `${GROUP_RULE}\n\n${GROUP_WATCH_RULE}`,
 }
 
 export function buildSteps(refs: StepRefs, actions: StepActions, { canJoin }: StepOptions): TutorialStep[] {

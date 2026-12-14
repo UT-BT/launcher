@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Server } from '@/app/utils/server-utils'
 import type { GameLaunchPort } from '@/app/utils/serverJoin'
 
 const fetchGatewayServers = vi.fn()
@@ -10,7 +11,8 @@ vi.mock('@/app/platform', () => ({
 }))
 vi.mock('@/app/hooks/useServerJoin', () => ({ desktopGamePort: () => port }))
 
-const { isGameOpen, spectate, spectateServerById, WATCH_MESSAGES } = await import('./playWithGame')
+const { isGameOpen, launchPlayer, spectate, spectateServerById, WATCH_MESSAGES } = await import('./playWithGame')
+const { runPlayTogether } = await import('@/app/utils/playTogetherFlow')
 
 const SERVER = { id: 'eu-1', ip: '203.0.113.7', hostport: 7777 }
 
@@ -74,5 +76,36 @@ describe('whether the game is open', () => {
         expect(await isGameOpen()).toBe(false)
         port = { ...fakePort(false), isGameRunning: vi.fn(async () => { throw new Error('no game') }) }
         expect(await isGameOpen()).toBe(false)
+    })
+})
+
+describe('Play together lands you in the game', () => {
+    const HOLD = '0123456789abcdef'
+    const target = { id: '900000000000000001', name: 'Ann', serverId: 'eu-9', mapName: 'CTF-BT-Their' }
+
+    const playTogether = () => runPlayTogether({
+        createHold: async () => ({ hold: HOLD, state: 'ready' }),
+        readHold: async () => ({ state: 'ready', reason: null }),
+        launch: launchPlayer,
+        sleep: async () => undefined,
+        now: () => 0,
+        nonce: () => 4821,
+    }, { server: { ...SERVER, map_name: 'CTF-BT-Their' } as Server, target }, () => undefined, new AbortController().signal)
+
+    it('starts the closed game on the server as a player, with the hold and the link request', async () => {
+        port = fakePort(false)
+        expect(await playTogether()).toEqual({ status: 'started' })
+        expect(port.launchGame).toHaveBeenCalledWith('203.0.113.7', 7777, '900000000000000001-4821', HOLD)
+        expect(port.writeIniValue).toHaveBeenCalledWith('User.ini', 'DefaultPlayer', 'OverrideClass', '')
+        expect(port.joinRunningGame).not.toHaveBeenCalled()
+    })
+
+    it('switches the open game to the server as a player, with the same hold and link request, and never closes it', async () => {
+        port = fakePort(true)
+        expect(await playTogether()).toEqual({ status: 'started' })
+        expect(port.joinRunningGame).toHaveBeenCalledWith('203.0.113.7', 7777, false, '900000000000000001-4821', HOLD)
+        expect(port.launchGame).not.toHaveBeenCalled()
+        expect(port.launchGameStandalone).not.toHaveBeenCalled()
+        expect(port.writeIniValue).not.toHaveBeenCalled()
     })
 })

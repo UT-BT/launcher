@@ -181,8 +181,16 @@ describe('cancelling an ask', () => {
 })
 
 describe('the ask lines', () => {
-    it('name the player', () => {
-        expect(askLines.asked('Ann')).toBe('Asked Ann. They see it between runs.')
+    it('name the player while sending and when they cannot play', () => {
+        expect(askLines.asking('Ann')).toBe('Asking Ann…')
         expect(askLines.cannot('Ann')).toBe("Ann can't play right now.")
+    })
+
+    it('say where the request went and when they see it while it waits', () => {
+        expect(askLines.asked).toBe('The player has been sent your join request. They will be given the message at their next death. Please wait…')
+    })
+
+    it('have no semicolons', () => {
+        for (const line of [askLines.asking('Ann'), askLines.asked, askLines.cannot('Ann')]) expect(line).not.toContain(';')
     })
 })

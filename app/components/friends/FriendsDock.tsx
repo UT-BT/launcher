@@ -181,7 +181,7 @@ export function FriendsDock({ accessToken, selfId, installationStatus }: {
             )}
             {capabilities.game && (
                 <LazyModalGate open={playRequest !== null}>
-                    <PlayWithModal accessToken={accessToken} />
+                    <PlayWithModal accessToken={accessToken} selfId={selfId} />
                 </LazyModalGate>
             )}
         </>

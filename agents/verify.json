@@ -669,6 +669,7 @@
   "agents/features/game.md": [
     "app/app.tsx",
     "app/components/InstallationBanner.tsx",
+    "app/components/friends/playWithGame.ts",
     "app/components/layout/sidebar/SidebarActions.tsx",
     "app/components/main/Main.tsx",
     "app/components/pages/GameInstallationSettings.tsx",
@@ -1294,6 +1295,7 @@
     "app/utils/syncMe.ts",
     "app/utils/syncMeStore.ts",
     "e2e/mobile/fixtures/synthetic/friends.ts",
-    "e2e/mobile/manifest/home-signed-in.ts"
+    "e2e/mobile/manifest/home-signed-in.ts",
+    "e2e/playWithHarness.tsx"
   ]
 }

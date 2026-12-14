@@ -7,6 +7,8 @@ import { HOLD_MESSAGES, type HoldStart, type HoldStatus } from '@/app/utils/sync
 
 export const HOLD_POLL_MS = 1000
 export const HOLD_WAIT_MS = 60_000
+export const LINK_POLL_MS = 5000
+export const LINK_WAIT_MS = 120_000
 
 export const FLOW_MESSAGES = {
     unreachable: "Play together can't be reached right now. Try again in a minute.",
@@ -119,4 +121,30 @@ export async function runPlayTogether(
     if (result.status === 'busy') return failed('other', FLOW_MESSAGES.busy)
     onStep(3)
     return { status: 'started' }
+}
+
+export type LinkOutcome = 'linked' | 'timeout' | 'cancelled'
+
+export interface LinkDeps {
+    readServers: () => Promise<Server[]>
+    sleep: (ms: number, signal: AbortSignal) => Promise<void>
+    now: () => number
+}
+
+export async function watchLink(deps: LinkDeps, isLinked: (servers: Server[]) => boolean, signal: AbortSignal): Promise<LinkOutcome> {
+    const started = deps.now()
+    while (deps.now() - started + LINK_POLL_MS <= LINK_WAIT_MS) {
+        await deps.sleep(LINK_POLL_MS, signal)
+        if (signal.aborted) return 'cancelled'
+        let servers: Server[]
+        try {
+            servers = await deps.readServers()
+        } catch {
+            if (signal.aborted) return 'cancelled'
+            continue
+        }
+        if (signal.aborted) return 'cancelled'
+        if (isLinked(servers)) return 'linked'
+    }
+    return 'timeout'
 }

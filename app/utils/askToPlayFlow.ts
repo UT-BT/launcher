@@ -7,7 +7,7 @@ export const ASK_WAIT_MS = 120_000
 
 export const askLines = {
     asking: (name: string) => `Asking ${name}…`,
-    asked: (name: string) => `Asked ${name}. They see it between runs.`,
+    asked: 'The player has been sent your join request. They will be given the message at their next death. Please wait…',
     cannot: (name: string) => `${name} can't play right now.`,
 } as const
 

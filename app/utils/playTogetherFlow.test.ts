@@ -3,7 +3,9 @@ import type { Server } from '@/app/utils/server-utils'
 import { SyncMeError } from '@/app/utils/syncMe'
 import type { HoldStart, HoldStatus } from '@/app/utils/syncHolds'
 import type { JoinResult } from '@/app/utils/serverJoin'
-import { FLOW_MESSAGES, HOLD_WAIT_MS, runPlayTogether, type FlowDeps } from './playTogetherFlow'
+import {
+    FLOW_MESSAGES, HOLD_WAIT_MS, LINK_POLL_MS, LINK_WAIT_MS, runPlayTogether, watchLink, type FlowDeps, type LinkDeps,
+} from './playTogetherFlow'
 
 const HOLD = '0123456789abcdef'
 
@@ -151,5 +153,80 @@ describe('Play together after the click', () => {
         expect((await run(failed.deps)).outcome).toEqual({ status: 'failed', error: { kind: 'other', message: 'UT99 install path not found' } })
         const busy = fakeDeps({ start: { hold: HOLD, state: 'ready' }, launch: { status: 'busy' } })
         expect((await run(busy.deps)).outcome).toEqual({ status: 'failed', error: { kind: 'other', message: FLOW_MESSAGES.busy } })
+    })
+})
+
+const LISTED = [{ id: 'listed' } as Server]
+
+function linkDeps(reads: (boolean | Error)[], onSleep: (clock: number) => void = () => undefined) {
+    let clock = 0
+    const sleeps: number[] = []
+    const readAt: number[] = []
+    const answers = [...reads]
+    const deps: LinkDeps = {
+        readServers: vi.fn(async () => {
+            readAt.push(clock)
+            const next = answers.length > 1 ? answers.shift()! : answers[0] ?? false
+            if (next instanceof Error) throw next
+            return next ? LISTED : []
+        }),
+        sleep: vi.fn(async (ms: number) => {
+            sleeps.push(ms)
+            clock += ms
+            onSleep(clock)
+        }),
+        now: () => clock,
+    }
+    const isLinked = (servers: Server[]) => servers === LISTED
+    return { deps, isLinked, sleeps, readAt, clock: () => clock }
+}
+
+describe('the confirmed link', () => {
+    it('reads the server list every 5 s and is done on the first list that shows the link', async () => {
+        const { deps, isLinked, sleeps, readAt } = linkDeps([false, false, true])
+        expect(await watchLink(deps, isLinked, new AbortController().signal)).toBe('linked')
+        expect(readAt).toEqual([5000, 10_000, 15_000])
+        expect(sleeps).toEqual([5000, 5000, 5000])
+    })
+
+    it('never reads faster than every 5 s, the first read included', async () => {
+        const { deps, isLinked, readAt } = linkDeps([false])
+        await watchLink(deps, isLinked, new AbortController().signal)
+        expect(readAt[0]).toBeGreaterThanOrEqual(LINK_POLL_MS)
+        for (let i = 1; i < readAt.length; i++) expect(readAt[i] - readAt[i - 1]).toBeGreaterThanOrEqual(LINK_POLL_MS)
+    })
+
+    it('gives up after 2 minutes with the link never seen', async () => {
+        const { deps, isLinked, readAt, clock } = linkDeps([false])
+        expect(await watchLink(deps, isLinked, new AbortController().signal)).toBe('timeout')
+        expect(LINK_WAIT_MS).toBe(120_000)
+        expect(readAt).toHaveLength(24)
+        expect(readAt.at(-1)).toBe(120_000)
+        expect(clock()).toBe(120_000)
+    })
+
+    it('waits for the next read after a failed one', async () => {
+        const { deps, isLinked, readAt } = linkDeps([new Error('offline'), true])
+        expect(await watchLink(deps, isLinked, new AbortController().signal)).toBe('linked')
+        expect(readAt).toEqual([5000, 10_000])
+    })
+
+    it('stops reading when the window closes', async () => {
+        const controller = new AbortController()
+        const { deps, isLinked, readAt } = linkDeps([false], clock => {
+            if (clock === 15_000) controller.abort()
+        })
+        expect(await watchLink(deps, isLinked, controller.signal)).toBe('cancelled')
+        expect(readAt).toEqual([5000, 10_000])
+    })
+
+    it('drops a read that lands after the window closed', async () => {
+        const controller = new AbortController()
+        const { deps, isLinked } = linkDeps([true])
+        deps.readServers = vi.fn(async () => {
+            controller.abort()
+            return LISTED
+        })
+        expect(await watchLink(deps, isLinked, controller.signal)).toBe('cancelled')
     })
 })

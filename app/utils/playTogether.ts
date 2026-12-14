@@ -1,6 +1,6 @@
 import { displayMapName } from '@/app/utils/format'
 import {
-    compareByPing, getServerType, isOccupied, knownPing, serverLabel, serverSyncGroup,
+    compareByPing, getServerType, isOccupied, knownPing, serverSyncGroup,
     type Server, type ServerPlayer, type SyncedGroup,
 } from '@/app/utils/server-utils'
 import { PLAYER_ID, type PlayAnswer, type SyncFriend, type SyncMe } from '@/app/utils/syncMe'
@@ -22,12 +22,13 @@ export interface PlayChoice {
 export const PICK_SHOWN = 5
 
 export const PLAY_LINES = {
-    explanation: 'You get your own server on their map, linked with theirs.',
+    ownServer: 'You will get your own server to play this map together with them.',
     noFreeServer: 'No free server right now. Watch them instead, or try again in a minute.',
     ready: 'Ready: already linked with their group',
     ownOff: "Your Sync Privacy is Off, so you can't play together.",
     signedOut: 'Sign in to play together.',
     inGame: 'Unreal Tournament has the link. You link up once you spawn.',
+    linked: "You're linked with the group. Have fun!",
     together: 'Get your own server on their map, linked with theirs',
     askFirst: 'Ask first. They see it between runs.',
     notJoinable: 'Nobody here can be joined right now.',
@@ -41,9 +42,9 @@ export const PLAY_LABELS = {
 } as const
 
 export const GROUP_LINES = {
-    help: 'Joining a synced group links you with everyone in it. If anyone in it lets you in directly, you go straight in; otherwise you ask one player, and only they are asked.',
+    help: 'Joining a synced group links you with everyone in it. Select a player below to ask if you can join.',
     watch: 'You can follow every player in the group from whichever server you pick.',
-    askPick: 'Pick one player in the group to ask. Only they are asked.',
+    askPick: 'Choose a player in the group to ask.',
     watchPick: 'Pick a server in the group to spectate',
 } as const
 
@@ -109,32 +110,43 @@ export function choiceLine(choice: PlayChoice, mapName: string): string {
 }
 
 export function relationLine(name: string, link: PlayLink): string {
-    if (link === 'friend') return 'Friends link up without asking.'
-    if (link === 'open') return `You link up with ${name} without asking.`
-    if (link === 'accepted') return `${name} said yes. You link up without a second ask.`
-    return `${name} is asked first and sees it between runs.`
+    return link === 'accepted' ? `${name} accepted your request! Select a server below to link up.` : PLAY_LINES.ownServer
 }
 
 export const GAME_STEP = {
     start: 'Starting Unreal Tournament',
-    open: 'Sending the link to Unreal Tournament',
+    open: 'Switching your game to the server',
 } as const
 
-export function playSteps({ server, mapName, name, link, gameOpen }: {
-    server: Server
-    mapName: string
-    name: string
-    link: PlayLink
-    gameOpen: boolean
-}): string[] {
-    const label = serverLabel(server)
+export interface PlayStep {
+    text: string
+    ongoing: boolean
+}
+
+const ongoing = (text: string): PlayStep => ({ text, ongoing: true })
+
+export function playSteps({ server, mapName, gameOpen }: { server: Server; mapName: string; gameOpen: boolean }): PlayStep[] {
     const map = displayMapName(mapName)
     return [
-        `Holding ${label} for you`,
-        sameMap(server.map_name, mapName) ? `${label} is already on ${map}` : `Switching ${label} to ${map}`,
-        gameOpen ? GAME_STEP.open : GAME_STEP.start,
-        link === 'ask' ? `Asking ${name} to link up` : `Linking up with ${name}`,
+        ongoing('Putting a hold on the server for you'),
+        sameMap(server.map_name, mapName)
+            ? { text: `The server is already on ${map}`, ongoing: false }
+            : ongoing(`Switching the server to ${map}`),
+        ongoing(gameOpen ? GAME_STEP.open : GAME_STEP.start),
+        ongoing('Linking together with the group'),
     ]
+}
+
+export const stepText = (step: PlayStep, current: boolean): string => current && step.ongoing ? `${step.text}…` : step.text
+
+export function linkConfirmed(servers: Server[], chosenId: string, selfId: string | null, target: PlayTarget): boolean {
+    if (selfId === null) return false
+    const chosen = servers.find(server => server.id === chosenId)
+    const theirs = friendServerOf(servers, target)
+    const group = chosen ? serverSyncGroup(chosen) : null
+    const theirGroup = theirs ? serverSyncGroup(theirs) : null
+    if (!chosen || group === null || theirGroup === null || group.id !== theirGroup.id) return false
+    return chosen.players.some(p => !p.is_spectator && p.id === selfId)
 }
 
 const linkablePlayers = (server: Server, selfId: string | null): ServerPlayer[] =>

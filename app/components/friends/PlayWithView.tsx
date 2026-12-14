@@ -1,24 +1,28 @@
 import { Check, Circle, Eye, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/app/components/ui/button'
+import { Spinner } from '@/app/components/ui/spinner'
 import { MapThumbnail } from '@/app/components/shared/MapThumbnail'
 import { PingCell } from '@/app/components/pages/servers/ServerCells'
 import { displayMapName } from '@/app/utils/format'
 import { askLines } from '@/app/utils/askToPlayFlow'
 import {
-    PLAY_LINES, choiceLine, relationLine, showAllLabel, shownChoices, type PlayChoice, type PlayLink, type PlayTarget,
+    PLAY_LINES, choiceLine, relationLine, showAllLabel, shownChoices, stepText,
+    type PlayChoice, type PlayLink, type PlayStep, type PlayTarget,
 } from '@/app/utils/playTogether'
 import { serverLabel } from '@/app/utils/server-utils'
 
 export type AskPhase = 'sending' | 'asking' | 'cannot' | 'askFailed'
 
-export type PlayWithPhase = AskPhase | 'pick' | 'running' | 'started'
+export type PlayWithPhase = AskPhase | 'pick' | 'running' | 'linking' | 'linked' | 'started'
 
 const ASK_PHASES: readonly PlayWithPhase[] = ['sending', 'asking', 'cannot', 'askFailed']
 
 const isAskPhase = (phase: PlayWithPhase): phase is AskPhase => ASK_PHASES.includes(phase)
 
-const CLOSE_PHASES: readonly PlayWithPhase[] = ['started', 'cannot', 'askFailed']
+const CLOSE_PHASES: readonly PlayWithPhase[] = ['linking', 'linked', 'started', 'cannot', 'askFailed']
+
+const ACTIVE_PHASES: readonly PlayWithPhase[] = ['running', 'linking']
 
 export interface PlayWithBodyProps {
     target: PlayTarget
@@ -29,7 +33,7 @@ export interface PlayWithBodyProps {
     showAll: boolean
     selectedId: string | null
     phase: PlayWithPhase
-    steps: string[]
+    steps: PlayStep[]
     done: number
     error: string | null
     showPing: boolean
@@ -100,12 +104,18 @@ function Pick({ choices, showAll, selectedId, showPing, mapName, onSelect, onSho
     )
 }
 
-function Steps({ steps, done, started }: { steps: string[]; done: number; started: boolean }) {
+function stepState(index: number, done: number, active: boolean): 'done' | 'current' | 'waiting' {
+    if (index < done) return 'done'
+    return index === done && active ? 'current' : 'waiting'
+}
+
+function Steps({ steps, done, phase }: { steps: PlayStep[]; done: number; phase: PlayWithPhase }) {
+    const active = ACTIVE_PHASES.includes(phase)
     return (
         <div className="space-y-2">
             <ol aria-label="Steps" className="space-y-1.5">
                 {steps.map((step, index) => {
-                    const state = index < done ? 'done' : index === done ? 'current' : 'waiting'
+                    const state = stepState(index, done, active)
                     return (
                         <li
                             key={index}
@@ -121,13 +131,14 @@ function Steps({ steps, done, started }: { steps: string[]; done: number; starte
                             ) : (
                                 <Circle aria-hidden className={cn('size-4 shrink-0', state === 'current' ? 'fill-accent-500/40 text-accent-300' : 'text-muted-foreground/50')} />
                             )}
-                            <span>{step}</span>
+                            <span>{stepText(step, state === 'current')}</span>
                             {state === 'done' && <span className="sr-only">, done</span>}
                         </li>
                     )
                 })}
             </ol>
-            {started && <p className="text-xs text-muted-foreground" data-play-with-in-game>{PLAY_LINES.inGame}</p>}
+            {phase === 'linked' && <p className="text-sm font-semibold text-emerald-300" data-play-with-linked>{PLAY_LINES.linked}</p>}
+            {phase === 'started' && <p className="text-xs text-muted-foreground" data-play-with-in-game>{PLAY_LINES.inGame}</p>}
         </div>
     )
 }
@@ -138,18 +149,24 @@ function ErrorLine({ error }: { error: string }) {
 
 function askStatus(phase: AskPhase, name: string): string | null {
     if (phase === 'sending') return askLines.asking(name)
-    if (phase === 'asking') return askLines.asked(name)
+    if (phase === 'asking') return askLines.asked
     if (phase === 'cannot') return askLines.cannot(name)
     return null
 }
 
 function Asking({ target, mapName, phase, error }: { target: PlayTarget; mapName: string; phase: AskPhase; error: string | null }) {
     const status = askStatus(phase, target.name)
+    const waiting = phase === 'sending' || phase === 'asking'
     return (
         <div className="space-y-4" data-play-with data-play-with-ask={phase}>
-            <Header mapName={mapName} line={PLAY_LINES.explanation} />
+            <Header mapName={mapName} line={PLAY_LINES.ownServer} />
             {error && <ErrorLine error={error} />}
-            {status && <p role="status" className="text-sm font-semibold text-foreground">{status}</p>}
+            {status && (
+                <p role="status" className="flex items-start gap-2 text-sm font-semibold text-foreground">
+                    {waiting && <Spinner aria-hidden data-play-with-spinner className="mt-0.5 size-4 shrink-0 text-accent-300" />}
+                    <span>{status}</span>
+                </p>
+            )}
         </div>
     )
 }
@@ -160,10 +177,9 @@ export function PlayWithBody(props: PlayWithBodyProps) {
     return (
         <div className="space-y-4" data-play-with>
             <Header mapName={mapName} line={relationLine(target.name, link)} />
-            <p className="text-sm text-foreground">{PLAY_LINES.explanation}</p>
             {error && <ErrorLine error={error} />}
             {phase !== 'pick' ? (
-                <Steps steps={steps} done={done} started={phase === 'started'} />
+                <Steps steps={steps} done={done} phase={phase} />
             ) : loading && choices.length === 0 ? (
                 <div className="space-y-1 animate-pulse" aria-busy="true">
                     <div className="h-11 rounded-lg bg-hairline/5" />

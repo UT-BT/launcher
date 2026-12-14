@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Server, ServerPlayer, SyncedGroup } from '@/app/utils/server-utils'
 import type { SyncMe } from '@/app/utils/syncMe'
 import {
-    GROUP_LINES, PLAY_LABELS, PLAY_LINES, choiceLine, createNonceSource, gameDisabledReason, groupButton, groupPick, groupPlayOpen,
+    GAME_STEP, GROUP_LINES, PLAY_LABELS, PLAY_LINES, choiceLine, createNonceSource, gameDisabledReason, groupButton, groupPick, groupPlayOpen,
     groupPlayers, groupServersToWatch, playAnswers, playChoices, playSteps, playTarget, preselectedChoice, relationLine, rowPick,
-    showAllLabel, shownChoices, syncJoinValue, togetherButton, PICK_SHOWN,
+    linkConfirmed, showAllLabel, stepText, shownChoices, syncJoinValue, togetherButton, PICK_SHOWN,
     type PlayAnswers, type PlayPick,
 } from './playTogether'
 
@@ -125,42 +125,90 @@ describe('the pick', () => {
 })
 
 describe('the lines', () => {
-    it('tells a friend they link up without asking, and anyone else that they are asked', () => {
-        expect(relationLine('Ann', 'friend')).toBe('Friends link up without asking.')
-        expect(relationLine('Bob', 'ask')).toBe('Bob is asked first and sees it between runs.')
-    })
-
-    it('tells you a player who lets you link up, or who said yes, is not asked again', () => {
-        expect(relationLine('Bob', 'open')).toBe('You link up with Bob without asking.')
-        expect(relationLine('Bob', 'accepted')).toBe('Bob said yes. You link up without a second ask.')
-    })
-
-    it('names every step, with the switch or the map already there, and the link or the ask', () => {
-        expect(playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', link: 'friend', gameOpen: false })).toEqual([
-            'Holding DE 4 for you',
-            'Switching DE 4 to Their',
-            'Starting Unreal Tournament',
-            'Linking up with Ann',
-        ])
-        expect(playSteps({ server: server(4, { map_name: 'ctf-bt-their' }), mapName: 'CTF-BT-Their', name: 'Bob', link: 'ask', gameOpen: false })).toEqual([
-            'Holding DE 4 for you',
-            'DE 4 is already on Their',
-            'Starting Unreal Tournament',
-            'Asking Bob to link up',
-        ])
-    })
-
-    it('links up without a second ask once they said yes, or when they let you', () => {
-        for (const link of ['accepted', 'open'] as const) {
-            expect(playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Bob', link, gameOpen: false })[3]).toBe('Linking up with Bob')
+    it('says what you get under the map for a friend, an Open player and before an answer', () => {
+        for (const link of ['friend', 'open', 'ask'] as const) {
+            expect(relationLine('Ann', link)).toBe('You will get your own server to play this map together with them.')
         }
+        expect(PLAY_LINES.ownServer).toBe('You will get your own server to play this map together with them.')
     })
 
-    it('sends the link to the game instead of starting it when the game is already open', () => {
-        const open = playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', link: 'friend', gameOpen: true })
-        expect(open[2]).toBe('Sending the link to Unreal Tournament')
+    it('says who accepted and asks you to pick a server after a yes', () => {
+        expect(relationLine('Bob', 'accepted')).toBe('Bob accepted your request! Select a server below to link up.')
+    })
+
+    it('has no separate explanation paragraph any more', () => {
+        expect(PLAY_LINES).not.toHaveProperty('explanation')
+    })
+
+    it('says the link is confirmed, or that the game has it when time runs out', () => {
+        expect(PLAY_LINES.linked).toBe("You're linked with the group. Have fun!")
+        expect(PLAY_LINES.inGame).toBe('Unreal Tournament has the link. You link up once you spawn.')
+    })
+
+    it('names every step with a map switch and the game closed', () => {
+        expect(playSteps({ server: server(4), mapName: 'CTF-BT-Their', gameOpen: false })).toEqual([
+            { text: 'Putting a hold on the server for you', ongoing: true },
+            { text: 'Switching the server to Their', ongoing: true },
+            { text: 'Starting Unreal Tournament', ongoing: true },
+            { text: 'Linking together with the group', ongoing: true },
+        ])
+    })
+
+    it('says the server is already on the map, as a finished fact, when it is', () => {
+        expect(playSteps({ server: server(4, { map_name: 'ctf-bt-their' }), mapName: 'CTF-BT-Their', gameOpen: false })[1])
+            .toEqual({ text: 'The server is already on Their', ongoing: false })
+    })
+
+    it('switches the running game to the server instead of starting it when the game is open', () => {
+        const open = playSteps({ server: server(4), mapName: 'CTF-BT-Their', gameOpen: true }).map(step => step.text)
+        expect(open[2]).toBe('Switching your game to the server')
         expect(open).not.toContain('Starting Unreal Tournament')
-        expect(playSteps({ server: server(4), mapName: 'CTF-BT-Their', name: 'Ann', link: 'friend', gameOpen: false })[2]).toBe('Starting Unreal Tournament')
+        expect(GAME_STEP).toEqual({ start: 'Starting Unreal Tournament', open: 'Switching your game to the server' })
+    })
+
+    it('puts the trailing dots on the current step only', () => {
+        const [hold, , , link] = playSteps({ server: server(4), mapName: 'CTF-BT-Their', gameOpen: false })
+        expect(stepText(hold, true)).toBe('Putting a hold on the server for you…')
+        expect(stepText(hold, false)).toBe('Putting a hold on the server for you')
+        expect(stepText(link, true)).toBe('Linking together with the group…')
+        expect(stepText({ text: 'The server is already on Their', ongoing: false }, true)).toBe('The server is already on Their')
+    })
+})
+
+describe('the confirmed link', () => {
+    const SELF = '900000000000000007'
+    const target = { id: '8', name: 'Ann', serverId: 'srv-1', mapName: 'CTF-BT-Their' }
+    const group = (id: number) => ({ id, map_name: 'CTF-BT-Their', member_count: 2 })
+    const theirs = server(1, { player_count: 1, players: [player('8', 'Ann')], sync_group: group(9) })
+    const mine = (overrides: Partial<Server>) => server(2, { player_count: 1, players: [player(SELF, 'Me')], sync_group: group(9), ...overrides })
+
+    it('is done when the chosen server lists you as a player and is in their server\'s group', () => {
+        expect(linkConfirmed([theirs, mine({})], 'srv-2', SELF, target)).toBe(true)
+    })
+
+    it('finds their server by the player first, so a move to another group server still counts', () => {
+        const moved = server(3, { player_count: 1, players: [player('8', 'Ann')], sync_group: group(9) })
+        expect(linkConfirmed([server(1), moved, mine({})], 'srv-2', SELF, target)).toBe(true)
+    })
+
+    it('still waits while you are missing from the chosen server, or only spectate it', () => {
+        expect(linkConfirmed([theirs, mine({ players: [], player_count: 0 })], 'srv-2', SELF, target)).toBe(false)
+        expect(linkConfirmed([theirs, mine({ players: [player(SELF, 'Me', true)] })], 'srv-2', SELF, target)).toBe(false)
+        expect(linkConfirmed([theirs, mine({})], 'srv-2', null, target)).toBe(false)
+    })
+
+    it('still waits while the chosen server is in another group or in none', () => {
+        expect(linkConfirmed([theirs, mine({ sync_group: group(4) })], 'srv-2', SELF, target)).toBe(false)
+        expect(linkConfirmed([theirs, mine({ sync_group: null })], 'srv-2', SELF, target)).toBe(false)
+    })
+
+    it('still waits while their server has no group, or is gone from the list', () => {
+        expect(linkConfirmed([{ ...theirs, sync_group: null }, mine({ sync_group: null })], 'srv-2', SELF, target)).toBe(false)
+        expect(linkConfirmed([mine({})], 'srv-2', SELF, target)).toBe(false)
+    })
+
+    it('still waits while the chosen server is gone from the list', () => {
+        expect(linkConfirmed([theirs], 'srv-2', SELF, target)).toBe(false)
     })
 })
 
@@ -330,10 +378,14 @@ describe('one Play and one Watch per synced group', () => {
     })
 
     it('carries the help lines', () => {
-        expect(GROUP_LINES.help).toBe(
-            'Joining a synced group links you with everyone in it. If anyone in it lets you in directly, you go straight in; otherwise you ask one player, and only they are asked.',
-        )
+        expect(GROUP_LINES.help).toBe('Joining a synced group links you with everyone in it. Select a player below to ask if you can join.')
+        expect(GROUP_LINES.askPick).toBe('Choose a player in the group to ask.')
         expect(GROUP_LINES.watch).toBe('You can follow every player in the group from whichever server you pick.')
+    })
+
+    it('has no semicolons in any line of the Play with window or the group pickers', () => {
+        const lines = [...Object.values(PLAY_LINES), ...Object.values(GROUP_LINES), ...Object.values(GAME_STEP)]
+        for (const line of lines) expect(line).not.toContain(';')
     })
 })
 

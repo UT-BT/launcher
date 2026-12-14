@@ -133,6 +133,13 @@ is `'Unsupported'`.
   the game whether it runs or not. Main appends `?SyncHold=<id>` then `?SyncJoin=<value>` after any
   class option, so the join option stays last, and refuses any other shape. Play together sends
   both ([friends.md](friends.md#play-together)); Watch sends neither.
+- **Play together always lands you in the game.** With the game closed it starts Unreal Tournament
+  on the held server as a player; with it open it switches the running game to that server with no
+  ini write and never closes it. Both carry the hold and the link request. Its third step reads
+  "Starting Unreal Tournament" or "Switching your game to the server" from one `isGameRunning`
+  check when Play together starts. `playWithGame.test.ts` locks both paths through
+  `runPlayTogether` and `joinServer`, and `e2e/play-together.spec.ts` (on
+  `e2e/playWithHarness.html`) through the dialog.
 - `joinServer` returns `launched` (game was closed), `joined` (link handed to the running
   game) or `busy` (another Join or Spec is still in flight). `useServerJoin` shows no notice
   for any of them. It holds one `notice` (`{ title, message }`) for a thrown error only
@@ -275,7 +282,8 @@ is `'Unsupported'`.
   group header's Play together and Watch and its member rows with only the star, at the
   table's real width, and no two row or header buttons overlap and nothing leaves its cell),
   `e2e/play-together.spec.ts` (on `e2e/groupPickersHarness.html`: the group button's three
-  states, both pickers with a friend's tag, choosing a player into the ask and a server to watch),
+  states, both pickers with their help line, the Ask tooltip and a friend's tag, choosing a player
+  into the ask and a server to watch),
   `e2e/desktop-promo-servers.spec.ts` (type label and lock) and
   `e2e/mobile/player-server-cards.spec.ts` (the cards: flags with a tap tooltip, the spectator
   list on tap, the two sections).

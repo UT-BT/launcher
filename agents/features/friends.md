@@ -28,12 +28,12 @@ game's own changes show here on the next read.
 | `app/components/pages/settings/FriendsSettings.tsx` | Settings › Friends (`FriendsSettings.test.tsx`) |
 | `app/utils/playTogether.ts` | Play together's pick, its lines and steps, who a Servers page button aims at and what it reads, the nonce (`playTogether.test.ts`) |
 | `app/utils/syncHolds.ts` | the hold fetchers `createHold` and `readHold` (`syncHolds.test.ts`) |
-| `app/utils/playTogetherFlow.ts` | `runPlayTogether`: hold, poll, launch, with every error and cancel (`playTogetherFlow.test.ts`) |
+| `app/utils/playTogetherFlow.ts` | `runPlayTogether`: hold, poll, launch, with every error and cancel; `watchLink`: the confirmed last step (`playTogetherFlow.test.ts`) |
 | `app/utils/syncAsks.ts` | the ask fetchers `createAsk`, `readAsk` and `cancelAsk` (`syncAsks.test.ts`) |
 | `app/utils/askToPlayFlow.ts` | `runAsk`: ask, poll, and withdraw on cancel, with every outcome, and the ask lines (`askToPlayFlow.test.ts`) |
 | `app/components/friends/playWithState.ts` | which "Play with" dialog is open (`playWithState.test.ts`) |
 | `app/components/friends/PlayWithModal.tsx` | the "Play with" dialog (lazy, mounted by the dock); `PlayWithView.tsx` draws it (`PlayWithView.test.tsx`) |
-| `app/components/friends/playWithGame.ts` | the launch and spectate calls, the dialog's pings |
+| `app/components/friends/playWithGame.ts` | the launch and spectate calls, the dialog's pings (`playWithGame.test.ts`, with Play together's closed-game and open-game paths) |
 | `app/components/friends/FriendPlayButtons.tsx` | the dock row's Play and Watch, and the Off hint (`FriendPlayButtons.test.tsx`) |
 | `app/components/pages/servers/GroupActions.tsx` | a synced group header's one Play and one Watch, and which picker they open |
 | `app/components/pages/servers/GroupPickers.tsx` | the group's player and server pickers' lists and lines (`GroupPickers.test.tsx`); `GroupPickerModal.tsx` holds them in a modal (lazy, loaded on the first open) |
@@ -290,11 +290,10 @@ buttons.
   the dialog through that player, a friend first (`groupPick`'s order), with no player choice. A
   group where some answer `play` and others `ask` goes straight in too: admission only needs the
   player you link through, and nobody else is asked.
-- **Ask to play** when nobody is `play` and someone is `ask`. Its tooltip is "Pick one player in
-  the group to ask. Only they are asked."; it opens the **player picker** ("Ask to play",
-  `GroupAskList`) instead of asking anyone. The picker starts with "Joining a synced group links
-  you with everyone in it. If anyone in it lets you in directly, you go straight in; otherwise you
-  ask one player, and only they are asked." Then every player in the group (`groupPlayers`:
+- **Ask to play** when nobody is `play` and someone is `ask`. Its tooltip is "Choose a player in
+  the group to ask."; it opens the **player picker** ("Ask to play", `GroupAskList`) instead of
+  asking anyone. The picker starts with "Joining a synced group links you with everyone in it.
+  Select a player below to ask if you can join." Then every player in the group (`groupPlayers`:
   never a spectator or you), each with their name (`PlayerInfo`), map and the server's flag, and
   their state: Ask to play, or Not joinable, greyed and disabled (anyone missing from `joinable`
   or without an account id). The ones you can choose come first, each part in the group's order.
@@ -314,7 +313,12 @@ buttons.
 - Both pickers use `ui/modal.tsx` and load on the first open (`LazyModalGate`); they read the
   group live, so a refresh updates them. Desktop app only, like every Play button.
 - The Servers page tutorial has a step for it (`GROUP_STEP` in `serversTutorialSteps.ts`, desktop
-  app only), pointing at the first group header's buttons.
+  app only), pointing at the first group header's buttons: "Joining a synced group links you with
+  everyone in it. If someone in the group lets you join, Play together takes you straight in. If
+  not, Ask to play lets you pick a player to ask." then "Watch lets you pick one of the group's
+  servers. From there you can follow every player in the group."
+- **Plain copy:** the window, the pickers and the tutorial use short sentences and no semicolons.
+  Unit tests check every line of them for a semicolon.
 
 ### The "Play with <name>" dialog
 
@@ -324,11 +328,10 @@ first. The Servers page passes its list (with its pings); the dialog always read
 fresh, keeps known pings and pings the rest. When that read fails with nothing to show, it says
 "The server list can't be read right now. Try again in a minute."
 
-- **Header:** their map's square screenshot, the map name, and one line (`relationLine`):
-  "Friends link up without asking." for a friend; "You link up with <name> without asking." for
-  someone answered `play`; "<name> said yes. You link up without a second ask." after an
-  accepted ask; "<name> is asked first and sees it between runs." for anyone else.
-  Then "You get your own server on their map, linked with theirs."
+- **Header:** their map's square screenshot, the map name, and one line under it
+  (`relationLine`): "<name> accepted your request! Select a server below to link up." after an
+  accepted ask, else "You will get your own server to play this map together with them." (a
+  friend, someone answered `play`, and while an ask waits). No other paragraph follows.
 - **Their server** is the one they play on in the fresh list (by player id), else the one the
   button named; the map follows it.
 - **The pick** (`playChoices`), radio buttons:
@@ -345,22 +348,41 @@ fresh, keeps known pings and pings the rest. When that read fails with nothing t
 
 ### After Play together
 
-`runPlayTogether` (`playTogetherFlow.ts`) runs, and the dialog ticks each step:
+`runPlayTogether` (`playTogetherFlow.ts`) runs, and the dialog ticks each step. The current step
+ends in "…"; done and waiting steps show their text without it (`playSteps`, `stepText`).
 
-1. "Holding <server> for you": `POST /sync/me/holds {"server_id", "map_name"}` answers
+1. "Putting a hold on the server for you": `POST /sync/me/holds {"server_id", "map_name"}` answers
    `{ hold, state }` (`switching` or `ready`); the hold id is 16 lowercase hex characters.
-2. "Switching <server> to <map>" (or "<server> is already on <map>"): while `switching`,
+2. "Switching the server to <map>", or "The server is already on <map>" (never with "…", and
+   ticked at once, since the server answers `ready` straight away): while `switching`,
    `GET /sync/me/holds/<hold id>` once a second for at most 60 s, until `ready`.
-3. "Starting Unreal Tournament", or "Sending the link to Unreal Tournament" when the game is
-   already open (`isGameOpen` in `playWithGame.ts`, asked once when Play together starts; a failed
-   check reads as closed): `joinServer(…, { syncHold, syncJoin })` launches the game or hands the
-   running game the link, with `SyncHold=<hold id>` and `SyncJoin=<their id>-<nonce>`
-   ([game.md](game.md)). The running game is never closed. The nonce is 1 to 999 999 999 from
-   `crypto.getRandomValues`, never the same twice in a row.
-4. "Linking up with <name>" (or "Asking <name> to link up" when they would be asked; after an
-   accepted ask, or for someone answered `play`, no ask happens): this happens in game once you spawn,
-   so the step stays current under "Unreal Tournament has the link. You link up once you spawn.",
-   and the footer says Close.
+3. "Starting Unreal Tournament" with the game closed, "Switching your game to the server" with it
+   open (`isGameOpen` in `playWithGame.ts`, which asks `isGameRunning` once when Play together
+   starts; a failed check reads as closed): `joinServer(…, { syncHold, syncJoin })` starts the game
+   on the server, or hands the running game the link, with `SyncHold=<hold id>` and
+   `SyncJoin=<their id>-<nonce>` ([game.md](game.md)). The running game is never closed. The nonce
+   is 1 to 999 999 999 from `crypto.getRandomValues`, never the same twice in a row.
+4. "Linking together with the group": the link itself happens in game once you spawn, so the
+   launcher confirms it from the server list (`watchLink`, `linkConfirmed`). It reads the same list
+   the dialog opened with (`fetchGatewayServers`) every 5 s (`LINK_POLL_MS`), the first read 5 s
+   after the launch, for at most 2 minutes (`LINK_WAIT_MS`), and only while the dialog is open.
+   - **Linked** when the chosen server lists your account as a player (not a spectator) and its
+     `sync_group` id equals the group of their server (found by their player id, else the server
+     the button named), both present. All four steps are ticked and the dialog says "You're linked
+     with the group. Have fun!".
+   - **Still waiting** while you are missing, the chosen server is in another group or none, or
+     their server has no group. A failed read just waits for the next one.
+   - **Time runs out:** step 4 stops being current (no "…", no tick) and the dialog says "Unreal
+     Tournament has the link. You link up once you spawn."
+   - The footer says Close from step 4 on, and the backdrop closes it too. Closing stops the reads.
+
+The web build can't open the dialog, so `e2e/play-together.spec.ts` drives it on
+`e2e/playWithHarness.html`, which mounts `PlayWithModal` with a stand-in game that records each
+start or switch. It checks a Play together run with the game closed that starts the game on the
+held server with `SyncHold` and `SyncJoin` and ends linked once the list shows you on the server, the
+same run with the game open switching the running game instead (no ini write), a Close during
+step 4 that stops the list reads, and an ask that
+waits with the spinner and is withdrawn on Cancel.
 
 Errors stay in the dialog, above the pick shown again:
 
@@ -382,19 +404,22 @@ dialog while the steps run.
 
 ### Ask to play
 
-Ask to play opens the same dialog in an asking state, under their map and "You get your own
-server on their map, linked with theirs.", with no picker yet, and `runAsk` (`askToPlayFlow.ts`) runs:
+Ask to play opens the same dialog in an asking state, under their map and "You will get your own
+server to play this map together with them.", with no picker yet, and `runAsk` (`askToPlayFlow.ts`)
+runs. While the ask is sent and while it waits, the `role="status"` line starts with the app's
+spinner (`ui/spinner.tsx`), which stands still under reduced motion like every animation:
 
 - `POST /sync/me/asks {"target": "<id>"}` answers `202 {"ask", "state"}`; the ask id is 16
   lowercase hex characters, and `state` is `waiting`, `accepted` or `declined`. While it is sent
   the dialog says "Asking <name>…". The `POST` goes out a tick after the dialog mounts, so a
   development double mount still sends one ask.
-- **Waiting:** "Asked <name>. They see it between runs.", with Cancel.
+- **Waiting:** "The player has been sent your join request. They will be given the message at
+  their next death. Please wait…", with Cancel.
   `GET /sync/me/asks/<ask id>` answers `{"state"}` (`waiting`, `accepted`, `declined` or
   `expired`), once every 2 s (`ASK_POLL_MS`) for at most 2 minutes (`ASK_WAIT_MS`), and only
   while the dialog is open. A network blip doesn't stop the wait.
-- **Accepted:** the dialog moves straight on to the picker, with the steps of Play together;
-  the last step reads "Linking up with <name>", since no second ask happens.
+- **Accepted:** the dialog moves straight on to the picker, under "<name> accepted your request!
+  Select a server below to link up.", with the steps of Play together; no second ask happens.
 - **Declined, expired, gone (a 404 while waiting), or still waiting after 2 minutes:**
   "<name> can't play right now.", with Close. They all look the same.
 - An immediate `accepted` (they changed to Open meanwhile) skips the waiting; an immediate

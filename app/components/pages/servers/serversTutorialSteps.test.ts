@@ -1,6 +1,6 @@
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { GROUP_RULE, GROUP_STEP, buildSteps, type StepRefs } from './serversTutorialSteps'
+import { GROUP_RULE, GROUP_STEP, GROUP_WATCH_RULE, buildSteps, type StepRefs } from './serversTutorialSteps'
 
 const refs: StepRefs = {
     searchRef: createRef(),
@@ -25,13 +25,21 @@ describe('the Servers page tutorial', () => {
         expect(step.title).toBe('One Play and one Watch per synced group')
     })
 
-    it('explains the rule in one sentence: one player who lets you in is enough, otherwise you ask one player', () => {
-        const rule = GROUP_RULE
-        expect(String(GROUP_STEP.body).startsWith(`${rule}\n\n`)).toBe(true)
-        expect(rule.match(/[.!?](\s|$)/g)).toHaveLength(1)
-        expect(rule).toContain('links you with everyone in it')
-        expect(rule).toContain('you go straight in')
-        expect(rule).toContain('only they are asked')
+    it('explains the group button, then Watch, in plain words', () => {
+        expect(GROUP_STEP.body).toBe(
+            'Joining a synced group links you with everyone in it. If someone in the group lets you join, Play together takes you straight in. If not, Ask to play lets you pick a player to ask.'
+            + "\n\nWatch lets you pick one of the group's servers. From there you can follow every player in the group.",
+        )
+        expect(String(GROUP_STEP.body).startsWith(`${GROUP_RULE}\n\n${GROUP_WATCH_RULE}`)).toBe(true)
+    })
+
+    it('has no semicolons in any step, on the desktop app or the web', () => {
+        for (const canJoin of [true, false]) {
+            for (const step of buildSteps(refs, actions, { canJoin })) {
+                expect(step.title).not.toContain(';')
+                expect(String(step.body)).not.toContain(';')
+            }
+        }
     })
 
     it('leaves the step out where nobody can join a game, on the web and phones', () => {
