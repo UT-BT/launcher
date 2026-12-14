@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/app/theme/ThemeProvider'
 import type { Server, ServerPlayer } from '@/app/utils/server-utils'
-import { PlayTogetherButton, PlayerCell, ServerName, ServerRowActions, WatchingCell, type RowJoin, type RowTogether } from './ServerCells'
+import { PlayerCell, ServerName, ServerRowActions, WatchingCell, serverRowActions, togetherAction, type RowJoin, type RowTogether } from './ServerCells'
 
 function person(id: string, name: string, spectator = false): ServerPlayer {
     return { id, name, alias: name, ping: 50, time: 0, team: 0, deaths: 0, is_spectator: spectator, active_title: null }
@@ -51,15 +51,19 @@ const buttons = (s: Server, join: RowJoin | null = JOIN, together: RowTogether |
     [...render(<ServerRowActions server={s} join={join} together={together} favorite={FAVORITE} />).matchAll(/<button[^>]*>(.*?)<\/button>/g)]
         .map(match => text(match[1]) || (match[0].match(/aria-label="([^"]+)"/)?.[1] ?? ''))
 
+const labels = (s: Server, join: RowJoin = JOIN, together: RowTogether | null = null) =>
+    serverRowActions(s, join, together).map(action => `${action.label}${action.disabledReason === null ? '' : ' (disabled)'}`)
+
 describe('the row actions', () => {
-    it('offer Play on a free server and Watch on an occupied one, each with the favorite star', () => {
+    it('offer Play on a free server and Watch on an occupied one, each as a single button with the favorite star', () => {
         expect(buttons(server())).toEqual(['Play', 'Favorite DE 7'])
         expect(buttons(server({ player_count: 1, players: [person('1', 'Ann')] }))).toEqual(['Watch', 'Favorite DE 7'])
     })
 
-    it('offer both on a multi-slot server while a slot is free, and only Watch once it is full', () => {
+    it('fold Play and Watch into one Play button with a menu on a multi-slot server while a slot is free, and only Watch once it is full', () => {
         const casual = { ruleset: 'casual' as const, max_players: 12 }
-        expect(buttons(server({ ...casual, player_count: 3 }))).toEqual(['Play', 'Watch', 'Favorite DE 7'])
+        expect(buttons(server({ ...casual, player_count: 3 }))).toEqual(['Play', 'Join options for DE 7', 'Favorite DE 7'])
+        expect(labels(server({ ...casual, player_count: 3 }))).toEqual(['Play', 'Watch'])
         expect(buttons(server({ ...casual, player_count: 12 }))).toEqual(['Watch', 'Favorite DE 7'])
     })
 
@@ -74,54 +78,64 @@ describe('the row actions', () => {
         expect(buttons(server({ sync_group, player_count: 1, players: [person('1', 'Ann')] }), JOIN, TOGETHER)).toEqual(['Favorite DE 7'])
     })
 
-    it('are disabled with the reason when the game cannot start', () => {
-        const markup = render(
-            <ServerRowActions server={server()} join={{ ...JOIN, disabledReason: 'No valid UT99 installation found' }} favorite={FAVORITE} />,
-        )
-        expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*Play/)
+    it('are disabled with the reason when the game cannot start, menu included', () => {
+        const reason = 'No valid UT99 installation found'
+        const single = render(<ServerRowActions server={server()} join={{ ...JOIN, disabledReason: reason }} favorite={FAVORITE} />)
+        expect(single).toMatch(/<button[^>]*disabled=""[^>]*>.*Play/)
+        const casual = server({ ruleset: 'casual', max_players: 12, player_count: 3 })
+        const split = render(<ServerRowActions server={casual} join={{ ...JOIN, disabledReason: reason }} favorite={FAVORITE} />)
+        expect(split).toContain(`data-tooltip="${reason}"`)
+        expect(split).toMatch(/<button[^>]*aria-label="Join options for DE 7"[^>]*disabled=""/)
+    })
+
+    it('stay on one line, never wrapping into a second row of buttons', () => {
+        const duel = server({ max_players: 2, player_count: 1, players: [person('1', 'Ann')] })
+        const markup = render(<ServerRowActions server={duel} join={JOIN} together={TOGETHER} favorite={FAVORITE} />)
+        expect(markup).not.toMatch(/class="[^"]*flex-wrap[^"]*" data-server-actions/)
+        expect(buttons(duel, JOIN, TOGETHER)).toEqual(['Play', 'Join options for DE 7', 'Favorite DE 7'])
+        expect(markup).toMatch(/<button[^>]*class="[^"]*whitespace-nowrap/)
     })
 })
 
 describe('Play together on a row', () => {
     const occupied = server({ player_count: 1, players: [person('1', 'Ann')] })
+    const duel = server({ max_players: 2, player_count: 1, players: [person('1', 'Ann')] })
 
-    it('comes before Watch on an occupied row', () => {
-        expect(buttons(occupied, JOIN, TOGETHER)).toEqual(['Play together', 'Watch', 'Favorite DE 7'])
+    it('leads on an occupied row, with Watch in its menu', () => {
+        expect(buttons(occupied, JOIN, TOGETHER)).toEqual(['Play together', 'Join options for DE 7', 'Favorite DE 7'])
+        expect(labels(occupied, JOIN, TOGETHER)).toEqual(['Play together', 'Watch'])
+    })
+
+    it('sits between Play and Watch in the menu of a duel server with a free slot, behind Play', () => {
+        expect(labels(duel, JOIN, TOGETHER)).toEqual(['Play', 'Play together', 'Watch'])
+        expect(render(<ServerRowActions server={duel} join={JOIN} together={TOGETHER} favorite={FAVORITE} />)).toContain('data-split-action="play"')
     })
 
     it('never shows on a free row, without someone to aim at, or without the game', () => {
-        expect(buttons(server(), JOIN, TOGETHER)).toEqual(['Play', 'Favorite DE 7'])
-        expect(buttons(occupied, JOIN, null)).toEqual(['Watch', 'Favorite DE 7'])
+        expect(labels(server(), JOIN, TOGETHER)).toEqual(['Play'])
+        expect(labels(occupied, JOIN, null)).toEqual(['Watch'])
         expect(buttons(occupied, null, TOGETHER)).toEqual(['Favorite DE 7'])
     })
 
-    it('is disabled with the reason, such as your own Sync Privacy Off', () => {
-        const markup = render(<PlayTogetherButton together={{ ...TOGETHER, disabledReason: 'Your Sync Privacy is Off.' }} />)
-        expect(markup).toMatch(/data-tooltip="Your Sync Privacy is Off\."[^]*<button[^>]*disabled=""/)
+    it('reads the label it is given', () => {
+        expect(labels(occupied, JOIN, { ...TOGETHER, label: 'Ask to play' })).toEqual(['Ask to play', 'Watch'])
+        expect(labels(occupied, JOIN, { ...TOGETHER, label: 'Not joinable' })).toEqual(['Not joinable', 'Watch'])
     })
 
-    it('reads the label it is given, in the same slot before Watch', () => {
-        expect(buttons(occupied, JOIN, { ...TOGETHER, label: 'Ask to play' })).toEqual(['Ask to play', 'Watch', 'Favorite DE 7'])
-        expect(buttons(occupied, JOIN, { ...TOGETHER, label: 'Not joinable' })).toEqual(['Not joinable', 'Watch', 'Favorite DE 7'])
-    })
-
-    it('says on its face that nobody is joinable, disabled, with Watch still there', () => {
+    it('hands the lead to Watch when nobody is joinable, keeping Not joinable and its reason in the menu', () => {
         const none: RowTogether = { ...TOGETHER, label: 'Not joinable', disabledReason: 'Nobody here can be joined right now.' }
         const markup = render(<ServerRowActions server={occupied} join={JOIN} together={none} favorite={FAVORITE} />)
-        expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*?Not joinable<\/button>/)
+        expect(markup).toContain('data-split-action="watch"')
         expect(markup).toMatch(/<button(?![^>]*disabled="")[^>]*>.*?Watch<\/button>/)
+        expect(labels(occupied, JOIN, none)).toEqual(['Not joinable (disabled)', 'Watch'])
+        expect(togetherAction(none).disabledReason).toBe('Nobody here can be joined right now.')
     })
 
     it('takes its own tooltip, and the default one without', () => {
-        expect(render(<PlayTogetherButton together={{ ...TOGETHER, label: 'Ask to play', tooltip: 'Ask first. They see it between runs.' }} />))
-            .toContain('data-tooltip="Ask first. They see it between runs."')
-        expect(render(<PlayTogetherButton together={TOGETHER} />)).toContain('data-tooltip="Get your own server on their map, linked with theirs"')
-    })
-
-    it('wraps the row actions inside their cell rather than letting them run into each other', () => {
-        const markup = render(<ServerRowActions server={occupied} join={JOIN} together={TOGETHER} favorite={FAVORITE} />)
-        expect(markup).toMatch(/class="[^"]*flex-wrap[^"]*" data-server-actions/)
-        expect(markup).toMatch(/<button[^>]*class="[^"]*whitespace-nowrap/)
+        expect(togetherAction({ ...TOGETHER, label: 'Ask to play', tooltip: 'Ask first. They see it between runs.' }).hint).toBe('Ask first. They see it between runs.')
+        expect(togetherAction(TOGETHER).hint).toBe('Get your own server on their map, linked with theirs')
+        expect(render(<ServerRowActions server={occupied} join={JOIN} together={TOGETHER} favorite={FAVORITE} />))
+            .toContain('data-tooltip="Get your own server on their map, linked with theirs"')
     })
 })
 

@@ -6,14 +6,36 @@ import {
     GROUP_LINES, groupPlayOpen, groupServersToWatch, type PlayAnswers, type PlayTarget, type TogetherButton,
 } from '@/app/utils/playTogether'
 import type { Server, SyncedGroup } from '@/app/utils/server-utils'
-import { PlayTogetherButton, RowButton } from './ServerCells'
+import { SplitActionButton, type SplitAction } from '@/app/components/shared/SplitActionButton'
+import { togetherAction } from './ServerCells'
 import { GROUP_WATCH, type GroupPickerKind } from './GroupPickers'
 
 const GroupPickerModal = lazy(() => import('./GroupPickerModal'))
 
+export const GROUP_MENU = 'Join options for the synced group'
+
 export interface GroupWatch {
     disabledReason: string | null
     onWatch: (server: Server) => void
+}
+
+export function groupActions(together: TogetherButton | null, watch: GroupWatch | null, onPlay: () => void, onWatch: () => void): SplitAction[] {
+    const actions: SplitAction[] = []
+    if (together) {
+        actions.push(togetherAction({ label: together.label, tooltip: together.tooltip, disabledReason: together.disabledReason, onOpen: onPlay }))
+    }
+    if (watch) {
+        actions.push({
+            id: 'watch',
+            label: GROUP_WATCH,
+            hint: GROUP_LINES.watchPick,
+            disabledReason: watch.disabledReason,
+            icon: <Eye aria-hidden className="size-3" />,
+            accent: false,
+            onSelect: onWatch,
+        })
+    }
+    return actions
 }
 
 export interface GroupActionsProps {
@@ -49,23 +71,11 @@ export function GroupActions({ group, together, watch, selfId, answers, servers,
         watch?.onWatch(server)
     }
 
+    const actions = groupActions(together, watchable ? watch : null, play, () => setPicker('watch'))
+
     return (
-        <div ref={actionsRef} className="flex flex-wrap items-center justify-end gap-1" data-group-actions>
-            {together && (
-                <PlayTogetherButton
-                    together={{ label: together.label, tooltip: together.tooltip, disabledReason: together.disabledReason, onOpen: play }}
-                />
-            )}
-            {watch && watchable && (
-                <RowButton
-                    label={GROUP_WATCH}
-                    tooltip={watch.disabledReason ?? GROUP_LINES.watchPick}
-                    disabled={watch.disabledReason !== null}
-                    onClick={() => setPicker('watch')}
-                    icon={<Eye aria-hidden className="size-3" />}
-                    accent={false}
-                />
-            )}
+        <div ref={actionsRef} className="flex items-center justify-end gap-1" data-group-actions>
+            <SplitActionButton actions={actions} menuLabel={GROUP_MENU} />
             <LazyModalGate open={picker !== null}>
                 <GroupPickerModal
                     kind={picker}

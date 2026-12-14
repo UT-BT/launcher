@@ -1,10 +1,8 @@
-import type { ReactNode } from 'react'
 import { Eye, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Tooltip } from '@/app/components/ui/tooltip'
+import { SplitActionButton, type SplitAction } from '@/app/components/shared/SplitActionButton'
 import { PLAY_LINES, playTarget, type PlayTarget } from '@/app/utils/playTogether'
 import type { SyncFriend } from '@/app/utils/syncMe'
-import { FRIEND_BUTTON, FRIEND_BUTTON_ACCENT, FRIEND_BUTTON_QUIET } from './FriendBits'
 import { openFriendsSettings } from './friendsDockState'
 
 export interface FriendPlay {
@@ -14,49 +12,38 @@ export interface FriendPlay {
     onWatch: (friend: SyncFriend) => void
 }
 
-function Hinted({ hint, children }: { hint: string | null; children: ReactNode }) {
-    if (!hint) return <>{children}</>
-    return (
-        <Tooltip content={hint} side="top">
-            <span className="inline-flex">{children}</span>
-        </Tooltip>
-    )
+export function friendPlayActions(friend: SyncFriend, play: FriendPlay, busy: boolean): SplitAction[] {
+    const target = playTarget(friend)
+    const actions: SplitAction[] = []
+    if (target) {
+        actions.push({
+            id: 'play',
+            label: 'Play',
+            name: `Play with ${friend.name}`,
+            hint: null,
+            disabledReason: play.ownOff ? PLAY_LINES.ownOff : play.disabledReason,
+            icon: <Play aria-hidden className="size-3 fill-current" />,
+            accent: true,
+            onSelect: () => play.onPlay(target),
+        })
+    }
+    actions.push({
+        id: 'watch',
+        label: 'Watch',
+        name: `Watch ${friend.name}`,
+        hint: null,
+        disabledReason: play.disabledReason,
+        busy,
+        icon: <Eye aria-hidden className="size-3" />,
+        accent: false,
+        onSelect: () => play.onWatch(friend),
+    })
+    return actions
 }
 
 export function FriendPlayButtons({ friend, play, busy }: { friend: SyncFriend; play: FriendPlay; busy: boolean }) {
     if (!friend.playing) return null
-    const target = playTarget(friend)
-    const playReason = play.ownOff ? PLAY_LINES.ownOff : play.disabledReason
-    return (
-        <>
-            {target && (
-                <Hinted hint={playReason}>
-                    <button
-                        type="button"
-                        aria-label={`Play with ${friend.name}`}
-                        disabled={playReason !== null}
-                        onClick={() => play.onPlay(target)}
-                        className={cn(FRIEND_BUTTON, FRIEND_BUTTON_ACCENT, 'px-2')}
-                    >
-                        <Play aria-hidden className="size-3 fill-current" />
-                        Play
-                    </button>
-                </Hinted>
-            )}
-            <Hinted hint={play.disabledReason}>
-                <button
-                    type="button"
-                    aria-label={`Watch ${friend.name}`}
-                    disabled={play.disabledReason !== null || busy}
-                    onClick={() => play.onWatch(friend)}
-                    className={cn(FRIEND_BUTTON, FRIEND_BUTTON_QUIET, 'px-2')}
-                >
-                    <Eye aria-hidden className="size-3.5" />
-                    Watch
-                </button>
-            </Hinted>
-        </>
-    )
+    return <SplitActionButton actions={friendPlayActions(friend, play, busy)} menuLabel={`Join options for ${friend.name}`} />
 }
 
 export function OwnOffHint({ className }: { className?: string }) {

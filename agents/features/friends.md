@@ -38,7 +38,7 @@ game's own changes show here on the next read.
 | `app/components/friends/playWithState.ts` | which "Play with" dialog is open (`playWithState.test.ts`) |
 | `app/components/friends/PlayWithModal.tsx` | the "Play with" dialog (lazy, mounted by the dock); `PlayWithView.tsx` draws it (`PlayWithView.test.tsx`) |
 | `app/components/friends/playWithGame.ts` | the launch and spectate calls, the dialog's pings (`playWithGame.test.ts`, with Play together's closed-game and open-game paths) |
-| `app/components/friends/FriendPlayButtons.tsx` | the dock row's Play and Watch, and the Off hint (`FriendPlayButtons.test.tsx`) |
+| `app/components/friends/FriendPlayButtons.tsx` | the dock row's split button (`friendPlayActions`: Play, then Watch), and the Off hint (`FriendPlayButtons.test.tsx`) |
 | `app/components/pages/servers/GroupActions.tsx` | a synced group header's one Play and one Watch, and which picker they open |
 | `app/components/pages/servers/GroupPickers.tsx` | the group's player and server pickers' lists and lines (`GroupPickers.test.tsx`); `GroupPickerModal.tsx` holds them in a modal (lazy, loaded on the first open) |
 
@@ -261,10 +261,15 @@ none of its buttons.
 
 | Where | Buttons | Aimed at |
 |---|---|---|
-| Dock, a friend playing | Play, Watch | that friend |
+| Dock, a friend playing | Play, with Watch in its menu | that friend |
 | Dock, a friend spectating | Watch | that friend |
-| Servers page, an occupied row outside a synced group | Play together, Ask to play or Not joinable (before Watch) | its best player (`rowPick`) |
-| Servers page, a synced group header | Play together, Ask to play or Not joinable, then Watch | the best player in the group (`groupPick`); [A synced group](#a-synced-group) |
+| Servers page, an occupied row outside a synced group | Play together, Ask to play or Not joinable, with Watch in its menu | its best player (`rowPick`) |
+| Servers page, a synced group header | Play together, Ask to play or Not joinable, with Watch in its menu | the best player in the group (`groupPick`); [A synced group](#a-synced-group) |
+
+Wherever a row has two or more of these, they are one split button (`shared/SplitActionButton.tsx`,
+F81): the first that can run leads, and the arrow beside it opens a menu of all of them, a
+disabled one with its reason under it. A Not joinable row or a friend you can't play with (your
+own Sync Privacy Off) leads with Watch. One action alone is a plain button.
 | Servers page, a member row of a synced group | none, only the star | |
 
 - A target is a player, never a spectator, never you, and only with an account id. A row or
@@ -289,8 +294,8 @@ none of its buttons.
 - A missing or unsupported install disables them all with the row Play's reason
   (`gameDisabledReason`); Play together and Ask to play keep their label. Signed out, the
   Servers page's button reads Play together and says "Sign in to play together.".
-- The dock keeps its rules: its friend rows show Play and Watch for friends playing, and a
-  friend who is Off already shows as not playing.
+- The dock keeps its rules: its friend rows show Play (Watch in its menu) for friends playing,
+  and a friend who is Off already shows as not playing.
 
 ### A synced group
 

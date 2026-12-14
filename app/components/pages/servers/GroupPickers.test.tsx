@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/app/theme/ThemeProvider'
 import { GROUP_LINES, PLAY_LINES, groupButton, groupPlayers, type PlayAnswers, type TogetherButton } from '@/app/utils/playTogether'
 import type { Server, ServerPlayer, SyncedGroup } from '@/app/utils/server-utils'
-import { GroupActions, type GroupWatch } from './GroupActions'
+import { GROUP_MENU, GroupActions, groupActions, type GroupWatch } from './GroupActions'
 import { GROUP_PICKER_EMPTY, GroupAskList, GroupPickerLine, GroupWatchList } from './GroupPickers'
 
 vi.mock('@/app/components/ui/tooltip', () => ({
@@ -38,7 +38,10 @@ const render = (element: ReactElement) => renderToStaticMarkup(<ThemeProvider>{e
 const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
 const buttonsOf = (markup: string) => [...markup.matchAll(/<button([^>]*)>(.*?)<\/button>/g)]
-    .map(match => `${text(match[2])}${match[1].includes('disabled=""') ? ' (disabled)' : ''}`)
+    .map(match => `${text(match[2]) || (match[1].match(/aria-label="([^"]+)"/)?.[1] ?? '')}${match[1].includes('disabled=""') ? ' (disabled)' : ''}`)
+
+const menuOf = (together: TogetherButton | null, watch: GroupWatch | null = WATCH) =>
+    groupActions(together, watch, () => undefined, () => undefined).map(action => `${action.label}${action.disabledReason === null ? '' : ' (disabled)'}`)
 
 const READY = { signedIn: true, ownOff: false, loaded: true, gameReason: null }
 const WATCH: GroupWatch = { disabledReason: null, onWatch: () => undefined }
@@ -47,17 +50,24 @@ const actions = (together: TogetherButton | null, watch: GroupWatch | null = WAT
     render(<GroupActions group={group} together={together} watch={watch} selfId={null} answers={new Map()} servers={group.listed} friendIds={null} />)
 
 describe('the group header', () => {
-    it('carries one Play together and one Watch for a group with a player who lets you in', () => {
-        const markup = actions(groupButton({ answer: 'play', target: { id: '1', name: 'AmberFox', serverId: 'srv-1', mapName: 'x' } }, READY))
-        expect(buttonsOf(markup)).toEqual(['Play together', 'Watch'])
-        expect(markup).toContain(`data-tooltip="${GROUP_LINES.watchPick}"`)
+    const PLAY_TARGET = { id: '1', name: 'AmberFox', serverId: 'srv-1', mapName: 'x' }
+
+    it('carries one Play together button with Watch in its menu for a group with a player who lets you in', () => {
+        const together = groupButton({ answer: 'play', target: PLAY_TARGET }, READY)
+        const markup = actions(together)
+        expect(buttonsOf(markup)).toEqual(['Play together', GROUP_MENU])
+        expect(menuOf(together)).toEqual(['Play together', 'Watch'])
+        expect(groupActions(together, WATCH, () => undefined, () => undefined)[1].hint).toBe(GROUP_LINES.watchPick)
     })
 
-    it('reads Ask to play when only asking is left, and Not joinable, disabled, when nobody qualifies', () => {
-        const ask = actions(groupButton({ answer: 'ask', target: { id: '1', name: 'AmberFox', serverId: 'srv-1', mapName: 'x' } }, READY))
-        expect(buttonsOf(ask)).toEqual(['Ask to play', 'Watch'])
+    it('reads Ask to play when only asking is left, and hands the lead to Watch when nobody qualifies', () => {
+        const askButton = groupButton({ answer: 'ask', target: PLAY_TARGET }, READY)
+        const ask = actions(askButton)
+        expect(buttonsOf(ask)).toEqual(['Ask to play', GROUP_MENU])
         expect(ask).toContain('data-tooltip="Choose a player in the group to ask."')
-        expect(buttonsOf(actions(groupButton({ answer: null, target: null }, READY)))).toEqual(['Not joinable (disabled)', 'Watch'])
+        const none = groupButton({ answer: null, target: null }, READY)
+        expect(buttonsOf(actions(none))).toEqual(['Watch', GROUP_MENU])
+        expect(menuOf(none)).toEqual(['Not joinable (disabled)', 'Watch'])
     })
 
     it('has no Play without the game, and no Watch without an occupied server', () => {
@@ -69,6 +79,10 @@ describe('the group header', () => {
         const markup = actions(null, { ...WATCH, disabledReason: 'No valid UT99 installation found' })
         expect(buttonsOf(markup)).toEqual(['Watch (disabled)'])
         expect(markup).toContain('data-tooltip="No valid UT99 installation found"')
+    })
+
+    it('stays on one line', () => {
+        expect(actions(groupButton({ answer: 'play', target: PLAY_TARGET }, READY))).not.toMatch(/flex-wrap[^"]*" data-group-actions/)
     })
 })
 

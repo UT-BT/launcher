@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/app/theme/ThemeProvider'
 import type { SyncMe } from '@/app/utils/syncMe'
-import type { FriendPlay } from './FriendPlayButtons'
+import { usableAction } from '@/app/components/shared/SplitActionButton'
+import { friendPlayActions, type FriendPlay } from './FriendPlayButtons'
 import { FriendsTab } from './FriendsDockPanel'
 
 vi.mock('@/app/components/ui/tooltip', () => ({
@@ -38,21 +39,27 @@ const buttons = (markup: string) => [...markup.matchAll(/<button[^>]*>/g)].map(m
 
 const labels = (markup: string) => buttons(markup).map(button => button.label).filter(Boolean)
 
+const ANN = DATA.friends[0]
+
+const menu = (play: FriendPlay, busy = false) =>
+    friendPlayActions(ANN, play, busy).map(action => `${action.name}${usableAction(action) ? '' : ' (disabled)'}`)
+
 describe('dock friend rows on the desktop app', () => {
-    it('offer Play and Watch to a friend playing, Watch to one spectating, and neither to one not playing', () => {
+    it('offer one Play button with Watch in its menu to a friend playing, Watch alone to one spectating, and neither to one not playing', () => {
         expect(labels(render(PLAY))).toEqual([
-            'Play with Ann', 'Watch Ann', 'More actions for Ann',
+            'Play with Ann', 'Join options for Ann', 'More actions for Ann',
             'Watch Bob', 'More actions for Bob',
             'More actions for Cat',
         ])
+        expect(menu(PLAY)).toEqual(['Play with Ann', 'Watch Ann'])
     })
 
-    it('disable Play with your own Sync Privacy Off, with a hint that links to Settings › Friends, and keep Watch', () => {
+    it('lead with Watch while your own Sync Privacy is Off, keeping Play disabled with its reason in the menu and the Settings hint below', () => {
         const markup = render({ ...PLAY, ownOff: true })
-        const all = buttons(markup)
-        expect(all.find(button => button.label === 'Play with Ann')?.disabled).toBe(true)
-        expect(all.find(button => button.label === 'Watch Ann')?.disabled).toBe(false)
-        expect(markup).toContain('data-tooltip="Your Sync Privacy is Off, so you can&#x27;t play together."')
+        expect(labels(markup).slice(0, 2)).toEqual(['Watch Ann', 'Join options for Ann'])
+        expect(buttons(markup).find(button => button.label === 'Watch Ann')?.disabled).toBe(false)
+        expect(menu({ ...PLAY, ownOff: true })).toEqual(['Play with Ann (disabled)', 'Watch Ann'])
+        expect(friendPlayActions(ANN, { ...PLAY, ownOff: true }, false)[0].disabledReason).toBe('Your Sync Privacy is Off, so you can\'t play together.')
         expect(markup.match(/data-own-off-hint/g)).toHaveLength(1)
         expect(markup).toContain('Change it in Settings › Friends')
     })
@@ -61,10 +68,14 @@ describe('dock friend rows on the desktop app', () => {
         expect(render(PLAY)).not.toContain('data-own-off-hint')
     })
 
-    it('disable both while the game cannot start, saying why', () => {
+    it('disable the button and its menu while the game cannot start, saying why', () => {
         const markup = render({ ...PLAY, disabledReason: 'No valid UT99 installation found' })
-        expect(buttons(markup).filter(button => /^(Play|Watch)/.test(button.label)).every(button => button.disabled)).toBe(true)
+        expect(buttons(markup).filter(button => /^(Play|Watch|Join options)/.test(button.label)).every(button => button.disabled)).toBe(true)
         expect(markup).toContain('data-tooltip="No valid UT99 installation found"')
+    })
+
+    it('keep Play while a change to that friend is saving, and only Watch waits', () => {
+        expect(menu(PLAY, true)).toEqual(['Play with Ann', 'Watch Ann (disabled)'])
     })
 })
 

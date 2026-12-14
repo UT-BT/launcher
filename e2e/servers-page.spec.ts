@@ -431,6 +431,7 @@ async function harnessProblems(page: Page): Promise<string[]> {
             a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
         const inside = (inner: DOMRect, outer: DOMRect) =>
             inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5
+        const oneLine = (items: Element[]) => items.every(a => items.every(b => box(a).top < box(b).bottom - 0.5 && box(b).top < box(a).bottom - 0.5))
         for (const table of document.querySelectorAll('table')) {
             const shell = table.parentElement!
             if (shell.scrollWidth > shell.clientWidth) problems.push(`a table scrolls sideways by ${shell.scrollWidth - shell.clientWidth} px`)
@@ -447,6 +448,7 @@ async function harnessProblems(page: Page): Promise<string[]> {
                 if (icon.scrollWidth > icon.clientWidth) problems.push(`${id}: the Friend icon is cut off`)
             }
             const actions = [...tr.querySelectorAll('[data-server-actions] button')]
+            if (!oneLine(actions)) problems.push(`${id}: the row buttons stack on two lines`)
             actions.forEach((a, i) => actions.slice(i + 1).forEach(b => {
                 if (hit(box(a), box(b))) problems.push(`${id}: ${a.textContent || a.getAttribute('aria-label')} overlaps ${b.textContent || b.getAttribute('aria-label')}`)
             }))
@@ -456,6 +458,7 @@ async function harnessProblems(page: Page): Promise<string[]> {
                 if (counts.getClientRects().length !== 1) problems.push(`the group counts wrap: ${counts.textContent}`)
             }
             const buttons = [...tr.querySelectorAll('[data-group-actions] button')]
+            if (!oneLine(buttons)) problems.push('the group buttons stack on two lines')
             for (const list of tr.querySelectorAll('[data-group-counts]')) {
                 for (const button of buttons) {
                     if (hit(box(list), box(button))) problems.push(`the group counts run into ${button.textContent}`)
@@ -509,10 +512,11 @@ test.describe('the page fits', () => {
                 await expect(page.locator('tr[data-server-row="s41"] [data-watching]')).toBeVisible()
                 await expect(page.locator('tr[data-server-row="s41"] [data-friend-icon]')).toHaveAttribute('aria-label', 'Friend')
                 await expect(page.locator('tr[data-sync-member] [data-friend-icon]')).toHaveCount(10)
-                await expect(page.locator('tr[data-server-row="s44"] [data-server-actions] button')).toHaveCount(4)
+                await expect(page.locator('tr[data-server-row="s44"] [data-server-actions] button')).toHaveCount(3)
+                await expect(page.locator('tr[data-server-row="s44"] [data-split-action]')).toHaveAttribute('data-split-action', 'play')
                 await expect(page.locator('tr[data-server-row="s43"]')).toContainText('Not joinable')
                 await expect(page.locator('tr[data-server-row="s42"]')).toContainText('Ask to play')
-                await expect(page.locator('tr[data-sync-group="7"] [data-group-actions] button')).toHaveText(['Play together', 'Watch'])
+                await expect(page.locator('tr[data-sync-group="7"] [data-group-actions] button')).toHaveText(['Play together', ''])
                 await expect(page.locator('tr[data-sync-member] [data-server-actions] button')).toHaveCount(12)
                 expect(await page.locator('tr[data-sync-member] [data-server-actions] button').evaluateAll(
                     buttons => [...new Set(buttons.map(button => button.getAttribute('aria-label')?.split(' ')[0]))],

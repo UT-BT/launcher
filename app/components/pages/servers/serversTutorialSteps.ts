@@ -89,7 +89,7 @@ export function buildSteps(refs: StepRefs, actions: StepActions, { canJoin }: St
             id: 'actions',
             title: canJoin ? 'Play, Watch and favorites' : 'Favorites',
             body: canJoin
-                ? 'Play joins a server with a free slot. Watch spectates an occupied one. The launcher sets up your game and starts it.\n\nStar a server to keep it on your Home page.'
+                ? 'Play joins a server with a free slot. Watch spectates an occupied one. When a server offers more than one, the arrow beside the button lists them all. The launcher sets up your game and starts it.\n\nStar a server to keep it on your Home page.'
                 : 'Star a server to keep it on your Home page.',
             targetRef: refs.firstRowActionsRef,
         },

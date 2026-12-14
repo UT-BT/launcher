@@ -14,7 +14,7 @@ export interface ServerColumnSpec {
 
 export const MAP_FLOOR_REM = 8
 
-export const ACTIONS_WIDTH_REM = 16
+export const ACTIONS_WIDTH_REM = 12
 
 const ALL: ServerColumnSpec[] = [
     { id: 'thumbnail', label: 'Map image', header: '', width: '3.75rem', align: 'center', tier: 'decorative', required: false, priority: 10 },

@@ -6,6 +6,7 @@ import { FavoriteStar } from '@/app/components/shared/FavoriteStar'
 import { MapNavLink } from '@/app/components/shared/MapNavLink'
 import { MapThumbnail } from '@/app/components/shared/MapThumbnail'
 import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
+import { SplitActionButton, type SplitAction } from '@/app/components/shared/SplitActionButton'
 import { displayMapName } from '@/app/utils/format'
 import { PLAY_LABELS, PLAY_LINES } from '@/app/utils/playTogether'
 import {
@@ -236,17 +237,45 @@ export function RowButton({ label, tooltip, disabled, onClick, icon, accent }: {
     )
 }
 
-export function PlayTogetherButton({ together }: { together: RowTogether }) {
-    return (
-        <RowButton
-            label={together.label ?? PLAY_TOGETHER}
-            tooltip={together.disabledReason ?? together.tooltip ?? PLAY_LINES.together}
-            disabled={together.disabledReason !== null}
-            onClick={together.onOpen}
-            icon={<Users aria-hidden className="size-3" />}
-            accent
-        />
-    )
+export function togetherAction(together: RowTogether): SplitAction {
+    return {
+        id: 'together',
+        label: together.label ?? PLAY_TOGETHER,
+        hint: together.tooltip ?? PLAY_LINES.together,
+        disabledReason: together.disabledReason,
+        icon: <Users aria-hidden className="size-3" />,
+        accent: true,
+        onSelect: together.onOpen,
+    }
+}
+
+export function serverRowActions(server: Server, join: RowJoin, together: RowTogether | null): SplitAction[] {
+    const occupied = isOccupied(server)
+    const actions: SplitAction[] = []
+    if (hasFreeSlot(server)) {
+        actions.push({
+            id: 'play',
+            label: 'Play',
+            hint: 'Play on this server',
+            disabledReason: join.disabledReason,
+            icon: <Play aria-hidden className="size-3 fill-current" />,
+            accent: true,
+            onSelect: () => join.onPlay(server),
+        })
+    }
+    if (occupied && together) actions.push(togetherAction(together))
+    if (occupied) {
+        actions.push({
+            id: 'watch',
+            label: 'Watch',
+            hint: 'Spectate this server',
+            disabledReason: join.disabledReason,
+            icon: <Eye aria-hidden className="size-3" />,
+            accent: false,
+            onSelect: () => join.onWatch(server),
+        })
+    }
+    return actions
 }
 
 export function ServerRowActions({ server, join: offered, together = null, favorite }: {
@@ -256,32 +285,9 @@ export function ServerRowActions({ server, join: offered, together = null, favor
     favorite: { isFavorited: boolean; onToggle: () => void }
 }) {
     const join = serverSyncGroup(server) === null ? offered : null
-    const free = hasFreeSlot(server)
-    const occupied = isOccupied(server)
-    const disabled = join?.disabledReason ?? null
     return (
-        <div className="flex flex-wrap items-center justify-end gap-1" data-server-actions>
-            {join && free && (
-                <RowButton
-                    label="Play"
-                    tooltip={disabled ?? 'Play on this server'}
-                    disabled={disabled !== null}
-                    onClick={() => join.onPlay(server)}
-                    icon={<Play aria-hidden className="size-3 fill-current" />}
-                    accent
-                />
-            )}
-            {join && occupied && together && <PlayTogetherButton together={together} />}
-            {join && occupied && (
-                <RowButton
-                    label="Watch"
-                    tooltip={disabled ?? 'Spectate this server'}
-                    disabled={disabled !== null}
-                    onClick={() => join.onWatch(server)}
-                    icon={<Eye aria-hidden className="size-3" />}
-                    accent={false}
-                />
-            )}
+        <div className="flex items-center justify-end gap-1" data-server-actions>
+            {join && <SplitActionButton actions={serverRowActions(server, join, together)} menuLabel={`Join options for ${serverLabel(server)}`} />}
             <FavoriteStar
                 name={serverLabel(server)}
                 isFavorited={favorite.isFavorited}

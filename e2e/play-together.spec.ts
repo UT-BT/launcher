@@ -79,7 +79,7 @@ async function serve(page: Page, syncMe: SyncMe = OFF_SYNC_ME) {
     })
 }
 
-const PLAY_BUTTONS = /^(Play|Play together|Ask to play|Not joinable|Watch|Play with .*|Watch .*)$/
+const PLAY_BUTTONS = /^(Play|Play together|Ask to play|Not joinable|Watch|Play with .*|Watch .*|Join options for .*)$/
 
 async function expectNoPlayButtons(page: Page) {
     await expect(page.getByRole('button', { name: PLAY_BUTTONS })).toHaveCount(0)
@@ -156,16 +156,25 @@ test.describe('a synced group header on the desktop app', () => {
 
     test('goes straight into Play together through the member who lets you in, even when others ask first', async ({ page }) => {
         const actions = await openGroup(page, 'play')
-        await expect(actions.getByRole('button')).toHaveText(['Play together', 'Watch'])
+        await expect(actions.getByRole('button')).toHaveCount(2)
+        await expect(actions.getByRole('button').first()).toHaveText('Play together')
+        await actions.getByRole('button', { name: 'Join options for the synced group' }).click()
+        await expect(page.getByRole('menuitem')).toHaveText(['Play together', 'Watch'])
+        await page.keyboard.press('Escape')
         await actions.getByRole('button', { name: 'Play together' }).click()
         expect((await harnessCalls(page)).opened).toEqual([{ target: '900000000000000002', serverId: 's2', ask: false }])
         await expect(page.locator('[data-group-picker]')).toHaveCount(0)
     })
 
-    test('reads Not joinable, disabled, when nobody in the group qualifies', async ({ page }) => {
+    test('leads with Watch and keeps Not joinable, disabled with its reason, in the menu when nobody in the group qualifies', async ({ page }) => {
         const actions = await openGroup(page, 'none')
-        await expect(actions.getByRole('button', { name: 'Not joinable' })).toBeDisabled()
         await expect(actions.getByRole('button', { name: 'Watch' })).toBeEnabled()
+        await expect(actions.getByRole('button', { name: 'Not joinable' })).toHaveCount(0)
+        await actions.getByRole('button', { name: 'Join options for the synced group' }).click()
+        const notJoinable = page.getByRole('menuitem', { name: /^Not joinable/ })
+        await expect(notJoinable).toHaveAttribute('aria-disabled', 'true')
+        await expect(notJoinable).toContainText('Nobody here can be joined right now.')
+        await expect(page.getByRole('menuitem', { name: 'Watch' })).toBeEnabled()
     })
 
     test('Ask to play opens a picker of every player with their map, flag and state, and asks only the one you choose', async ({ page }) => {
@@ -200,8 +209,10 @@ test.describe('a synced group header on the desktop app', () => {
 
     test('Watch opens a picker of the group servers with their player, map and flag, and spectates the one you pick', async ({ page }) => {
         const actions = await openGroup(page, 'ask')
-        await actions.getByRole('button', { name: 'Watch' }).click()
+        await actions.getByRole('button', { name: 'Join options for the synced group' }).click()
+        await page.getByRole('menuitem', { name: 'Watch' }).click()
         const picker = page.locator('[data-group-picker="watch"]')
+        await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[data-modal-backdrop]')))).toBe(true)
         await expect(picker.locator('[data-group-picker-line]')).toHaveText('You can follow every player in the group from whichever server you pick.')
         const rows = picker.locator('[data-group-watch]')
         expect(await rows.evaluateAll(items => items.map(item => item.getAttribute('data-group-watch')))).toEqual(['s1', 's2', 's3'])

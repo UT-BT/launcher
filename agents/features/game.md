@@ -184,24 +184,27 @@ is `'Unsupported'`.
     opens its stream (`SPECTATOR_BOT_STREAM`) through `openExternal`. A count with no names is the
     plain eye and count.
   - **Ping**: three bars and the ms. A failed (`999`) or missing ping is unknown ("—").
-  - **Actions**: Play on a server with a free slot, Watch on an occupied one (a multi-slot
-    server with players and a free slot gets both), and the favourite star. Play and Watch need
-    `capabilities.game` and a valid install, and say why in their tooltip when disabled. The web
-    and the phone cards show only the star. A member row of a synced group shows only the star
-    (`ServerRowActions` drops Play and Watch on any server with a `sync_group`): its group's
-    header carries the group's one Play and one Watch. An occupied row outside a
-    group also gets a button before Watch
-    (`PlayTogetherButton`) that follows the player's Sync Privacy towards you: Play together, Ask
-    to play, or a disabled Not joinable (`rowPick` and `togetherButton`,
-    [friends.md](friends.md#the-buttons)). Its label and tooltip come from `RowTogether.label`
-    and `RowTogether.tooltip`; Watch stays on every occupied row outside a group.
-  - **Fit.** The Actions column is `ACTIONS_WIDTH_REM` (16 rem): the widest of "Play together",
-    "Ask to play" and "Not joinable", then Watch and the star, with the cell's padding, so they
-    never overlap at 1280×720 or 1920×1080 with the sidebar expanded or collapsed. To make room,
-    Watching is 5.5 rem and the map's floor (`MAP_FLOOR_REM`) 8 rem; ping keeps 6 rem for
-    "998 ms". Row buttons never wrap their label, and the actions wrap inside their cell instead
-    of spilling out: a multi-slot server with Play, Play together, Watch and the star puts Watch
-    and the star on a second line, so nothing runs into its ping or slot count.
+  - **Actions**: one button and the favourite star. The row's actions (`serverRowActions`) are
+    Play on a server with a free slot, then, on an occupied one, an action that follows the
+    player's Sync Privacy towards you (`togetherAction`: Play together, Ask to play, or a disabled
+    Not joinable; `rowPick` and `togetherButton`, [friends.md](friends.md#the-buttons)), then
+    Watch. A single action is a plain button. Two or more become one split button
+    (`shared/SplitActionButton.tsx`, F81): the first action that can run leads, and the arrow
+    beside it ("Join options for <server>") opens a menu of every action, a disabled one with its
+    reason under it. So a duel server with a free slot shows Play, with Play together and Watch
+    in its menu, and an occupied row where nobody is joinable leads with Watch. Play and Watch
+    need `capabilities.game` and a valid install, and say why in their tooltip when disabled
+    (the arrow is disabled too when nothing can run). The web and the phone cards show only the
+    star. A member row of a synced group shows only the star (`ServerRowActions` drops its
+    actions on any server with a `sync_group`): its group's header carries the group's split
+    button. The together action's label and tooltip come from `RowTogether.label` and
+    `RowTogether.tooltip`.
+  - **Fit.** The Actions column is `ACTIONS_WIDTH_REM` (12 rem): the widest split button
+    ("Play together" and its arrow), then the star, with the cell's padding, so they never
+    overlap at 1280×720 or 1920×1080 with the sidebar expanded or collapsed. Watching is 5.5 rem
+    and the map's floor (`MAP_FLOOR_REM`) 8 rem; ping keeps 6 rem for "998 ms". Row buttons never
+    wrap their label, and the actions never wrap: every row and group header keeps its buttons
+    on one line (F81).
 - **One table.** `buildServerSections(servers, filters, friendIds)` returns Playing now
   (synced groups first, ordered by their best ping, then the other occupied servers by ping) and
   `free` (empty servers outside a synced group, by ping), which only Join empty server counts. An
@@ -251,9 +254,9 @@ is `'Unsupported'`.
   block in Playing now, never a map grouping. The header row (`pages/servers/ServerGroup.tsx`)
   has no map. In the table the sync icon and "Synced group" (`SyncedGroupTitle`) sit in the Map
   column, the servers count in Server and the other counts in Player, and the Actions cell holds
-  the group's one Play button (the same three states, for the best player in the group:
-  `groupPick`; Ask to play opens a picker of the group's players) and one Watch (a picker of its
-  occupied servers), on the desktop app (`GroupActions`,
+  the group's split button (`groupActions`): the together action (the same three states, for
+  the best player in the group: `groupPick`; Ask to play opens a picker of the group's players)
+  and Watch (a picker of its occupied servers), on the desktop app (`GroupActions`,
   [friends.md](friends.md#a-synced-group)); the member rows have only the star; a card shows the
   same as one line (`SyncedGroupHeader`), with no action. `syncedGroupCounts(group)` gives two
   texts: its servers ("3 servers", `member_count` raised to the listed count) and
@@ -309,8 +312,9 @@ is `'Unsupported'`.
   `e2e/serverRowsHarness.html` renders the desktop app's rows in one table, with Play together,
   Ask to play, Not joinable, Watch, the star, flags, spectator lists, Friend icons after long names
   with titles and a multi-slot row, the
-  group header's Play together and Watch and its member rows with only the star, at the
-  table's real width, and no two row or header buttons overlap and nothing leaves its cell),
+  group header's split button and its member rows with only the star, at the table's real
+  width, and no two row or header buttons overlap or stack on two lines and nothing leaves its
+  cell),
   `e2e/play-together.spec.ts` (on `e2e/groupPickersHarness.html`: the group button's three
   states, both pickers with their help line, the Ask tooltip and a friend's tag, choosing a player
   into the ask and a server to watch),
