@@ -25,7 +25,11 @@ loads on first paint. Build commands are in [build.md](build.md).
   `window.conveyor.game.*`, web fetches the gateway's `/server-info` and `/patreon`
   directly. Both server branches run through `normaliseGatewayServers`, which fills
   defaults on partial rows and drops rows with no `id`, `ip` or `hostname`, so pages always
-  get a typed `Server[]`.
+  get a typed `Server[]`. It coerces the listing fields: `ruleset` keeps `certified` or
+  `casual` and reads anything else as `casual`; `region` keeps a non-empty string, else
+  `null`; `tournament` and `password_protected` keep a boolean, else `null`. A row from a
+  gateway without them reads as casual, no region, no lock. Desktop's IPC handler passes rows
+  through untouched, so the normaliser is the one place they are typed.
 - `external.ts`: `openExternal(url)`. Desktop calls the `web-open-url` channel (main's
   `openExternalSafe`); web calls `window.open` with `noopener,noreferrer`.
 - `downloads.ts`: `saveDemoFile` / `saveMapZip`. Desktop writes into the game install; web
@@ -43,8 +47,9 @@ loads on first paint. Build commands are in [build.md](build.md).
 | Feature | On web | Gate |
 |---|---|---|
 | Launch / join / spectate, sidebar Play + Join Server | hidden | `capabilities.game` in `SidebarActions`, `ServerBrowserPage`, `FavoriteServersCard`, and in `useServerJoin` / `launchStandaloneGame` before any IPC call |
-| Ping column and server pings | hidden, skipped | `capabilities.ping` in `ServerBrowserPage` (`displayColumnOrder`) and `FavoriteServersCard` |
-| Settings modal | web modal with Appearance + Privacy, plus an "Unreal Tournament settings" placeholder for promo-eligible visitors; game panels never fetched | `capabilities.settingsModal` + target-specific lazy modal in `AppLayout`; the placeholder entry on `capabilities.desktopPromo` + `eligible` in `SettingsLayout` |
+| Friends dock, Settings › Friends | identical; neither has Play together or Watch | none: the dock and the section show whenever signed in ([friends.md](features/friends.md#phones-and-the-web)) |
+| Ping column and server pings | hidden, skipped | `capabilities.ping` in `ServerBrowserPage` (`serverColumnSpecs` in `pages/servers/serverColumns.ts`) and `FavoriteServersCard` |
+| Settings modal | web modal with Appearance, Friends (signed in) and Privacy, plus an "Unreal Tournament settings" placeholder for promo-eligible visitors; game panels never fetched | `capabilities.settingsModal` + target-specific lazy modal in `AppLayout`; the placeholder entry on `capabilities.desktopPromo` + `eligible` in `SettingsLayout` |
 | Install banner and patches | off (`validateInstallation` returns early) | `capabilities.install` in `Main.tsx` |
 | Map favorites ini side-sync | skipped; account favorites unchanged | `capabilities.ini` in `useFavorites` |
 | Server favorites | identical; only the card's join/spectate buttons hide | `capabilities.game` in `FavoriteServersCard` |

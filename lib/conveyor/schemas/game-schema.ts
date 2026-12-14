@@ -1,10 +1,16 @@
 import { z } from 'zod'
 
+export const SYNC_JOIN_VALUE = /^[1-9]\d{0,19}-\d{1,9}$/
+
+export const SYNC_HOLD_VALUE = /^[0-9a-f]{16}$/
+
 export const gameIpcSchema = {
     launchGame: {
         args: z.tuple([
             z.string().min(1), // ip
             z.number().int().positive(), // port
+            z.string().regex(SYNC_JOIN_VALUE).nullable(),
+            z.string().regex(SYNC_HOLD_VALUE).nullable(),
         ]),
         return: z.void(),
     },
@@ -13,6 +19,8 @@ export const gameIpcSchema = {
             z.string().min(1), // ip
             z.number().int().positive(), // port
             z.boolean(), // asSpectator
+            z.string().regex(SYNC_JOIN_VALUE).nullable(),
+            z.string().regex(SYNC_HOLD_VALUE).nullable(),
         ]),
         return: z.void(),
     },

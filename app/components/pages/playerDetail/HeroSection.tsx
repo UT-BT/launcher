@@ -17,6 +17,7 @@ interface HeroSectionProps {
     loading: boolean
     isSelf: boolean
     chart?: React.ReactNode
+    actions?: React.ReactNode
     onChangeTitle?: () => void
 }
 
@@ -78,7 +79,7 @@ const POINTS_EXPLAINER = (
     </div>
 )
 
-export function HeroSection({ userId, summary, loading, isSelf, chart, onChangeTitle }: HeroSectionProps) {
+export function HeroSection({ userId, summary, loading, isSelf, chart, actions, onChangeTitle }: HeroSectionProps) {
     const profile = summary?.profile
     const title = profile?.active_title ?? null
     const alias = profile?.alias || (loading ? null : String(userId))
@@ -209,6 +210,7 @@ export function HeroSection({ userId, summary, loading, isSelf, chart, onChangeT
                         )}
                         <RecapProfileChip userId={userId} />
                     </div>
+                    {actions}
                 </div>
             </div>
 

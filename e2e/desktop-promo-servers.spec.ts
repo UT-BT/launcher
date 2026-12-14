@@ -18,9 +18,19 @@ const DOWNLOADING_HINT = 'Downloading… If Windows warns about an unrecognised 
 const DISMISS_LABEL = 'Dismiss the desktop app suggestion'
 const NAV_ROW_LABEL = 'Get the desktop app'
 
+const RUNNER = {
+    id: '31', name: 'SoloRunner', alias: 'SoloRunner', ping: 60, time: 300, team: 0, deaths: 0, is_spectator: false, active_title: null,
+}
+
 const GATEWAY_SERVERS = [
-    { id: 'bt-1', ip: '192.0.2.10', hostport: 7777, hostname: 'UTBT Test Server One', map_name: 'CTF-BT-Test', max_players: 12, players: [] },
-    { id: 'bt-2', ip: '192.0.2.11', hostport: 7777, hostname: 'UTBT Test Server Two', map_name: 'CTF-BT-Other', max_players: 12, players: [] },
+    {
+        id: 'bt-1', ip: '192.0.2.10', hostport: 7777, hostname: 'UTBT Test Server One', map_name: 'CTF-BT-Test', max_players: 12, player_count: 1, players: [RUNNER],
+        ruleset: 'certified', region: 'Germany', tournament: true, password_protected: false,
+    },
+    {
+        id: 'bt-2', ip: '192.0.2.11', hostport: 7777, hostname: 'UTBT Test Server Two', map_name: 'CTF-BT-Other', max_players: 12, player_count: 1, players: [RUNNER],
+        ruleset: 'casual', region: 'Australia', tournament: false, password_protected: true,
+    },
 ]
 
 async function mockServers(page: Page) {
@@ -51,7 +61,7 @@ function navRow(page: Page): Locator {
 }
 
 function serverRows(page: Page): Locator {
-    return page.getByText(/^UTBT Test Server (One|Two)$/)
+    return page.getByRole('img', { name: /^(Germany|Australia) · UTBT Test Server (One|Two)$/ })
 }
 
 async function box(locator: Locator) {
@@ -110,7 +120,7 @@ test.describe('on Windows 11', () => {
         await expect(serverRows(page)).toHaveCount(2)
 
         const stripBox = await box(strip(page))
-        const table = await box(page.getByRole('table'))
+        const table = await box(page.getByRole('table').first())
         expect(stripBox.y + stripBox.height).toBeLessThanOrEqual(table.y)
         expect(stripBox.width).toBeGreaterThanOrEqual(table.width - 1)
     })
@@ -255,6 +265,20 @@ test.describe('on macOS', () => {
         await openServers(page)
         await expectNoStripOnceLoaded(page)
     })
+})
+
+test('a row takes its type label and lock from the server fields', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the phone cards spec covers the card face')
+    await openServers(page)
+    const duel = page.getByRole('row').filter({ has: page.getByRole('img', { name: 'Germany · UTBT Test Server One', exact: true }) })
+    const locked = page.getByRole('row').filter({ has: page.getByRole('img', { name: 'Australia · UTBT Test Server Two', exact: true }) })
+
+    await expect(duel.locator('[data-server-type]')).toHaveText('Duel')
+    await expect(duel.getByRole('img', { name: 'Password required' })).toHaveCount(0)
+
+    await expect(locked.locator('[data-server-type]')).toHaveText('Casual')
+    await expect(locked.getByRole('img', { name: 'Password required' })).toBeVisible()
+    await expect(locked.getByText('Password required')).toHaveCount(0)
 })
 
 test('an Android phone sees no strip', async ({ page, isMobile }) => {

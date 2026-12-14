@@ -1,9 +1,10 @@
 import { ConveyorApi } from '@/lib/preload/shared'
 
 export class GameApi extends ConveyorApi {
-    launchGame = (ip: string, port: number) => this.invoke('launchGame', ip, port)
-    joinRunningGame = (ip: string, port: number, asSpectator: boolean) =>
-        this.invoke('joinRunningGame', ip, port, asSpectator)
+    launchGame = (ip: string, port: number, syncJoin: string | null, syncHold: string | null) =>
+        this.invoke('launchGame', ip, port, syncJoin, syncHold)
+    joinRunningGame = (ip: string, port: number, asSpectator: boolean, syncJoin: string | null, syncHold: string | null) =>
+        this.invoke('joinRunningGame', ip, port, asSpectator, syncJoin, syncHold)
     launchGameStandalone = () => this.invoke('launchGameStandalone')
     fetchServers = () => this.invoke('fetchServers')
     fetchPatrons = () => this.invoke('fetchPatrons')

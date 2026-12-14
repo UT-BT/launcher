@@ -4,112 +4,101 @@ import type { TutorialStep } from '@/app/components/shared/Tutorial'
 export type { TutorialStep }
 
 export interface StepRefs {
-    filtersButtonRef: React.RefObject<HTMLButtonElement | null>
-    columnsButtonRef: React.RefObject<HTMLButtonElement | null>
+    searchRef: React.RefObject<HTMLElement | null>
+    regionRef: React.RefObject<HTMLElement | null>
+    togglesRef: React.RefObject<HTMLElement | null>
     presetsButtonRef: React.RefObject<HTMLButtonElement | null>
-    sortHeaderRef: React.RefObject<HTMLButtonElement | null>
-    firstRowFavRef: React.RefObject<HTMLElement | null>
-    firstRowPlayersRef: React.RefObject<HTMLElement | null>
-    firstRowSpectatorsRef: React.RefObject<HTMLElement | null>
-    firstRowStatusRef: React.RefObject<HTMLElement | null>
-    firstRowJoinRef: React.RefObject<HTMLElement | null>
+    firstSectionRef: React.RefObject<HTMLElement | null>
+    firstRowPlayerRef: React.RefObject<HTMLElement | null>
+    firstRowActionsRef: React.RefObject<HTMLElement | null>
+    firstGroupActionsRef: React.RefObject<HTMLElement | null>
+    joinEmptyRef: React.RefObject<HTMLElement | null>
 }
 
 export interface StepActions {
-    openFilterPanel: () => void
-    closeFilterPanel: () => void
     setPresetsMenuOpen: (open: boolean) => void
-    setColumnsMenuOpen: (open: boolean) => void
 }
 
-export function buildSteps(refs: StepRefs, actions: StepActions): TutorialStep[] {
+export interface StepOptions {
+    canJoin: boolean
+}
+
+export const GROUP_RULE = 'Joining a synced group links you with everyone in it. If someone in the group lets you join, Play together takes you straight in. If not, Ask to play lets you pick a player to ask.'
+
+export const GROUP_WATCH_RULE = "Watch lets you pick one of the group's servers. From there you can follow every player in the group."
+
+export const GROUP_STEP: TutorialStep = {
+    id: 'group',
+    title: 'One Play and one Watch per synced group',
+    body: `${GROUP_RULE}\n\n${GROUP_WATCH_RULE}`,
+}
+
+export const JOIN_EMPTY_STEP: TutorialStep = {
+    id: 'join-empty',
+    title: 'Join empty server',
+    body: 'Want to play on your own? Join empty server picks a free server in the region you choose and starts your game on it. The count beside it says how many servers are free.\n\nChoose a specific server in the window to pick one yourself.',
+}
+
+export function buildSteps(refs: StepRefs, actions: StepActions, { canJoin }: StepOptions): TutorialStep[] {
     return [
         {
             id: 'welcome',
             title: 'Welcome!',
-            body: 'Quick tour of the server browser.\n\nUse Next / Prev to move, or Skip to dismiss.',
+            body: 'Quick tour of the server list.\n\nUse Next / Prev to move, or Skip to dismiss.',
         },
         {
-            id: 'filters',
-            title: 'Filter the list',
-            body: 'Narrow by type (Certified / Duel / Casual), region, capacity, or your favorites.\n\nThe badge shows how many filters are active.',
-            targetRef: refs.filtersButtonRef as React.RefObject<HTMLElement | null>,
-            onEnter: actions.openFilterPanel,
+            id: 'search',
+            title: 'Search',
+            body: 'One search box for maps, servers and players.',
+            targetRef: refs.searchRef,
+        },
+        {
+            id: 'region',
+            title: 'Region',
+            body: 'Pick a region to see only its servers, or All for every region.',
+            targetRef: refs.regionRef,
+        },
+        {
+            id: 'toggles',
+            title: 'Friends playing and Synced',
+            body: 'Friends playing keeps the servers your friends are on (signed in). Synced keeps the servers linked into a synced group.',
+            targetRef: refs.togglesRef,
         },
         {
             id: 'presets',
-            title: 'Saved filter presets',
-            body: 'Save filter combinations you use often (e.g. "EU Certified only") and load them with one click.',
+            title: 'Saved filters',
+            body: 'Save a combination you use often and load it with one click.',
             targetRef: refs.presetsButtonRef as React.RefObject<HTMLElement | null>,
-            onEnter: () => {
-                actions.openFilterPanel()
-                actions.setPresetsMenuOpen(true)
-            },
+            onEnter: () => actions.setPresetsMenuOpen(true),
             onExit: () => actions.setPresetsMenuOpen(false),
         },
+        ...(canJoin ? [{ ...JOIN_EMPTY_STEP, targetRef: refs.joinEmptyRef }] : []),
         {
-            id: 'columns',
-            title: 'Customise columns',
-            body: 'Show / hide columns and drag the handles to reorder. Set the table up however you like.',
-            targetRef: refs.columnsButtonRef as React.RefObject<HTMLElement | null>,
-            onEnter: () => {
-                actions.setPresetsMenuOpen(false)
-                actions.closeFilterPanel()
-                actions.setColumnsMenuOpen(true)
-            },
-            onExit: () => actions.setColumnsMenuOpen(false),
+            id: 'sections',
+            title: 'Playing now',
+            body: 'The servers with players, with their count. Synced groups come first, each under one header, then the other servers by ping. Filters and search apply to it.',
+            targetRef: refs.firstSectionRef,
         },
         {
-            id: 'sort',
-            title: 'Sort columns',
-            body: 'Click any column header to sort by that column. Click again to flip direction.',
-            targetRef: refs.sortHeaderRef as React.RefObject<HTMLElement | null>,
-            onEnter: () => {
-                document.querySelector('[data-utbt-servers-thead]')?.classList.add('!z-[60]')
-            },
-            onExit: () => {
-                document.querySelector('[data-utbt-servers-thead]')?.classList.remove('!z-[60]')
-            },
-        },
-        {
-            id: 'favorites',
-            title: 'Favorite servers',
-            body: 'Star a server to favorite it. Combine with the Favorites-only filter to see just your saved servers.',
-            targetRef: refs.firstRowFavRef,
-        },
-        {
-            id: 'players',
+            id: 'player',
             title: 'Who is playing',
-            body: 'Avatar stack shows who is currently on the server. Click it to see the full player list with pings.',
-            targetRef: refs.firstRowPlayersRef,
+            body: 'Each server shows its region\'s flag (point at it or tap it for the full name) and its player, with the friend icon after a friend\'s name, or Free on a group server nobody is on.\n\nPoint at or tap the eye under Watching to see who is spectating.',
+            targetRef: refs.firstRowPlayerRef,
         },
         {
-            id: 'spectators',
-            title: 'Who is spectating',
-            body: 'Same idea for spectators. The UTBT Spectator Bot streams matches live on Twitch — click it to watch.',
-            targetRef: refs.firstRowSpectatorsRef,
+            id: 'actions',
+            title: canJoin ? 'Play, Watch and favorites' : 'Favorites',
+            body: canJoin
+                ? 'Play joins a server with a free slot. Watch spectates an occupied one. When a server offers more than one, the arrow beside the button lists them all. The launcher sets up your game and starts it.\n\nStar a server to keep it on your Home page.'
+                : 'Star a server to keep it on your Home page.',
+            targetRef: refs.firstRowActionsRef,
         },
-        {
-            id: 'status',
-            title: 'Match status',
-            body: 'Time remaining in the current match, or Overtime / Match Ended when the round is done.',
-            targetRef: refs.firstRowStatusRef,
-        },
-        {
-            id: 'join',
-            title: 'Join or spectate',
-            body: 'Hit Join to play, or Spec to spectate without taking a player slot.\n\nLauncher will configure your INI and launch the game automatically.',
-            targetRef: refs.firstRowJoinRef,
-        },
+        ...(canJoin ? [{ ...GROUP_STEP, targetRef: refs.firstGroupActionsRef }] : []),
         {
             id: 'done',
             title: 'All set',
             body: 'That\'s it! Reopen the tutorial any time using the (?) icon in the top right.',
-            onEnter: () => {
-                actions.setPresetsMenuOpen(false)
-                actions.setColumnsMenuOpen(false)
-                actions.closeFilterPanel()
-            },
+            onEnter: () => actions.setPresetsMenuOpen(false),
         },
     ]
 }

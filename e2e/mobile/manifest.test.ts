@@ -73,17 +73,19 @@ describe('known-violations ledger', () => {
 
     it('lists only surfaces, viewports and engines the crawl visits, for rules it runs there', () => {
         const surfaces = new Map(crawlSurfaces('full').map(surface => [surface.id, surface]))
-        const viewports = MOBILE_VIEWPORTS.map(viewport => viewport.id)
-        for (const rule of RULE_IDS) {
-            for (const entry of ledger[rule]) {
-                const where = `${rule}.json: ${JSON.stringify(entry)}`
-                expect(surfaces.has(entry.surface), `${where} names no manifest surface; remove it`).toBe(true)
-                expect(viewports, `${where} names no matrix viewport; remove it`).toContain(entry.viewport)
-                expect(ENGINES, `${where} names no engine; remove it`).toContain(entry.engine)
-                const skipped = surfaces.get(entry.surface)?.skip.some(skip => skip.rule === rule)
-                expect(skipped, `${where} is for a rule the manifest skips there; remove it`).toBeFalsy()
-            }
-        }
+        const viewports = new Set<string>(MOBILE_VIEWPORTS.map(viewport => viewport.id))
+        const engines = new Set<string>(ENGINES)
+        const problems = RULE_IDS.flatMap(rule => ledger[rule].flatMap(entry => {
+            const surface = surfaces.get(entry.surface)
+            const reasons = [
+                ...(surface ? [] : ['names no manifest surface']),
+                ...(viewports.has(entry.viewport) ? [] : ['names no matrix viewport']),
+                ...(engines.has(entry.engine) ? [] : ['names no engine']),
+                ...(surface?.skip.some(skip => skip.rule === rule) ? ['is for a rule the manifest skips there'] : []),
+            ]
+            return reasons.map(reason => `${rule}.json: ${JSON.stringify(entry)} ${reason}; remove it`)
+        }))
+        expect(problems).toEqual([])
     })
 
     it('lists each combination once', () => {

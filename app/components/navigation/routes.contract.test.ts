@@ -158,6 +158,14 @@ describe('malformed urls', () => {
     })
 })
 
+describe('the old Friends page link', () => {
+    it('lands on Home with the Friends dock open, at the Home address', () => {
+        expect(pathToNav('/friends', '')).toEqual({ view: 'home', params: { friendsDock: true } })
+        expect(pathToNav('/friends/', '')).toEqual({ view: 'home', params: { friendsDock: true } })
+        expect(viewToPath('home', { friendsDock: true })).toBe('/')
+    })
+})
+
 describe('the compare route', () => {
     const A = '0a0a0a0a-0000-4000-8000-00000000000a'
     const B = '0b0b0b0b-0000-4000-8000-00000000000b'

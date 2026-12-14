@@ -231,7 +231,8 @@ as `utbt:login-required`). Page pref keys are the `*_STATE_STORAGE_KEY` constant
 `Main.tsx`. Facts the use site doesn't show:
 
 - The page state keys (`utbt:serversState:v1`, `utbt:mapsPageState:v1`, …) hold only that
-  page's `*_PREF_KEYS`, never the query state. `MapsPage` keeps its column visibility and
+  page's `*_PREF_KEYS`, never the query state. The Servers page has no pref keys (no column
+  menu, no filter panel), so `utbt:serversState:v1` is no longer written. `MapsPage` keeps its column visibility and
   order in its own keys (`utbt:mapsColumns:v1`, `utbt:mapsColumnOrder:v1`).
 - Admin sections: column layout in `utbt:admin:<section>:cols:v2` (device-local, via
   `useAdminTable`), saved filters in `utbt:admin:<section>:filters:v1` (synced, via
@@ -326,8 +327,9 @@ aligned.
 Screens that follow server state poll on an interval instead of fetching once. This is a
 data tier: nothing is persisted, and the data lives only while the poller's owner is
 mounted. `Main.tsx`'s event attention poll is one; the pick/ban session store
-([pick-ban-ui.md](features/pick-ban-ui.md)) and the stream desk and scene stores
-([stream-kit.md](features/stream-kit.md)) are built on the same scheduler.
+([pick-ban-ui.md](features/pick-ban-ui.md)), the stream desk and scene stores
+([stream-kit.md](features/stream-kit.md)) and the `/sync/me` store
+([friends.md](features/friends.md#the-store)) are built on the same scheduler.
 
 **Use `createPoller` (`app/utils/poller.ts`) for every interval poll** instead of an ad hoc
 `setInterval`. It takes `poll(signal)`, `intervalMs()` (read again after every attempt, so

@@ -1,12 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRefreshCooldown } from '@/app/hooks/useRefreshCooldown'
 import { useRegisterPageRefresh } from '@/app/components/navigation/PageRefreshContext'
 import { useNavScrollRestore } from '@/app/components/navigation/useNavScrollRestore'
-import {
-    RefreshCw, Play, BadgeCheck, Signal, Swords, Gamepad2, HelpCircle, User, ExternalLink,
-    Twitch, Eye, SlidersHorizontal, AlertCircle,
-    Clock, Flag,
-} from 'lucide-react'
+import { AlertCircle, HelpCircle, RefreshCw, Search, UserCheck, Users, X } from 'lucide-react'
 import { Modal } from '@/app/components/ui/modal'
 import { Tutorial } from '@/app/components/shared/Tutorial'
 import { useTutorialState } from '@/app/components/shared/useTutorialState'
@@ -14,11 +10,31 @@ import { buildSteps as buildServerTutorialSteps } from '@/app/components/pages/s
 import { cn } from '@/lib/utils'
 import { useLogger } from '@/app/hooks/use-logger'
 import {
-    CapacityValue, DEFAULT_FILTERS, FilterState, ServerPreset, ServerPresetFilters,
-    ServerSortField, ServerType, filterServers, getGameStatusText, getRegionFlag,
-    getServerRegion, getServerType, sanitizeServerFilters, sortServers,
-    trimServerName, type Server, type ServerPlayer,
+    DEFAULT_FILTERS, PLAYING_NOW, SEARCH_MAX_LENGTH, buildServerSections, playingCounts, playingEmptyLine, playingRows, regionCode,
+    sanitizeServerFilters, sectionServers, syncedGroupCounts,
+    type FilterState, type ServerPreset, type ServerPresetFilters, type ServerRow, type SyncedGroup,
 } from '@/app/utils/server-utils'
+import { freeServers } from '@/app/utils/joinEmpty'
+import { JoinEmptyBar, JoinEmptyButton } from '@/app/components/pages/servers/JoinEmptyButton'
+import {
+    SyncIcon, SyncedGroupCounts, SyncedGroupHeader, SyncedGroupTitle,
+} from '@/app/components/pages/servers/ServerGroup'
+import {
+    MapName, PingCell, PlayerCell, ServerName, ServerRowActions, ServerThumbnail, WatchingCell,
+    type RowJoin, type RowTogether,
+} from '@/app/components/pages/servers/ServerCells'
+import { GroupActions } from '@/app/components/pages/servers/GroupActions'
+import { OwnOffHint } from '@/app/components/friends/FriendPlayButtons'
+import { playWith } from '@/app/components/friends/playWithState'
+import {
+    gameDisabledReason, groupButton, groupPick, playAnswers, rowPick, togetherButton, type PlayAnswers, type PlayPick, type TogetherButton,
+} from '@/app/utils/playTogether'
+import { SYNC_MODE_OFF } from '@/app/utils/syncMe'
+import { MAP_FLOOR_REM, serverColumnSpecs } from '@/app/components/pages/servers/serverColumns'
+import { GROUP_EDGE, ServerTableRow, serverRowKey, type ServerRowCells } from '@/app/components/pages/servers/ServerTableRow'
+import { useSyncMe } from '@/app/hooks/useSyncMe'
+import { SYNC_ME_OPEN_REFRESH_MS } from '@/app/utils/syncMeStore'
+import type { Server } from '@/app/utils/server-utils'
 
 export type { Server }
 import type {
@@ -27,342 +43,54 @@ import type {
     ServerColumnId,
 } from './ServerBrowserPage.types'
 import { ErrorModal } from '@/app/components/ErrorModal'
-import { Tooltip } from '@/app/components/ui/tooltip'
 import { Button } from '@/app/components/ui/button'
-import { FavoriteStar } from '@/app/components/shared/FavoriteStar'
-import { MapThumbnail } from '@/app/components/shared/MapThumbnail'
-import { MapNavLink } from '@/app/components/shared/MapNavLink'
-import { MultiFilterDropdown } from '@/app/components/ui/multi-filter-dropdown'
-import { FilterPanelRow } from '@/app/components/ui/filter-panel-row'
 import { FilterPresetsMenu } from '@/app/components/shared/FilterPresetsMenu'
-import { ColumnsMenu } from '@/app/components/shared/ColumnsMenu'
 import { capabilities, fetchGatewayServers } from '@/app/platform'
 import { useServerJoin } from '@/app/hooks/useServerJoin'
 import { DesktopAppNotice } from '@/app/components/desktopPromo/DesktopAppNotice'
 import { useDesktopPromo } from '@/app/components/desktopPromo/useDesktopPromo'
-import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
-import { ActiveFilterChip } from '@/app/components/shared/ActiveFilterChip'
-import { avatarSizeFor, getAvatarUrl } from '@/app/utils/api'
-import { displayMapName } from '@/app/utils/format'
+import { useDeviceEnvironment } from '@/app/device/useDeviceEnvironment'
+import type { UserProfile } from '@/app/utils/api'
 import {
-    DataTableShell, DataTableHeaderRow, DataTableHeaderCell, DataTableRow,
-    DataTableCell, DataTableEmpty, DataTableSkeletonRow,
-    type ColumnTier, type ResponsiveColumn,
+    DataTableShell, DataTableHeaderRow, DataTableHeaderCell, DataTableEmpty, DataTableSkeletonRow,
+    type ResponsiveColumn,
 } from '@/app/components/shared/DataTable'
-import {
-    DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
-} from '@/app/components/ui/dropdown-menu'
 
-type Player = ServerPlayer
+const JoinEmptyModal = lazy(() => import('@/app/components/pages/servers/JoinEmptyModal'))
 
-const SERVER_COLUMN_LABELS: Record<ServerColumnId, string> = {
-    thumbnail: 'Thumbnail',
-    type: 'Type',
-    name: 'Server',
-    map: 'Map',
-    region: 'Region',
-    ping: 'Ping',
-    players: 'Players',
-    spectators: 'Spectators',
-    status: 'Status',
-    actions: 'Actions',
-}
-
-const COLUMN_LAYOUT: Record<ServerColumnId, { width?: string; align?: 'left' | 'center' | 'right' }> = {
-    thumbnail: { width: '5rem', align: 'center' },
-    type: { width: '3.5rem', align: 'center' },
-    name: { align: 'left' },
-    map: { width: '14rem', align: 'left' },
-    region: { width: '6rem', align: 'center' },
-    ping: { width: '6rem', align: 'center' },
-    players: { width: '9rem', align: 'center' },
-    spectators: { width: '8rem', align: 'center' },
-    status: { width: '9rem', align: 'center' },
-    actions: { width: '11rem', align: 'center' },
-}
-
-const REQUIRED_COLUMNS: ReadonlySet<ServerColumnId> = new Set(['name', 'actions'])
-
-const RESPONSIVE_REQUIRED_COLUMNS: ReadonlySet<ServerColumnId> = new Set([
-    'name', 'actions', 'players', 'spectators',
-])
-
-const COLUMN_PRIORITY: Partial<Record<ServerColumnId, number>> = {
-    map: 60,
-    ping: 80,
-    region: 80,
-    status: 20,
-    type: 35,
-    thumbnail: 30,
-}
-
-const COLUMN_TIER: Record<ServerColumnId, ColumnTier> = {
-    thumbnail: 'decorative',
-    type: 'detail',
-    name: 'essential',
-    map: 'essential',
-    region: 'essential',
-    ping: 'detail',
-    players: 'detail',
-    spectators: 'detail',
-    status: 'essential',
-    actions: 'essential',
-}
-
-const SORTABLE_COLUMNS: Partial<Record<ServerColumnId, ServerSortField>> = {
-    name: 'name',
-    map: 'map',
-    region: 'region',
-    ping: 'ping',
-    players: 'players',
-    spectators: 'spectators',
-}
-
-const SPECTATOR_BOT_ID = '1348765109580861534'
 const AUTO_REFRESH_MS = 60_000
+const SKELETON_ROWS = 5
+const NO_ANSWERS: PlayAnswers = new Map()
 
-const TYPE_OPTIONS: [ServerType, string][] = [
-    ['Certified', 'Certified'],
-    ['Duel', 'Duel'],
-    ['Casual', 'Casual'],
-    ['Unknown', 'Unknown'],
-]
-
-const CAPACITY_OPTIONS: [CapacityValue, string][] = [
-    ['has-players', 'Has players'],
-    ['empty', 'Empty'],
-    ['full', 'Full'],
-]
+const SEARCH_LABEL = 'Search maps, servers and players'
 
 const newPresetId = (): string => {
     try { return crypto.randomUUID() }
     catch { return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}` }
 }
 
-const SORT_FIELD_VALUES = new Set<string>(['type', 'name', 'map', 'region', 'ping', 'players', 'spectators'])
-
 const filtersEqual = (a: FilterState, b: FilterState): boolean => {
-    const sameArr = (x: string[], y: string[]) => {
-        if (x.length !== y.length) return false
-        const sx = [...x].sort(); const sy = [...y].sort()
-        return sx.every((v, i) => v === sy[i])
-    }
+    const regions = (x: string[]) => [...x].sort().join('\n')
     return (
-        a.favoritesOnly === b.favoritesOnly &&
-        sameArr(a.types, b.types) &&
-        sameArr(a.regions, b.regions) &&
-        sameArr(a.capacity, b.capacity)
+        a.syncedOnly === b.syncedOnly &&
+        a.friendsOnly === b.friendsOnly &&
+        a.search === b.search &&
+        regions(a.regions) === regions(b.regions)
     )
 }
 
-const TypeIcon = ({ type, className = 'size-4' }: { type: ServerType, className?: string }) => {
-    switch (type) {
-        case 'Certified': return <BadgeCheck className={cn(className, 'text-yellow-500 fill-yellow-500/20')} />
-        case 'Duel': return <Swords className={cn(className, 'text-red-500 fill-red-500/20')} />
-        case 'Casual': return <Gamepad2 className={cn(className, 'text-green-500')} />
-        default: return <HelpCircle className={cn(className, 'text-muted-foreground')} />
-    }
-}
+const CHIP =
+    'inline-flex h-8 touch:min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer'
 
-const SERVER_PLAYER_AVATAR_PX = 20
-
-const avatarUrlFor = (player: Player): string | null =>
-    player.id && player.id.length > 5
-        ? getAvatarUrl(player.id, avatarSizeFor(SERVER_PLAYER_AVATAR_PX))
-        : null
-
-const PlayerRow = ({ player }: { player: Player }) => {
-    const isBot = player.id === SPECTATOR_BOT_ID
-    const pingColor = !player.ping ? 'text-muted-foreground' :
-        player.ping < 100 ? 'text-green-500' :
-            player.ping < 200 ? 'text-yellow-500' : 'text-red-500'
-
-    const onClick = (e: React.MouseEvent) => {
-        e.stopPropagation()
-        if (isBot) window.open('https://twitch.tv/utbt_spectator', '_blank')
-    }
-
-    return (
-        <div
-            onClick={onClick}
-            className={cn(
-                'flex items-center gap-2.5 px-2 py-1.5 rounded-md transition-colors group/player',
-                isBot ? 'cursor-pointer hover:bg-[#9146FF]/10' : 'hover:bg-hairline/5',
-                player.is_spectator && !isBot && 'opacity-60',
-            )}
-        >
-            <span className="flex-1 min-w-0">
-                {isBot ? (
-                    <span className="flex items-center gap-2.5 min-w-0">
-                        <span className="size-6 rounded-md overflow-hidden bg-black/40 border border-hairline/5 shrink-0 flex items-center justify-center">
-                            <Twitch className="size-3.5 text-[#9146FF] fill-[#9146FF]/20" />
-                        </span>
-                        <span className="text-xs font-semibold text-foreground truncate group-hover/player:text-[#9146FF]">
-                            UTBT Spectator Bot
-                        </span>
-                    </span>
-                ) : (
-                    <PlayerInfo
-                        userId={player.id}
-                        alias={player.alias ?? player.name}
-                        title={player.active_title}
-                        size="sm"
-                    />
-                )}
-            </span>
-            {isBot && <ExternalLink className="size-3 text-[#9146FF] opacity-60 shrink-0" />}
-            {!isBot && (
-                <div className={cn('inline-flex items-center gap-1 text-xs font-bold tabular-nums shrink-0', pingColor)}>
-                    <Signal className="size-3.5" />
-                    {player.ping ? `${player.ping}ms` : '...'}
-                </div>
-            )}
-        </div>
-    )
-}
-
-const AvatarStack = ({ players }: { players: Player[] }) => {
-    const visible = players.slice(0, 3)
-    const remaining = players.length - visible.length
-    return (
-        <div className="flex items-center -space-x-1.5">
-            {visible.map((p, i) => {
-                const isBot = p.id === SPECTATOR_BOT_ID
-                const avatar = avatarUrlFor(p)
-                return (
-                    <div
-                        key={`${p.id}-${p.name}-${i}`}
-                        className={cn(
-                            'size-5 rounded-full overflow-hidden border-2 border-card bg-black/40 shrink-0 flex items-center justify-center',
-                            p.is_spectator && 'opacity-50',
-                        )}
-                    >
-                        {isBot ? (
-                            <Twitch className="size-3 text-[#9146FF] fill-[#9146FF]/20" />
-                        ) : avatar ? (
-                            <img
-                                src={avatar}
-                                alt=""
-                                width={SERVER_PLAYER_AVATAR_PX}
-                                height={SERVER_PLAYER_AVATAR_PX}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                    (e.target as HTMLImageElement).src =
-                                        `https://cdn.discordapp.com/embed/avatars/${parseInt(p.id) % 5}.png`
-                                }}
-                            />
-                        ) : (
-                            <User className="size-3 text-foreground/70" />
-                        )}
-                    </div>
-                )
-            })}
-            {remaining > 0 && (
-                <div className="size-5 rounded-full border-2 border-card bg-hairline/10 text-[9px] font-bold text-foreground/80 flex items-center justify-center shrink-0">
-                    +{remaining}
-                </div>
-            )}
-        </div>
-    )
-}
-
-interface PlayerListCellProps {
-    players: Player[]
-    displayText: string
-    displayColor: string
-    singular: string
-    plural: string
-}
-
-const byName = (players: Player[]): Player[] => [...players].sort((a, b) => a.name.localeCompare(b.name))
-
-const PlayerListCell = ({ players, displayText, displayColor, singular, plural }: PlayerListCellProps) => {
-    const sorted = useMemo(() => byName(players), [players])
-
-    const trigger = (
-        <div className={cn(
-            'inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 px-2 py-1 rounded border transition-colors',
-            sorted.length > 0
-                ? 'bg-card/50 border-hairline/5 hover:border-hairline/20 hover:bg-card/80 cursor-pointer'
-                : 'bg-card/30 border-hairline/5 cursor-default',
-        )}>
-            <span className={cn('text-xs font-bold tabular-nums', displayColor)}>
-                {displayText}
-            </span>
-            {sorted.length > 0 && <AvatarStack players={sorted} />}
-        </div>
-    )
-
-    if (sorted.length === 0) return trigger
-
-    return (
-        <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}>
-                <button type="button" className="inline-flex">{trigger}</button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align="start"
-                className="min-w-64 max-w-80 max-h-[60vh] overflow-y-auto"
-                onClick={e => e.stopPropagation()}
-            >
-                <div className="px-2 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground border-b border-hairline/5">
-                    {sorted.length} {sorted.length === 1 ? singular : plural}
-                </div>
-                <div className="p-1 space-y-0.5">
-                    {sorted.map((p, i) => <PlayerRow key={`${p.id}-${p.name}-${i}`} player={p} />)}
-                </div>
-            </DropdownMenuContent>
-        </DropdownMenu>
-    )
-}
-
-const ServerPlayerList = ({ players, count, countColor }: { players: Player[]; count: string; countColor: string }) => {
-    const sorted = useMemo(() => byName(players), [players])
-    return (
-        <div className="min-w-0 flex-1">
-            <span className={cn('text-xs font-bold tabular-nums', countColor)}>{count}</span>
-            {sorted.length > 0 && (
-                <div className="-mx-2 mt-1 space-y-0.5">
-                    {sorted.map((p, i) => <PlayerRow key={`${p.id}-${p.name}-${i}`} player={p} />)}
-                </div>
-            )}
-        </div>
-    )
-}
-
-const displayServerName = (server: Server): string =>
-    trimServerName(server.hostname).replace(/\s*\([^)]+\)\s*$/, '')
-
-const playerCountColor = (server: Server): string =>
-    server.player_count >= server.max_players ? 'text-rose-400' :
-        server.player_count > 0 ? 'text-emerald-400' : 'text-muted-foreground'
-
-const StatusBadge = ({ server, className }: { server: Server; className?: string }) => {
-    const text = getGameStatusText(
-        server.remaining_time_seconds,
-        server.certified_records,
-        getServerType(server.hostname),
-        server.red_team_score,
-        server.blue_team_score,
-    )
-    const isEnded = text === 'Match Ended' || text === 'Overtime'
-    return (
-        <div className={cn(
-            'inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider border whitespace-nowrap',
-            isEnded
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                : 'bg-hairline/5 border-hairline/5 text-muted-foreground',
-            className,
-        )}>
-            {isEnded ? <Flag className="size-3" /> : <Clock className="size-3" />}
-            {text}
-        </div>
-    )
-}
+const chipClass = (active: boolean) => cn(
+    CHIP,
+    active
+        ? 'border-accent-500/50 bg-accent-500/20 text-accent-200'
+        : 'border-hairline/10 bg-card/50 text-muted-foreground hover:border-hairline/20 hover:text-foreground',
+)
 
 interface ServerBrowserPageProps {
+    userProfile?: UserProfile
     installationStatus?: 'valid' | 'no-install' | 'unsupported' | null
     state: ServerBrowserState
     onStateChange: (updater: (prev: ServerBrowserState) => ServerBrowserState) => void
@@ -376,7 +104,7 @@ interface ServerBrowserPageProps {
 }
 
 export function ServerBrowserPage({
-    installationStatus, state, onStateChange, caches, onCachesChange,
+    userProfile, installationStatus, state, onStateChange, caches, onCachesChange,
     favoriteServerIds, onToggleServerFavorite, presets, onPresetsChange,
     onMapSelect,
 }: ServerBrowserPageProps) {
@@ -386,23 +114,24 @@ export function ServerBrowserPage({
     const [error, setError] = useState<string | null>(null)
     const { join: handleJoin, notice: launchNotice, clearNotice: clearLaunchNotice } = useServerJoin()
     const desktopPromo = useDesktopPromo()
+    const touch = useDeviceEnvironment(env => env.touch)
     const [activePresetId, setActivePresetId] = useState<string | null>(null)
 
-    const filtersButtonRef = useRef<HTMLButtonElement | null>(null)
-    const columnsButtonRef = useRef<HTMLButtonElement | null>(null)
+    const searchRef = useRef<HTMLInputElement | null>(null)
+    const regionRef = useRef<HTMLDivElement | null>(null)
+    const togglesRef = useRef<HTMLDivElement | null>(null)
     const presetsButtonRef = useRef<HTMLButtonElement | null>(null)
-    const sortHeaderRef = useRef<HTMLButtonElement | null>(null)
-    const firstRowFavRef = useRef<HTMLElement | null>(null)
-    const firstRowPlayersRef = useRef<HTMLElement | null>(null)
-    const firstRowSpectatorsRef = useRef<HTMLElement | null>(null)
-    const firstRowStatusRef = useRef<HTMLElement | null>(null)
-    const firstRowJoinRef = useRef<HTMLElement | null>(null)
+    const firstSectionRef = useRef<HTMLElement | null>(null)
+    const firstRowPlayerRef = useRef<HTMLElement | null>(null)
+    const firstRowActionsRef = useRef<HTMLElement | null>(null)
+    const firstGroupActionsRef = useRef<HTMLDivElement | null>(null)
+    const joinEmptyRef = useRef<HTMLDivElement | null>(null)
+    const [joinEmptyOpen, setJoinEmptyOpen] = useState(false)
 
     const tutorial = useTutorialState('utbt:serversPageTutorial:v1')
     const [tutorialActive, setTutorialActive] = useState(false)
     const [tutorialStep, setTutorialStep] = useState(0)
     const [presetsMenuOpen, setPresetsMenuOpen] = useState(false)
-    const [columnsMenuOpen, setColumnsMenuOpen] = useState(false)
 
     const startTutorial = useCallback(() => {
         setTutorialStep(0)
@@ -412,9 +141,7 @@ export function ServerBrowserPage({
         setTutorialActive(false)
         setTutorialStep(0)
         setPresetsMenuOpen(false)
-        setColumnsMenuOpen(false)
-        onStateChange(prev => ({ ...prev, filtersPanelOpen: false }))
-    }, [onStateChange])
+    }, [])
 
     const pingAllServers = useCallback(async (serversToPing: Server[]) => {
         if (!capabilities.ping) return
@@ -445,11 +172,16 @@ export function ServerBrowserPage({
         }
     }, [logger, onCachesChange])
 
-    const fetchServers = useCallback(async (opts?: { silent?: boolean }) => {
+    const accessToken = userProfile?.accessToken || null
+    const sync = useSyncMe(accessToken, { refreshMs: SYNC_ME_OPEN_REFRESH_MS })
+    const refreshSync = sync.refresh
+
+    const fetchServers = useCallback(async (opts?: { silent?: boolean; withSync?: boolean }) => {
         const silent = opts?.silent === true
         if (!silent) setLoading(true)
         setError(null)
         try {
+            if (opts?.withSync !== false) void refreshSync()
             const data = await fetchGatewayServers()
             onCachesChange(() => ({
                 servers: data,
@@ -462,10 +194,10 @@ export function ServerBrowserPage({
         } finally {
             if (!silent) setLoading(false)
         }
-    }, [logger, onCachesChange, pingAllServers])
+    }, [logger, onCachesChange, pingAllServers, refreshSync])
 
     useEffect(() => {
-        fetchServers({ silent: caches.servers.length > 0 })
+        fetchServers({ silent: caches.servers.length > 0, withSync: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
@@ -487,23 +219,30 @@ export function ServerBrowserPage({
     const availableRegions = useMemo(() => {
         const regions = new Set<string>()
         caches.servers.forEach(s => {
-            const region = getServerRegion(s.hostname)
-            if (region) regions.add(region)
+            if (s.region) regions.add(s.region)
         })
         return Array.from(regions).sort()
     }, [caches.servers])
 
     const filters = useMemo(() => sanitizeServerFilters(state.filters), [state.filters])
 
-    const processedServers = useMemo(() => {
-        let result = filterServers(caches.servers, filters, favoriteServerIds)
-        result = sortServers(result, state.sortBy, state.sortDir)
-        return result
-    }, [caches.servers, filters, state.sortBy, state.sortDir, favoriteServerIds])
+    const friendIds = useMemo(
+        () => accessToken && sync.data ? new Set<string>(sync.data.friends.map(friend => friend.id)) : null,
+        [accessToken, sync.data],
+    )
+    const answers = useMemo(() => playAnswers(accessToken ? sync.data : null), [accessToken, sync.data])
+
+    const sections = useMemo(
+        () => buildServerSections(caches.servers, filters, friendIds),
+        [caches.servers, filters, friendIds],
+    )
+    const rows = useMemo(() => playingRows(sections), [sections])
+    const shownServers = useMemo(() => sectionServers(sections), [sections])
+    const freeCount = useMemo(() => freeServers(caches.servers).length, [caches.servers])
 
     const totalPlayerCount = useMemo(
-        () => processedServers.reduce((sum, s) => sum + s.player_count, 0),
-        [processedServers],
+        () => shownServers.reduce((sum, s) => sum + s.player_count, 0),
+        [shownServers],
     )
 
     useRegisterPageRefresh({
@@ -517,76 +256,28 @@ export function ServerBrowserPage({
         onStateChange(prev => ({ ...prev, filters: next }))
     }, [onStateChange])
 
-    const handleSort = useCallback((field: ServerSortField) => {
-        onStateChange(prev => {
-            if (prev.sortBy === field) {
-                return { ...prev, sortDir: prev.sortDir === 'asc' ? 'desc' : 'asc' }
-            }
-            return { ...prev, sortBy: field, sortDir: 'asc' }
-        })
-    }, [onStateChange])
-
-    const toggleColumn = useCallback((id: ServerColumnId) => {
-        if (REQUIRED_COLUMNS.has(id)) return
-        onStateChange(prev => ({
-            ...prev,
-            columnVisibility: { ...prev.columnVisibility, [id]: !prev.columnVisibility[id] },
-        }))
-    }, [onStateChange])
-
-    const reorderColumn = useCallback((source: ServerColumnId, target: ServerColumnId) => {
-        if (source === target) return
-        onStateChange(prev => {
-            const order = [...prev.columnOrder]
-            const fromIdx = order.indexOf(source)
-            const toIdx = order.indexOf(target)
-            if (fromIdx === -1 || toIdx === -1) return prev
-            order.splice(fromIdx, 1)
-            const insertAt = order.indexOf(target)
-            order.splice(insertAt, 0, source)
-            return { ...prev, columnOrder: order }
-        })
-    }, [onStateChange])
-
-    const toggleFiltersPanel = useCallback(() => {
-        onStateChange(prev => ({ ...prev, filtersPanelOpen: !prev.filtersPanelOpen }))
-    }, [onStateChange])
-
     const resetFilters = useCallback(() => {
         onStateChange(prev => ({ ...prev, filters: DEFAULT_FILTERS }))
         setActivePresetId(null)
     }, [onStateChange])
 
-    const activeFilterCount = (
-        (filters.types.length > 0 ? 1 : 0) +
-        (filters.regions.length > 0 ? 1 : 0) +
-        (filters.capacity.length > 0 ? 1 : 0) +
-        (filters.favoritesOnly ? 1 : 0)
+    const hasActiveFilters = !filtersEqual(
+        { ...filters, friendsOnly: filters.friendsOnly && friendIds !== null },
+        DEFAULT_FILTERS,
     )
-    const hasActiveFilters = activeFilterCount > 0
 
-    const captureCurrentPreset = useCallback((): ServerPresetFilters => ({
-        filters,
-        sortBy: state.sortBy,
-        sortDir: state.sortDir,
-    }), [filters, state.sortBy, state.sortDir])
+    const captureCurrentPreset = useCallback((): ServerPresetFilters => ({ filters }), [filters])
 
     const handleSavePreset = (name: string, payload: ServerPresetFilters) => {
         const id = newPresetId()
-        const next = [...presets, { id, name, filters: payload }]
-        onPresetsChange(next)
+        onPresetsChange([...presets, { id, name, filters: payload }])
         setActivePresetId(id)
     }
 
     const handleLoadPreset = (p: ServerPreset) => {
         setActivePresetId(p.id)
         const raw = p.filters as Partial<ServerPresetFilters> | undefined
-        onStateChange(prev => ({
-            ...prev,
-            filters: sanitizeServerFilters(raw?.filters),
-            sortBy: typeof raw?.sortBy === 'string' && SORT_FIELD_VALUES.has(raw.sortBy) ? raw.sortBy : prev.sortBy,
-            sortDir: raw?.sortDir === 'asc' || raw?.sortDir === 'desc' ? raw.sortDir : prev.sortDir,
-        }))
+        onStateChange(prev => ({ ...prev, filters: sanitizeServerFilters(raw?.filters) }))
     }
 
     const handleDeletePreset = (p: ServerPreset) => {
@@ -598,11 +289,8 @@ export function ServerBrowserPage({
 
     useEffect(() => {
         if (!activePreset) return
-        const matches = filtersEqual(filters, sanitizeServerFilters(activePreset.filters?.filters))
-            && state.sortBy === activePreset.filters?.sortBy
-            && state.sortDir === activePreset.filters?.sortDir
-        if (!matches) setActivePresetId(null)
-    }, [activePreset, filters, state.sortBy, state.sortDir])
+        if (!filtersEqual(filters, sanitizeServerFilters(activePreset.filters?.filters))) setActivePresetId(null)
+    }, [activePreset, filters])
 
     const lastRefreshLabel = useMemo(() => {
         if (!caches.lastRefreshIso) return null
@@ -616,512 +304,335 @@ export function ServerBrowserPage({
     const showSkeleton = loading && caches.servers.length === 0
     useNavScrollRestore(!showSkeleton)
 
-    const displayColumnOrder = useMemo(
-        () => state.columnOrder.filter(id =>
-            (capabilities.ping || id !== 'ping') && (capabilities.game || id !== 'actions')),
-        [state.columnOrder],
-    )
+    const columns = useMemo(() => serverColumnSpecs({ ping: capabilities.ping, game: capabilities.game }), [])
 
     const [resolved, setResolved] = useState<Set<ServerColumnId> | null>(null)
-    const handleResolve = useCallback((ids: Set<string>) => {
-        setResolved(ids as Set<ServerColumnId>)
-    }, [])
-    const [compactMode, setCompactMode] = useState(false)
-    const handleCompactChange = useCallback((compact: boolean) => setCompactMode(compact), [])
+    const onResolve = useCallback((ids: Set<string>) => setResolved(ids as Set<ServerColumnId>), [])
+    const visibleColumns = columns.filter(column => !resolved || resolved.has(column.id))
 
-    const isEffectivelyVisible = useCallback(
-        (id: ServerColumnId) => state.columnVisibility[id] && (!resolved || resolved.has(id)),
-        [state.columnVisibility, resolved],
-    )
+    const rowJoin: RowJoin | null = capabilities.game ? {
+        disabledReason: gameDisabledReason(installationStatus),
+        onPlay: server => handleJoin(server, false),
+        onWatch: server => handleJoin(server, true),
+    } : null
 
-    const renderHeader = (id: ServerColumnId): React.ReactNode => {
-        if (!isEffectivelyVisible(id)) return null
-        const layout = COLUMN_LAYOUT[id]
-        const sortField = SORTABLE_COLUMNS[id]
-        if (sortField) {
-            return (
-                <DataTableHeaderCell
-                    key={id}
-                    sortable
-                    sortDirection={state.sortBy === sortField ? state.sortDir : null}
-                    onSort={() => handleSort(sortField)}
-                    buttonRef={id === 'name' ? sortHeaderRef : undefined}
-                    width={layout.width}
-                    align={layout.align}
-                    className={cn(
-                        'normal-case tracking-normal whitespace-nowrap',
-                        // FavoriteStar (sm) is 22px wide, followed by gap-2.
-                        id === 'name' && '[&>button]:ml-[1.875rem]',
-                        // Center the text itself; the adjacent sort icon does not affect its position.
-                        layout.align === 'center' && '[&>button]:relative [&>button]:gap-0 [&>button>svg]:absolute [&>button>svg]:left-full [&>button>svg]:ml-1 [&>button>svg]:shrink-0',
-                    )}
-                >
-                    {SERVER_COLUMN_LABELS[id]}
-                </DataTableHeaderCell>
+    const selfId = userProfile?.id != null ? String(userProfile.id) : null
+    const ownOff = sync.data?.mode === SYNC_MODE_OFF
+    const buttonContext = {
+        signedIn: Boolean(accessToken), ownOff, loaded: answers !== null, gameReason: rowJoin?.disabledReason ?? null,
+    }
+    const togetherFor = (pick: PlayPick | null): RowTogether | null => {
+        if (!rowJoin || !pick) return null
+        const button = togetherButton(pick, buttonContext)
+        const open = button.open
+        return {
+            label: button.label,
+            tooltip: button.tooltip,
+            disabledReason: button.disabledReason,
+            onOpen: () => {
+                if (open) playWith.open(open.target, caches.servers, { ask: open.ask })
+            },
+        }
+    }
+
+    const favoriteOf = (server: Server) => ({
+        isFavorited: favoriteServerIds.has(server.id),
+        onToggle: () => onToggleServerFavorite(server.id),
+    })
+
+    const serverCell = (id: ServerColumnId, server: Server): React.ReactNode => {
+        switch (id) {
+            case 'thumbnail': return <ServerThumbnail server={server} className="mx-auto" />
+            case 'map': return <MapName server={server} onMapSelect={onMapSelect} />
+            case 'server': return <ServerName server={server} touch={touch} />
+            case 'player': return <PlayerCell server={server} friendIds={friendIds} />
+            case 'watching': return <WatchingCell server={server} friendIds={friendIds} />
+            case 'ping': return <PingCell server={server} />
+            case 'actions': return (
+                <ServerRowActions
+                    server={server}
+                    join={rowJoin}
+                    together={togetherFor(rowPick(server, friendIds, selfId, answers ?? NO_ANSWERS))}
+                    favorite={favoriteOf(server)}
+                />
             )
         }
-        const showLabel = id !== 'thumbnail' && id !== 'actions' && id !== 'type'
-        return (
-            <DataTableHeaderCell key={id} width={layout.width} align={layout.align} className="normal-case tracking-normal whitespace-nowrap">
-                {showLabel ? SERVER_COLUMN_LABELS[id] : null}
-            </DataTableHeaderCell>
-        )
     }
 
-    const serverCell = (id: ServerColumnId, server: Server, isFirstRow = false): React.ReactNode => {
-        const type = getServerType(server.hostname)
-        const region = getServerRegion(server.hostname)
-        switch (id) {
-            case 'thumbnail':
-                return <MapThumbnail mapName={server.map_name} className="mx-auto w-12 h-12 rounded shadow-sm" />
-            case 'type':
-                return (
-                    <Tooltip content={type} side="top">
-                        <span className="inline-flex"><TypeIcon type={type} /></span>
-                    </Tooltip>
-                )
-            case 'name': {
-                const trimmed = displayServerName(server)
-                return (
-                    <div className="flex items-center gap-2 min-w-0">
-                        <span ref={isFirstRow ? firstRowFavRef : undefined} className="inline-flex shrink-0">
-                            <FavoriteStar
-                                name={trimmed}
-                                isFavorited={favoriteServerIds.has(server.id)}
-                                onToggle={() => onToggleServerFavorite(server.id)}
-                                size="sm"
-                            />
-                        </span>
-                        <span className="min-w-0 truncate text-sm font-bold text-foreground" title={trimmed}>{trimmed}</span>
-                    </div>
-                )
-            }
-            case 'map':
-                return onMapSelect ? (
-                    <MapNavLink
-                        mapName={server.map_name}
-                        onMapSelect={onMapSelect}
-                        className="text-sm font-semibold text-foreground truncate inline-block max-w-full align-middle text-left hover:text-accent-300 hover:underline underline-offset-2 transition-colors cursor-pointer"
-                    >
-                        {displayMapName(server.map_name)}
-                    </MapNavLink>
-                ) : (
-                    <span className="text-sm font-semibold text-foreground truncate inline-block max-w-full align-middle">
-                        {displayMapName(server.map_name)}
-                    </span>
-                )
-            case 'region':
-                return (
-                    <Tooltip content={region} side="top">
-                        <img
-                            src={getRegionFlag(region)}
-                            alt={region}
-                            width={24}
-                            height={16}
-                            loading="lazy"
-                            decoding="async"
-                            className="inline-block align-middle h-4 w-6 object-cover rounded-[2px] border border-hairline/10"
-                        />
-                    </Tooltip>
-                )
-            case 'ping': {
-                const ping = server.ping
-                const pingColor = !ping ? 'text-muted-foreground' :
-                    ping < 100 ? 'text-green-500' :
-                        ping < 200 ? 'text-yellow-500' : 'text-red-500'
-                return (
-                    <div className={cn('inline-flex items-center gap-1.5 text-xs font-bold tabular-nums', pingColor)}>
-                        <Signal className="size-3.5" />
-                        {ping ? `${ping}ms` : '...'}
-                    </div>
-                )
-            }
-            case 'players':
-                return (
-                    <PlayerListCell
-                        players={server.players.filter(p => !p.is_spectator)}
-                        displayText={`${server.player_count}/${server.max_players}`}
-                        displayColor={playerCountColor(server)}
-                        singular="player"
-                        plural="players"
-                    />
-                )
-            case 'spectators':
-                return (
-                    <PlayerListCell
-                        players={server.players.filter(p => p.is_spectator)}
-                        displayText={String(server.spectators)}
-                        displayColor="text-muted-foreground"
-                        singular="spectator"
-                        plural="spectators"
-                    />
-                )
-            case 'status':
-                return <StatusBadge server={server} />
-            case 'actions': {
-                const canJoin = installationStatus === 'valid' && server.player_count < server.max_players
-                const canSpec = installationStatus === 'valid'
-                const joinTooltip =
-                    installationStatus === 'no-install' ? 'No valid UT99 installation found' :
-                        installationStatus === 'unsupported' ? 'Unsupported game version' :
-                            server.player_count >= server.max_players ? 'Server is full' :
-                                'Join Server'
-                const specTooltip =
-                    installationStatus === 'no-install' ? 'No valid UT99 installation found' :
-                        installationStatus === 'unsupported' ? 'Unsupported game version' :
-                            'Spectate'
-                return (
-                    <div className="inline-flex items-center gap-1.5">
-                        <Tooltip content={joinTooltip} side="top">
-                            <span className="inline-flex">
-                                <button
-                                    type="button"
-                                    onClick={() => handleJoin(server, false)}
-                                    disabled={!canJoin}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium border border-accent-500/30 bg-accent-500/10 text-accent-300 hover:bg-accent-500/25 hover:text-accent-100 hover:border-accent-500/50 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent-500/10 disabled:hover:text-accent-300 disabled:hover:border-accent-500/30"
-                                >
-                                    <Play className="size-3 fill-current" />
-                                    Join
-                                </button>
-                            </span>
-                        </Tooltip>
-                        <Tooltip content={specTooltip} side="top">
-                            <span className="inline-flex">
-                                <button
-                                    type="button"
-                                    onClick={() => handleJoin(server, true)}
-                                    disabled={!canSpec}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium border border-hairline/10 bg-hairline/5 text-muted-foreground hover:bg-hairline/10 hover:text-foreground hover:border-hairline/20 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-hairline/5 disabled:hover:text-muted-foreground disabled:hover:border-hairline/10"
-                                >
-                                    <Eye className="size-3" />
-                                    Spec
-                                </button>
-                            </span>
-                        </Tooltip>
-                    </div>
-                )
-            }
-        }
-    }
-
-    const serverPanelCell = (id: ServerColumnId, server: Server): React.ReactNode => {
-        switch (id) {
-            case 'type': {
-                const type = getServerType(server.hostname)
-                return (
-                    <span className="inline-flex items-center gap-1.5">
-                        <TypeIcon type={type} />
-                        {type}
-                    </span>
-                )
-            }
-            case 'players':
-                return (
-                    <ServerPlayerList
-                        players={server.players.filter(p => !p.is_spectator)}
-                        count={`${server.player_count}/${server.max_players}`}
-                        countColor={playerCountColor(server)}
-                    />
-                )
-            case 'spectators':
-                return (
-                    <ServerPlayerList
-                        players={server.players.filter(p => p.is_spectator)}
-                        count={String(server.spectators)}
-                        countColor="text-muted-foreground"
-                    />
-                )
-            default:
-                return serverCell(id, server)
-        }
-    }
-
-    const firstRowCellRef: Partial<Record<ServerColumnId, React.RefObject<HTMLElement | null>>> = {
-        players: firstRowPlayersRef,
-        spectators: firstRowSpectatorsRef,
-        status: firstRowStatusRef,
-        actions: firstRowJoinRef,
-    }
-
-    const renderCell = (id: ServerColumnId, server: Server, isFirstRow: boolean): React.ReactNode => {
-        if (!isEffectivelyVisible(id)) return null
-        const cellRef = isFirstRow ? firstRowCellRef[id] as React.RefObject<HTMLTableCellElement> | undefined : undefined
-        return (
-            <DataTableCell key={id} align={COLUMN_LAYOUT[id].align} ref={cellRef}>
-                {serverCell(id, server, isFirstRow)}
-            </DataTableCell>
-        )
-    }
-
-    const serverColumns: ResponsiveColumn<Server>[] = displayColumnOrder.map(id => ({
-        id,
-        hiddenByUser: !state.columnVisibility[id],
-        width: COLUMN_LAYOUT[id].width,
-        priority: COLUMN_PRIORITY[id],
-        required: RESPONSIVE_REQUIRED_COLUMNS.has(id),
-        tier: COLUMN_TIER[id],
-        label: SERVER_COLUMN_LABELS[id],
-        sortKey: SORTABLE_COLUMNS[id],
-        cell: server => serverPanelCell(id, server),
+    const serverColumns: ResponsiveColumn<ServerRow>[] = columns.map(column => ({
+        ...column,
+        cell: row => row.kind === 'server' ? serverCell(column.id, row.server) : null,
     }))
 
-    const visibleColumnCount = displayColumnOrder.reduce(
-        (count, id) => count + (isEffectivelyVisible(id) ? 1 : 0), 0,
+    const firstServerId = rows.find(row => row.kind === 'server')?.server.id
+    const firstSingleId = rows.flatMap(row => row.kind === 'server' && row.groupId === null ? [row.server.id] : [])[0]
+    const firstGroupId = rows.flatMap(row => row.kind === 'group' ? [row.group.id] : [])[0]
+
+    const cellRef = (id: ServerColumnId, server: Server) => {
+        if (id === 'player' && server.id === firstServerId) return firstRowPlayerRef as React.RefObject<HTMLTableCellElement>
+        if (id === 'actions' && server.id === firstSingleId) return firstRowActionsRef as React.RefObject<HTMLTableCellElement>
+        return undefined
+    }
+
+    const groupTogether = (group: SyncedGroup): TogetherButton | null => {
+        if (!rowJoin) return null
+        const pick = groupPick(group, friendIds, selfId, answers ?? NO_ANSWERS)
+        return pick && groupButton(pick, buttonContext)
+    }
+
+    const groupCell = (id: ServerColumnId, group: SyncedGroup): React.ReactNode => {
+        const counts = syncedGroupCounts(group)
+        switch (id) {
+            case 'map': return <SyncedGroupTitle />
+            case 'server': return <SyncedGroupCounts text={counts.servers} />
+            case 'player': return <SyncedGroupCounts text={counts.playing} />
+            case 'actions': return (
+                <GroupActions
+                    group={group}
+                    together={groupTogether(group)}
+                    watch={rowJoin && { disabledReason: rowJoin.disabledReason, onWatch: rowJoin.onWatch }}
+                    selfId={selfId}
+                    answers={answers ?? NO_ANSWERS}
+                    servers={caches.servers}
+                    friendIds={friendIds}
+                    actionsRef={group.id === firstGroupId ? firstGroupActionsRef : undefined}
+                />
+            )
+            default: return null
+        }
+    }
+
+    const rowCells: ServerRowCells = { group: groupCell, server: serverCell, cellRef }
+
+    const serverFace = (server: Server) => (
+        <div className="flex min-w-0 items-center gap-3" data-server-row={server.id}>
+            <ServerThumbnail server={server} />
+            <div className="min-w-0 flex-1 space-y-0.5">
+                <MapName server={server} onMapSelect={onMapSelect} />
+                <PlayerCell server={server} friendIds={friendIds} />
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-0.5 max-w-[45%]">
+                <ServerName server={server} touch={touch} />
+                <span className="inline-flex items-center gap-2">
+                    {capabilities.ping && <PingCell server={server} />}
+                    <WatchingCell server={server} friendIds={friendIds} />
+                </span>
+            </div>
+            <ServerRowActions server={server} join={null} favorite={favoriteOf(server)} />
+        </div>
     )
 
-    const serverCardPlaceholder = showSkeleton ? (
-        Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-16 mx-3 my-2 rounded-lg bg-hairline/5 animate-pulse" />
+    const cardFace = (row: ServerRow) => {
+        if (row.kind === 'group') return <SyncedGroupHeader group={row.group} />
+        return serverFace(row.server)
+    }
+
+    const cardClass = (row: ServerRow): string | undefined => {
+        if (row.kind === 'group') return cn('col-span-full bg-accent-500/[0.06]', GROUP_EDGE)
+        return row.groupId !== null ? cn('bg-accent-500/[0.03]', GROUP_EDGE) : undefined
+    }
+
+    const joinEmptyBar = (
+        <JoinEmptyBar
+            count={showSkeleton ? null : freeCount}
+            join={rowJoin && (
+                <JoinEmptyButton
+                    count={showSkeleton ? null : freeCount}
+                    gameReason={rowJoin.disabledReason}
+                    onOpen={() => setJoinEmptyOpen(true)}
+                    buttonRef={joinEmptyRef}
+                />
+            )}
+        />
+    )
+
+    const emptyState = playingEmptyLine(hasActiveFilters)
+
+    const cardPlaceholder = showSkeleton ? (
+        Array.from({ length: SKELETON_ROWS }).map((_, i) => (
+            <div key={i} className="h-14 mx-3 my-2 rounded-lg bg-hairline/5 animate-pulse" />
         ))
-    ) : processedServers.length === 0 ? (
-        <div className="px-4 py-16 text-center text-muted-foreground">No servers match your filters.</div>
+    ) : rows.length === 0 ? (
+        <div className="px-4 py-6 text-center text-sm text-muted-foreground">{emptyState}</div>
     ) : undefined
 
-    const serverFace = (server: Server) => {
-        const type = getServerType(server.hostname)
-        const region = getServerRegion(server.hostname)
-        const trimmed = displayServerName(server)
-        const canJoin = installationStatus === 'valid' && server.player_count < server.max_players
-        return (
-            <div className="space-y-2">
-                <div className="flex items-center gap-2 min-w-0">
-                    <FavoriteStar
-                        name={trimmed}
-                        isFavorited={favoriteServerIds.has(server.id)}
-                        onToggle={() => onToggleServerFavorite(server.id)}
-                        size="sm"
-                    />
-                    <TypeIcon type={type} />
-                    <span className="text-sm font-bold text-foreground truncate">{trimmed}</span>
-                    <span className={cn('ml-auto shrink-0 text-sm font-bold tabular-nums', playerCountColor(server))}>
-                        {server.player_count}/{server.max_players}
-                    </span>
-                </div>
-                <div className="flex items-center gap-2 min-w-0">
-                    <img
-                        src={getRegionFlag(region)}
-                        alt={region}
-                        width={24}
-                        height={16}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-4 w-6 shrink-0 object-cover rounded-[2px] border border-hairline/10"
-                    />
-                    {onMapSelect ? (
-                        <MapNavLink
-                            mapName={server.map_name}
-                            onMapSelect={onMapSelect}
-                            className="text-sm font-semibold text-foreground truncate text-left hover:text-accent-300 hover:underline underline-offset-2 transition-colors cursor-pointer"
-                        >
-                            {displayMapName(server.map_name)}
-                        </MapNavLink>
-                    ) : (
-                        <span className="text-sm font-semibold text-foreground truncate">
-                            {displayMapName(server.map_name)}
-                        </span>
-                    )}
-                    <StatusBadge server={server} className="ml-auto shrink-0" />
-                </div>
-                {capabilities.game && (
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            onClick={() => handleJoin(server, false)}
-                            disabled={!canJoin}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium border border-accent-500/30 bg-accent-500/10 text-accent-300 hover:bg-accent-500/25 hover:text-accent-100 hover:border-accent-500/50 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                            <Play className="size-3 fill-current" />
-                            Join
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleJoin(server, true)}
-                            disabled={installationStatus !== 'valid'}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium border border-hairline/10 bg-hairline/5 text-muted-foreground hover:bg-hairline/10 hover:text-foreground hover:border-hairline/20 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                            <Eye className="size-3" />
-                            Spec
-                        </button>
-                    </div>
-                )}
+    const counts = showSkeleton ? null : playingCounts(sections)
+
+    const playingTable = (
+        <section className="space-y-2 shrink-0" data-server-table="playing">
+            <div className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-accent-500/15 text-accent-300">
+                    <Users className="size-3.5" />
+                </span>
+                <h2
+                    ref={firstSectionRef as React.RefObject<HTMLHeadingElement>}
+                    className="min-w-0 truncate text-sm font-bold text-foreground"
+                    data-server-section="playing"
+                >
+                    {PLAYING_NOW}
+                    {counts && <>{' '}<span className="font-medium text-muted-foreground tabular-nums">· {counts}</span></>}
+                </h2>
+                <span aria-hidden className="h-px min-w-6 flex-1 bg-hairline/10" />
             </div>
-        )
-    }
+            <DataTableShell
+                responsive={{
+                    columns: serverColumns,
+                    onResolve,
+                    nameFloorRem: MAP_FLOOR_REM,
+                    compactAriaLabel: PLAYING_NOW,
+                    cards: {
+                        rows,
+                        rowKey: serverRowKey,
+                        face: cardFace,
+                        rowClassName: cardClass,
+                        placeholder: cardPlaceholder,
+                    },
+                }}
+            >
+                <DataTableHeaderRow theadDataAttr="data-utbt-servers-thead">
+                    {visibleColumns.map(column => (
+                        <DataTableHeaderCell
+                            key={column.id}
+                            width={column.width}
+                            align={column.align}
+                            className="normal-case tracking-normal whitespace-nowrap"
+                        >
+                            {column.header || null}
+                        </DataTableHeaderCell>
+                    ))}
+                </DataTableHeaderRow>
+                <tbody>
+                    {showSkeleton ? (
+                        Array.from({ length: SKELETON_ROWS }).map((_, i) => (
+                            <DataTableSkeletonRow key={i} columnCount={visibleColumns.length} />
+                        ))
+                    ) : rows.length === 0 ? (
+                        <DataTableEmpty colSpan={visibleColumns.length} message={emptyState} />
+                    ) : (
+                        rows.map(row => <ServerTableRow key={serverRowKey(row)} row={row} columns={visibleColumns} cells={rowCells} />)
+                    )}
+                </tbody>
+            </DataTableShell>
+        </section>
+    )
+
+    const pickRegion = (region: string | null) => updateFilters({
+        ...filters,
+        regions: region === null || (filters.regions.length === 1 && filters.regions[0] === region) ? [] : [region],
+    })
 
     return (
         <div className="space-y-4 flex flex-col overflow-hidden">
-            <div className="flex items-end justify-between shrink-0">
-                <div>
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 shrink-0">
+                <div className="min-w-0">
                     <h1 className="text-2xl font-bold text-foreground leading-tight">Servers</h1>
                     {!showSkeleton ? (
                         <p className="text-xs text-muted-foreground mt-0.5">
-                            Currently {totalPlayerCount.toLocaleString()} {totalPlayerCount === 1 ? 'player' : 'players'} on {processedServers.length.toLocaleString()} {processedServers.length === 1 ? 'server' : 'servers'}
+                            Currently {totalPlayerCount.toLocaleString()} {totalPlayerCount === 1 ? 'player' : 'players'} on {shownServers.length.toLocaleString()} {shownServers.length === 1 ? 'server' : 'servers'}
                             <i>{lastRefreshLabel && <> (Refreshed at {lastRefreshLabel})</>}</i>
                         </p>
                     ) : (
                         <div className="h-3 w-40 bg-hairline/5 rounded mt-1.5 animate-pulse" />
                     )}
                 </div>
-                <div className="flex items-center gap-1">
-                    <Tooltip content="Launch tutorial" side="bottom">
+                <div className="ml-auto flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={startTutorial}
+                        aria-label="Restart Servers tutorial"
+                        title="Launch tutorial"
+                        className="p-2 touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-hairline/5 transition-colors cursor-pointer"
+                    >
+                        <HelpCircle className="size-4" />
+                    </button>
+                </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="relative min-w-0 flex-1 basis-56 max-w-md">
+                    <Search aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                    <input
+                        ref={searchRef}
+                        type="search"
+                        value={filters.search}
+                        maxLength={SEARCH_MAX_LENGTH}
+                        onChange={e => updateFilters({ ...filters, search: e.target.value })}
+                        aria-label={SEARCH_LABEL}
+                        placeholder="Search maps, servers, players"
+                        className="w-full pl-9 pr-9 py-2 bg-card/50 border border-hairline/10 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent-500/50 [&::-webkit-search-cancel-button]:hidden"
+                    />
+                    {filters.search && (
                         <button
                             type="button"
-                            onClick={startTutorial}
-                            aria-label="Restart Servers tutorial"
-                            className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-hairline/5 transition-colors cursor-pointer"
+                            aria-label="Clear search"
+                            onClick={() => updateFilters({ ...filters, search: '' })}
+                            className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex size-8 touch:size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
                         >
-                            <HelpCircle className="size-4" />
+                            <X className="size-3.5" />
                         </button>
-                    </Tooltip>
+                    )}
                 </div>
+                <FilterPresetsMenu<ServerPresetFilters>
+                    presets={presets}
+                    activePreset={activePreset}
+                    hasActiveFilters={hasActiveFilters}
+                    onSave={handleSavePreset}
+                    onLoad={handleLoadPreset}
+                    onDelete={handleDeletePreset}
+                    captureCurrentFilters={captureCurrentPreset}
+                    onResetFilters={resetFilters}
+                    placeholderExample="e.g. Germany, synced"
+                    triggerRef={presetsButtonRef}
+                    menuOpen={presetsMenuOpen}
+                    onMenuOpenChange={setPresetsMenuOpen}
+                />
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <button
-                    ref={filtersButtonRef}
-                    type="button"
-                    onClick={toggleFiltersPanel}
-                    className={cn(
-                        'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer',
-                        state.filtersPanelOpen
-                            ? 'bg-accent-500/20 border-accent-500/50 text-accent-300'
-                            : 'bg-card/50 border-hairline/10 text-muted-foreground hover:text-foreground hover:border-hairline/20',
+            <div className="flex min-w-0 items-center gap-2 overflow-x-auto shrink-0 pb-1 [scrollbar-width:thin]" data-server-filters>
+                <div ref={togglesRef} role="group" aria-label="Show only" className="flex shrink-0 items-center gap-2">
+                    {friendIds && (
+                        <button
+                            type="button"
+                            aria-pressed={filters.friendsOnly}
+                            onClick={() => updateFilters({ ...filters, friendsOnly: !filters.friendsOnly })}
+                            className={chipClass(filters.friendsOnly)}
+                        >
+                            <UserCheck aria-hidden className="size-3.5" />
+                            Friends playing
+                        </button>
                     )}
-                >
-                    <SlidersHorizontal className="size-4" />
-                    Filters
-                    {activeFilterCount > 0 && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-accent-500 text-white">
-                            {activeFilterCount}
-                        </span>
-                    )}
-                </button>
-
-                {!compactMode && (
-                    <ColumnsMenu<ServerColumnId>
-                        columnOrder={displayColumnOrder}
-                        columnVisibility={state.columnVisibility}
-                        columnLabels={SERVER_COLUMN_LABELS}
-                        onToggle={toggleColumn}
-                        onReorder={reorderColumn}
-                        requiredColumns={REQUIRED_COLUMNS}
-                        triggerRef={columnsButtonRef}
-                        menuOpen={columnsMenuOpen}
-                        onMenuOpenChange={setColumnsMenuOpen}
-                    />
-                )}
-
-                <div className="ml-auto flex items-center gap-3 text-[10px] uppercase tracking-wider text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5"><TypeIcon type="Certified" className="size-3.5" /> Certified</span>
-                    <span className="inline-flex items-center gap-1.5"><TypeIcon type="Duel" className="size-3.5" /> Duel</span>
-                    <span className="inline-flex items-center gap-1.5"><TypeIcon type="Casual" className="size-3.5" /> Casual</span>
+                    <button
+                        type="button"
+                        aria-pressed={filters.syncedOnly}
+                        onClick={() => updateFilters({ ...filters, syncedOnly: !filters.syncedOnly })}
+                        className={chipClass(filters.syncedOnly)}
+                    >
+                        <SyncIcon className="text-current" />
+                        Synced
+                    </button>
+                </div>
+                <span aria-hidden className="h-5 w-px shrink-0 bg-hairline/10" />
+                <div ref={regionRef} role="group" aria-label="Region" className="flex shrink-0 items-center gap-2">
+                    <button type="button" aria-pressed={filters.regions.length === 0} onClick={() => pickRegion(null)} className={chipClass(filters.regions.length === 0)}>
+                        All
+                    </button>
+                    {availableRegions.map(region => {
+                        const active = filters.regions.includes(region)
+                        return (
+                            <button
+                                key={region}
+                                type="button"
+                                aria-pressed={active}
+                                title={region}
+                                onClick={() => pickRegion(region)}
+                                className={chipClass(active)}
+                            >
+                                {regionCode(region) ?? region}
+                            </button>
+                        )
+                    })}
                 </div>
             </div>
-
-            {hasActiveFilters && (
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {filters.types.map(t => (
-                        <ActiveFilterChip
-                            key={`type-${t}`}
-                            label="Type"
-                            value={t}
-                            onClear={() => updateFilters({
-                                ...filters,
-                                types: filters.types.filter(x => x !== t),
-                            })}
-                        />
-                    ))}
-                    {filters.regions.map(r => (
-                        <ActiveFilterChip
-                            key={`region-${r}`}
-                            label="Region"
-                            value={r}
-                            onClear={() => updateFilters({
-                                ...filters,
-                                regions: filters.regions.filter(x => x !== r),
-                            })}
-                        />
-                    ))}
-                    {filters.capacity.map(c => (
-                        <ActiveFilterChip
-                            key={`capacity-${c}`}
-                            label="Capacity"
-                            value={CAPACITY_OPTIONS.find(([v]) => v === c)?.[1] ?? c}
-                            onClear={() => updateFilters({
-                                ...filters,
-                                capacity: filters.capacity.filter(x => x !== c),
-                            })}
-                        />
-                    ))}
-                    {filters.favoritesOnly && (
-                        <ActiveFilterChip
-                            label="Favorites only"
-                            value="On"
-                            onClear={() => updateFilters({ ...filters, favoritesOnly: false })}
-                        />
-                    )}
-                </div>
-            )}
-
-            {state.filtersPanelOpen && (
-                <div className="bg-card/30 border border-hairline/10 rounded-xl p-4 space-y-4 shrink-0">
-                    <FilterPanelRow label="Server">
-                        <MultiFilterDropdown
-                            label="Type"
-                            values={filters.types}
-                            onChange={v => updateFilters({ ...filters, types: v as ServerType[] })}
-                            options={TYPE_OPTIONS}
-                        />
-                        <MultiFilterDropdown
-                            label="Region"
-                            values={filters.regions}
-                            onChange={v => updateFilters({ ...filters, regions: v })}
-                            options={availableRegions.map(r => [r, r] as [string, string])}
-                            searchable
-                        />
-                    </FilterPanelRow>
-
-                    <FilterPanelRow label="Status">
-                        <MultiFilterDropdown
-                            label="Capacity"
-                            values={filters.capacity}
-                            onChange={v => updateFilters({ ...filters, capacity: v as CapacityValue[] })}
-                            options={CAPACITY_OPTIONS}
-                        />
-                        <label className="flex items-center gap-2 px-3 py-2 bg-card/50 border border-hairline/10 rounded-md text-sm text-foreground cursor-pointer hover:border-hairline/20 self-end">
-                            <input
-                                type="checkbox"
-                                checked={filters.favoritesOnly}
-                                onChange={e => updateFilters({ ...filters, favoritesOnly: e.target.checked })}
-                                className="accent-yellow-400 cursor-pointer"
-                            />
-                            <span>Favorites only</span>
-                            {favoriteServerIds.size > 0 && (
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/30">
-                                    {favoriteServerIds.size}
-                                </span>
-                            )}
-                        </label>
-                    </FilterPanelRow>
-
-                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-hairline/5">
-                        <FilterPresetsMenu<ServerPresetFilters>
-                            presets={presets}
-                            activePreset={activePreset}
-                            hasActiveFilters={hasActiveFilters}
-                            onSave={handleSavePreset}
-                            onLoad={handleLoadPreset}
-                            onDelete={handleDeletePreset}
-                            captureCurrentFilters={captureCurrentPreset}
-                            onResetFilters={resetFilters}
-                            placeholderExample="e.g. EU Certified only"
-                            triggerRef={presetsButtonRef}
-                            menuOpen={presetsMenuOpen}
-                            onMenuOpenChange={setPresetsMenuOpen}
-                        />
-                    </div>
-                </div>
-            )}
 
             {error && (
                 <div className="flex items-center justify-between p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm shrink-0">
@@ -1135,6 +646,8 @@ export function ServerBrowserPage({
                 </div>
             )}
 
+            {rowJoin && accessToken && ownOff && <OwnOffHint className="shrink-0" />}
+
             {capabilities.desktopPromo && desktopPromo.ambientVisible && (
                 <DesktopAppNotice
                     source="servers"
@@ -1144,44 +657,20 @@ export function ServerBrowserPage({
                 />
             )}
 
-            <DataTableShell
-                responsive={{
-                    columns: serverColumns,
-                    onResolve: handleResolve,
-                    compactAriaLabel: 'Servers',
-                    onCompactChange: handleCompactChange,
-                    cards: {
-                        rows: processedServers,
-                        rowKey: server => server.id,
-                        face: serverFace,
-                        placeholder: serverCardPlaceholder,
-                        sort: {
-                            key: state.sortBy,
-                            direction: state.sortDir,
-                            onSort: key => handleSort(key as ServerSortField),
-                        },
-                    },
-                }}
-            >
-                <DataTableHeaderRow theadDataAttr="data-utbt-servers-thead">
-                    {displayColumnOrder.map(id => renderHeader(id))}
-                </DataTableHeaderRow>
-                <tbody>
-                    {showSkeleton ? (
-                        Array.from({ length: 8 }).map((_, i) => (
-                            <DataTableSkeletonRow key={i} columnCount={visibleColumnCount} />
-                        ))
-                    ) : processedServers.length === 0 ? (
-                        <DataTableEmpty colSpan={visibleColumnCount} message="No servers match your filters." />
-                    ) : (
-                        processedServers.map((server, index) => (
-                            <DataTableRow key={server.id}>
-                                {displayColumnOrder.map(id => renderCell(id, server, index === 0))}
-                            </DataTableRow>
-                        ))
-                    )}
-                </tbody>
-            </DataTableShell>
+            {joinEmptyBar}
+
+            {playingTable}
+
+            {joinEmptyOpen && (
+                <Suspense fallback={null}>
+                    <JoinEmptyModal
+                        seed={caches.servers}
+                        accessToken={accessToken}
+                        favoriteServerIds={favoriteServerIds}
+                        onClose={() => setJoinEmptyOpen(false)}
+                    />
+                </Suspense>
+            )}
 
             <ErrorModal
                 isOpen={launchNotice !== null}
@@ -1218,22 +707,18 @@ export function ServerBrowserPage({
                     ariaLabel="Servers page tutorial"
                     steps={buildServerTutorialSteps(
                         {
-                            filtersButtonRef,
-                            columnsButtonRef,
+                            searchRef,
+                            regionRef,
+                            togglesRef,
                             presetsButtonRef,
-                            sortHeaderRef,
-                            firstRowFavRef,
-                            firstRowPlayersRef,
-                            firstRowSpectatorsRef,
-                            firstRowStatusRef,
-                            firstRowJoinRef,
+                            firstSectionRef,
+                            firstRowPlayerRef,
+                            firstRowActionsRef,
+                            firstGroupActionsRef,
+                            joinEmptyRef,
                         },
-                        {
-                            openFilterPanel: () => onStateChange(prev => ({ ...prev, filtersPanelOpen: true })),
-                            closeFilterPanel: () => onStateChange(prev => ({ ...prev, filtersPanelOpen: false })),
-                            setPresetsMenuOpen,
-                            setColumnsMenuOpen,
-                        },
+                        { setPresetsMenuOpen },
+                        { canJoin: capabilities.game },
                     )}
                     step={tutorialStep}
                     setStep={setTutorialStep}

@@ -38,7 +38,7 @@ A cap carries three independent signals:
 
 | Field | Meaning |
 |---|---|
-| `cap_type` | where it was set: `2` a certified UTBT server (`CAP_TYPE_UTBT_CERTIFIED`), `3` I4Games (`CAP_TYPE_I4GAMES`), anything else casual. "Certified" in the UI always means `isCertifiedCap(cap)`. |
+| `cap_type` | where it was set: `2` a certified UTBT server (`CAP_TYPE_UTBT_CERTIFIED`), `3` I4Games (`CAP_TYPE_I4GAMES`), anything else casual. "Certified" in the UI always means `isCertifiedCap(cap)`. Certified status is the ruleset stamped on the cap when it was set, not the server's current ruleset, so changing a server's ruleset never relabels its records. |
 | `verified` | its demo was uploaded and accepted. Only verified caps have a replay video and count toward the World Record. |
 | `disallowed` | removed by staff: it no longer counts toward leaderboards, medals or world records, and cannot be watched. |
 
@@ -131,6 +131,12 @@ The hero's pill row ends with the Recap chip (`app/components/recap/RecapProfile
 `accent` `MetaPill` with the player's Recap years, newest first). It asks `GET /recap/users/<id>`
 only once the Recap status has settled as live, renders nothing on a 404, an error or an empty
 list, and opens the newest year with `source: 'profile'` ([recap.md](recap.md#entry-points-and-sources)).
+
+Signed in, on anyone else's profile, the hero's `actions` slot holds one friend control from your
+relation (Add friend, Accept request, Requested with Cancel, or Friends with Remove) and a "More
+player actions" menu with Block or Unblock (`friends/ProfileFriendActions.tsx`, lazy).
+They read and write the shared `/sync/me` store and show nothing until it has loaded
+([friends.md](friends.md#player-profiles)).
 
 | Tab (`PlayerDetailTab`) | Card | Read | Paging |
 |---|---|---|---|

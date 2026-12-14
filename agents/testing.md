@@ -93,9 +93,10 @@ add `-t "<test name>"`. `npm test -- pickBan` runs every file whose path contain
 ### Golden contract fixtures
 
 Each area under `app/utils/fixtures/` (`eventStats/`, `mapUploads/`, `pickBanVeto/`,
-`runCompare/`, `streamSides/`) holds API responses as JSON, frozen byte for byte. `runCompare/`
-holds the pairwise comparison bodies and the team comparison bodies (`team_compare_*.json`), each
-a copy of the API's own contract example ([api.md](api.md#team-comparison)):
+`runCompare/`, `serverConfig/`, `serverControl/`, `streamSides/`) holds API responses as JSON,
+frozen byte for byte. `runCompare/` holds the pairwise comparison bodies and the team comparison
+bodies (`team_compare_*.json`), each a copy of the API's own contract example
+([api.md](api.md#team-comparison)):
 
 - `<area>Fixtures.ts` imports every file into a registry (`file`, `route`, `status`, `body` per
   name) typed against `app/utils/api.ts`, and exports `<area>Fixture(name)` (the success data),
@@ -104,6 +105,14 @@ a copy of the API's own contract example ([api.md](api.md#team-comparison)):
   in `PINNED_SHA256`, checks the envelope, and (except `mapUploads`) checks the contract's keys
   both ways through `satisfies Record<keyof T, true>` maps, so a field added on one side fails
   until both agree.
+- `serverControl/` pins its files in a `SHA256SUMS` file beside them instead of `PINNED_SHA256`,
+  because the API repo holds byte-identical copies with the same lines; change a file only together
+  with every copy and its `SHA256SUMS` line. Its floats always carry a fraction (`2.5`, never `2.0`),
+  so every JSON serializer writes the same bytes.
+- `serverConfig/` (server settings, rulesets, the operations rows with their ruleset, config,
+  build and players blocks, the public server rows and the settings audit rows) follows the same
+  `SHA256SUMS` rule. The operations field-for-field check runs on its `operations_response.json`;
+  the `serverControl/` copy stays as it is and is checked without those four blocks.
 - The folder's `.gitattributes` (`*.json -text`) keeps git from rewriting line endings, which
   would break the pins. `.prettierignore` keeps Prettier off them for the same reason.
 
@@ -586,8 +595,8 @@ both.
 
 | Entry | Signed in as | Crawls |
 |---|---|---|
-| `admin` | Admin, so every section shows | Overview, then one sub-view per section in `ADMIN_SECTIONS`, picked in the section `<select>` (or the side nav from `lg`), plus the Anti-Cheat High Cap Delta and Low FPS WRs tabs and the Map Uploads Publishing / Recent and Drift tabs; modals: Maps Management's Difficulty Sync and Map authors (both tabs), Anti-Cheat's shared-identifier detail |
-| `home:signed-in` | a user | the signed-in Home, the Recent Caps History modal (See More) and Settings (drawer, user card menu) |
+| `admin` | Admin, so every section shows | Overview, then one sub-view per section in `ADMIN_SECTIONS`, picked in the section `<select>` (or the side nav from `lg`), plus the Anti-Cheat High Cap Delta and Low FPS WRs tabs and the Map Uploads Publishing / Recent and Drift tabs; modals: Maps Management's Difficulty Sync and Map authors (both tabs), Anti-Cheat's shared-identifier detail, Server Operations' Server settings |
+| `home:signed-in` | a user | the signed-in Home, the Recent Caps History modal (See More), Settings (drawer, user card menu), and the Friends dock's sheet (the pill) |
 | `maps:signed-in` | a user | the Maps page with the viewer's medals, PBs and reviews in the cards and table |
 | `event-detail:manager` | an event manager (`/tournaments/<slug>/me` with `can_manage`) | the Manage tab and its Signups, Format, Bracket, Matches (plus the match editor), Picks & Bans, Schedule and Predictions sub-tabs, and the Stream tab as a manager sees it |
 | `match-pickban:captain`, `match-pickban:manager` | the lobby's acting captain; a manager | the pick/ban page with the captain's dock, and with Match Control |
@@ -655,7 +664,7 @@ recording holds. Their sets are built in code in
 | `run-compare` | `run-compare.ts` | the public compare page: the recorded `cap-detail` responses plus five synthetic cap details (eight solo runs), two synthetic team runs with their team leaderboard and a team read, and a playable video for every run as a `data:` URL in `mp4_url`, because the crawl keeps every non-local host offline |
 | `event-manager` | `event-manager.ts` | a managed event with three stages from the standings scene builders, teams, staff, queue, windows and audit |
 | `match-pickban-captain`, `match-pickban-manager` | `pickban.ts` | the lobby state from the pick/ban veto golden fixtures, seen by a captain and by a manager |
-| `home-signed-in` | `signed-in.ts` | the viewer's summary, caps history, medal hunt and reviews to write, over the recorded `home` set |
+| `home-signed-in` | `signed-in.ts` | the viewer's summary, caps history, medal hunt and reviews to write, and their `/sync/me` body from `friends.ts` (plain JSON, no envelope: four friends, two playing, two requests received, one sent, one block), over the recorded `home` set |
 | `maps-signed-in` | `maps-signed-in.ts` | the viewer's best caps on the first page's maps and two of their own reviews, over the recorded `maps` set |
 | `recap` | `recap.ts` | an anonymous live Recap status, the `community-2026` story and the `full` player story from the app's synthetic Recap fixtures, for the three Recap routes |
 
@@ -788,9 +797,8 @@ What the crawl expects of a card, so later card work passes these rules without 
 
 Decorative columns are declared per manifest entry
 ([Mobile route manifest](#mobile-route-manifest)). Today they are the thumbnail columns of Maps, the
-server browser and the History modal. A list that desktop shows only in a hover card, such as a
-server's player names, is not in a cell, so these rules can't see it; `player-server-cards.spec.ts`
-checks the server panel's name lists instead.
+server browser and the History modal. A list that desktop shows only in a hover card is not in a
+cell, so these rules can't see it; check it in the page's card spec instead.
 
 ### Interaction specs
 

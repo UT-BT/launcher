@@ -2,21 +2,13 @@ import {
     DEFAULT_FILTERS,
     type FilterState,
     type Server,
-    type ServerSortField,
-    type SortDir,
 } from '@/app/utils/server-utils'
 
 export type ServerColumnId =
-    | 'thumbnail' | 'type' | 'name' | 'map' | 'region' | 'ping'
-    | 'players' | 'spectators' | 'status' | 'actions'
+    | 'thumbnail' | 'map' | 'server' | 'player' | 'watching' | 'ping' | 'actions'
 
 export interface ServerBrowserState {
     filters: FilterState
-    sortBy: ServerSortField
-    sortDir: SortDir
-    filtersPanelOpen: boolean
-    columnVisibility: Record<ServerColumnId, boolean>
-    columnOrder: ServerColumnId[]
 }
 
 export interface ServerBrowserCaches {
@@ -24,30 +16,8 @@ export interface ServerBrowserCaches {
     lastRefreshIso: string | null
 }
 
-export const DEFAULT_COLUMN_ORDER: ServerColumnId[] = [
-    'thumbnail', 'type', 'name', 'map', 'region', 'ping', 'players', 'spectators', 'status', 'actions',
-]
-
-export const DEFAULT_COLUMN_VISIBILITY: Record<ServerColumnId, boolean> = {
-    thumbnail: true,
-    type: true,
-    name: true,
-    map: true,
-    region: true,
-    ping: true,
-    players: true,
-    spectators: true,
-    status: true,
-    actions: true,
-}
-
 export const DEFAULT_SERVERS_STATE: ServerBrowserState = {
     filters: DEFAULT_FILTERS,
-    sortBy: 'players',
-    sortDir: 'desc',
-    filtersPanelOpen: false,
-    columnVisibility: DEFAULT_COLUMN_VISIBILITY,
-    columnOrder: DEFAULT_COLUMN_ORDER,
 }
 
 export const DEFAULT_SERVERS_CACHES: ServerBrowserCaches = {

@@ -30,6 +30,7 @@ import { AuthoredMapsCard } from './playerDetail/AuthoredMapsCard'
 import { MainSectionTabs, type PlayerDetailTab } from './playerDetail/MainSectionTabs'
 import { DEFAULT_PLAYER_DETAIL_TAB, playerDetailTabs } from './playerDetail/playerDetailTabs'
 
+const ProfileFriendActions = lazy(() => import('@/app/components/friends/ProfileFriendActions').then(m => ({ default: m.ProfileFriendActions })))
 const ChangeTitleModal = lazy(() => import('@/app/components/modals/ChangeTitleModal').then(m => ({ default: m.ChangeTitleModal })))
 const PlayerActivityChart = lazy(() => import('./playerDetail/PlayerActivityChart'))
 
@@ -114,6 +115,11 @@ export function PlayerDetailPage({
                 loading={loading}
                 isSelf={isSelf}
                 onChangeTitle={isSelf ? () => setChangeTitleOpen(true) : undefined}
+                actions={accessToken && currentUserId != null && !isSelf ? (
+                    <Suspense fallback={null}>
+                        <ProfileFriendActions accessToken={accessToken} playerId={String(userId)} />
+                    </Suspense>
+                ) : undefined}
                 chart={
                     <Suspense fallback={<div className="h-full min-h-[140px] bg-hairline/[0.02] border border-hairline/5 rounded-lg animate-pulse" />}>
                         <PlayerActivityChart activity={activity} loading={chartLoading} />

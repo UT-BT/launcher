@@ -158,7 +158,7 @@ function readLegacySeen(view: string): string | null {
 }
 
 const MAPS_PREF_KEYS: readonly (keyof MapsPageState)[] = ['filtersPanelOpen', 'pageSizePreference']
-const SERVERS_PREF_KEYS: readonly (keyof ServerBrowserState)[] = ['columnVisibility', 'columnOrder', 'filtersPanelOpen']
+const SERVERS_PREF_KEYS: readonly (keyof ServerBrowserState)[] = []
 const PLAYERS_PREF_KEYS: readonly (keyof PlayersPageState)[] = ['columnVisibility', 'columnOrder', 'pageSizePreference']
 const CAP_IT_ALL_PREF_KEYS: readonly (keyof CapItAllPageState)[] = ['pageSizePreference']
 const WORLD_RECORDS_PREF_KEYS: readonly (keyof WorldRecordsPageState)[] = ['columnVisibility', 'columnOrder', 'pageSizePreference', 'filtersPanelOpen']
@@ -777,6 +777,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
         />
       case 'servers':
         return <ServerBrowserPage
+          userProfile={userProfile}
           installationStatus={installationStatus}
           state={serversState}
           onStateChange={setServersState}

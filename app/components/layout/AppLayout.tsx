@@ -23,6 +23,7 @@ const SettingsModal = lazy(loadSettingsModal)
 const ChangeTitleModal = lazy(() => import('@/app/components/modals/ChangeTitleModal').then(m => ({ default: m.ChangeTitleModal })))
 const DesktopPromoNavRow = lazy(() => import('@/app/components/desktopPromo/DesktopPromoNavRow').then(m => ({ default: m.DesktopPromoNavRow })))
 const SignOutConfirm = lazy(() => import('@/app/components/layout/SignOutConfirm').then(m => ({ default: m.SignOutConfirm })))
+const FriendsDock = lazy(() => import('@/app/components/friends/FriendsDock').then(m => ({ default: m.FriendsDock })))
 const HideOnScrollBars = lazy(() => import('@/app/components/layout/HideOnScrollBars').then(m => ({ default: m.HideOnScrollBars })))
 import { PageRefreshProvider } from '@/app/components/navigation/PageRefreshContext'
 
@@ -223,6 +224,7 @@ export function AppLayout({ children, currentView, onViewChange, getNavBadge, us
     }, [isMobileViewport, mobileNavOpen])
 
     const isInstallValid = installationStatus === 'valid'
+    const accessToken = userProfile?.accessToken || null
 
     return (
         <div className="flex h-full bg-background text-foreground overflow-hidden relative">
@@ -345,6 +347,7 @@ export function AppLayout({ children, currentView, onViewChange, getNavBadge, us
                     <div ref={shellContentRef} className="p-4 sm:p-6 lg:p-8 min-h-full">
                         <NavHistoryBar />
                         {children}
+                        {accessToken && <div aria-hidden data-friends-dock-spacer className="h-16" />}
                     </div>
                 </PageRefreshProvider>
                 <ShellScrollRestore entryId={entry.id} />
@@ -384,6 +387,16 @@ export function AppLayout({ children, currentView, onViewChange, getNavBadge, us
                 />
             )}
 
+            {accessToken && (
+                <Suspense fallback={null}>
+                    <FriendsDock
+                        accessToken={accessToken}
+                        selfId={userProfile?.id != null ? String(userProfile.id) : null}
+                        installationStatus={installationStatus}
+                    />
+                </Suspense>
+            )}
+
             {showLogoutConfirm && (
                 <LazyModalGate open>
                     <SignOutConfirm
@@ -409,6 +422,7 @@ export function AppLayout({ children, currentView, onViewChange, getNavBadge, us
                         isOpen={isSettingsOpen}
                         onClose={() => setIsSettingsOpen(false)}
                         initialSection={settingsInitialSection}
+                        accessToken={accessToken}
                         unlockExclusive={patreonTier > 0 || (userProfile?.utbt_role ?? 0) > 0}
                         installationStatus={installationStatus}
                     />

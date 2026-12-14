@@ -35,9 +35,9 @@ doesn't run on the surfaces it names.
 | `recap` | `recap` | public | `/recap` | `recap` | 0 | 0 |
 | `recap-year` | `recap-year` | public | `/recap/2026` | `recap` | 0 | 0 |
 | `recap-player` | `recap-player` | public | `/recap/2026/900000000000010001` | `recap` | 0 | 0 |
-| `home:signed-in` | `home` | role-gated | `/` | `home-signed-in` | 0 | 2 |
+| `home:signed-in` | `home` | role-gated | `/` | `home-signed-in` | 0 | 3 |
 | `maps:signed-in` | `maps` | role-gated | `/maps` | `maps-signed-in` | 0 | 0 |
-| `admin` | `admin` | role-gated | `/admin` | `admin` | 20 | 4 |
+| `admin` | `admin` | role-gated | `/admin` | `admin` | 21 | 5 |
 | `event-detail:manager` | `event-detail` | role-gated | `/events/test-cup-manage?tab=manage` | `event-manager` | 7 | 1 |
 | `match-pickban:captain` | `match-pickban` | role-gated | `/events/test-cup-pickban/matches/5d0c8e2a-7b41-5f93-a6d2-3e9f10b7c4a1` | `match-pickban-captain` | 0 | 0 |
 | `match-pickban:manager` | `match-pickban` | role-gated | `/events/test-cup-pickban/matches/5d0c8e2a-7b41-5f93-a6d2-3e9f10b7c4a1` | `match-pickban-manager` | 0 | 0 |
@@ -624,6 +624,7 @@ No sub-views.
 |---|---|---|
 | `home:signed-in/history` | Recent caps history | `home:signed-in` |
 | `home:signed-in/settings` | Settings | `home:signed-in` |
+| `home:signed-in/friends-dock` | Friends dock | `home:signed-in` |
 
 ### Skipped rules
 
@@ -682,6 +683,7 @@ No skipped rules.
 | `admin/anti-cheat-low-fps` | Anti-Cheat › Low FPS WRs | a step on `/admin` | none |
 | `admin/audit-logs` | Audit Logs | a step on `/admin` | none |
 | `admin/role-management` | Staff Roles | a step on `/admin` | none |
+| `admin/server-operations` | Server Operations | a step on `/admin` | none |
 | `admin/hosts-management` | Game Hosts | a step on `/admin` | none |
 
 ### Modals
@@ -692,6 +694,7 @@ No skipped rules.
 | `admin/maps-management/map-authors` | Map authors | `admin/maps-management` |
 | `admin/maps-management/map-authors-linked` | Map authors › Linked players | `admin/maps-management` |
 | `admin/anti-cheat/shared-detail` | Shared identifier detail | `admin/anti-cheat` |
+| `admin/server-operations/settings` | Server settings | `admin/server-operations` |
 
 ### Skipped rules
 

@@ -16,6 +16,26 @@ loop. Feature-specific endpoints live in the feature docs (table below).
 
 Gateway replies are plain JSON, not the `{ success, data }` envelope.
 
+`/server-info` is a bare list of server rows (`Server` in `app/utils/server-utils.ts`). Next to
+the address, map, scores and players, each row carries the server's listing fields
+(`ServerListingFields` in `api.ts`):
+
+- `ruleset`: `casual` or `certified`;
+- `region`: the server's region, or `null`;
+- `tournament`: whether tournament mode is on, `null` when the server has not reported lately;
+- `password_protected`: whether joining needs a password, `null` when the server has not
+  reported lately. The password itself is never public.
+
+`certified_records` stays on the row for older readers; the server browser reads `ruleset`.
+The normaliser coerces the four fields ([web-target.md](web-target.md)).
+
+Each row also carries `sync_group` (on `Server`, not a listing field): `null`, or
+`{ id, map_name, member_count }` when the server is linked with others in a synced group.
+Every listed member of one group carries the same `id`; `map_name` is the group's map, and
+`member_count` counts the group's live servers, including ones the list doesn't show. The field
+is optional on `Server`, so a row without it reads as no group, and `serverSyncGroup` in
+`server-utils.ts` also reads a malformed value or a group of one as no group.
+
 Remote hosts are pinned in the desktop renderer CSP in `lib/main/app.ts` (`connect-src`,
 `img-src`, `media-src`). A new remote host does not load on desktop until it is added
 there.
@@ -26,9 +46,15 @@ Every HTTP fetcher lives in `app/utils/api.ts`, roughly grouped by domain with e
 domain's types beside its fetchers; grep the endpoint path or the type name. The
 exceptions: stream-kit reads and writes sit beside their UI on the shared `apiRequest`, the
 Recap's lazy-only calls sit in their lazy chunks on `apiGet` / `apiRequest` ([Recap](#recap)),
-and the gateway server list and Patreon list go through `app/platform/gateway.ts` (IPC on
-desktop, direct fetch on web, same shape). Anything that needs the main process goes over
-IPC: see [lib/conveyor/README.md](../lib/conveyor/README.md).
+the gateway server list and Patreon list go through `app/platform/gateway.ts` (IPC on
+desktop, direct fetch on web, same shape), and the Server Operations calls
+(`sections/serverActions.ts`, `sections/serverSettings/serverConfigApi.ts`) load with the
+admin chunk ([admin.md](features/admin.md#server-operations-moderators-and-admins)), and the
+signed-in player's sync data (`/sync/me`) sits in `app/utils/syncMe.ts` beside its store, because
+its bodies are plain JSON with `{ message }` errors rather than the envelope
+([friends.md](features/friends.md#the-data-syncme)).
+Anything that needs the main process goes over IPC: see
+[lib/conveyor/README.md](../lib/conveyor/README.md).
 
 | Area | Contract in |
 |---|---|
@@ -42,6 +68,7 @@ IPC: see [lib/conveyor/README.md](../lib/conveyor/README.md).
 | Account state blob (`fetchUserState` / `mergeUserState`, used only by `app/utils/userState.ts`) | [state-patterns.md](state-patterns.md) |
 | Sidebar "new" badges (`fetchNavBadges` / `markSectionSeen`) | [navigation.md](navigation.md) |
 | Web sign-in (`/auth/discord/token`, `/auth/discord/refresh`) | [web-target.md](web-target.md) |
+| Your Friends, blocks and Sync Privacy (`/sync/me`) | [friends.md](features/friends.md) |
 
 `fetchAuditLog` / `fetchAuditLogCount` take `actors` (`staff` / `players` / `all`);
 `staff`, the default, keeps player-written rows, such as a mapper replacing their own
@@ -525,7 +552,8 @@ is only a cache buster. The video supports range requests.
 ### Region flags
 
 `getRegionFlag(region)` in `app/utils/server-utils.ts` →
-`https://flagcdn.com/w40/{code}.png` (unknown regions map to `aq`).
+`https://flagcdn.com/w40/{code}.png` (unknown regions map to `aq`). Callers pass the server's
+`region` field, never text parsed from its name; a server with no region shows no flag.
 
 ## Map download
 

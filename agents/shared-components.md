@@ -40,6 +40,10 @@ Props are flat primitives; destructure nested user or record shapes at the call 
   The name links whenever `userId` is a player id and is plain text otherwise, so linked
   and string-only authors need no branch. The wrapper is `w-fit`: centre it with `mx-auto`,
   not `justify-center`.
+- `friend` adds the friend icon (`UserCheck` in the accent colour, `data-friend-icon`, named and
+  tooltipped `FRIEND_LABEL`, "Friend") in the name line, after the name and any Patreon badge.
+  It grows with `size` and never shrinks; a long name truncates first. Off by default; the
+  Servers page sets it for the viewer's friends ([friends.md](features/friends.md#servers-page)).
 - `isPlayerLinkable(userId, interactive?)` tells whether a `PlayerInfo` with those props
   renders as a profile link. Gate anything that promises the link on it, such as the
   Maps author cell's `View player profile` tooltip, rather than repeating the check.
@@ -114,7 +118,7 @@ Width, alignment and the responsive contract are in [styling.md](styling.md).
 | `DataTableRow` | Body `<tr>` with locked hover and border; spreads `<tr>` props. |
 | `DataTableCell` | `<td>` with locked padding; `align`; forwards its ref for measuring. |
 | `DataTableExpandRow` | Full-width detail row under a body row (`colSpan`), for rows that expand in place on the table (Audit Logs). Lives in `shared/DataTableExpandRow.tsx`, out of `DataTable.tsx`, so it ships with the lazy page that uses it instead of the web entry. |
-| `DataTableEmpty` | Text-only empty-state row. |
+| `DataTableEmpty` | Empty-state row: a line, or any node (the Servers page puts its Join empty server button under the line). |
 | `DataTableSkeletonRow` | Uniform shimmer row for pages without custom skeletons. |
 
 ```tsx
@@ -271,6 +275,7 @@ whole thead through the `theadDataAttr` hook:
 | `shared/LiveDot.tsx` | The one pinging emerald "happening now" dot (`aria-hidden`). Position it or add a cutout ring through `className`. |
 | `shared/MetaPill.tsx` | Info pill in detail-page headers (`icon`, `label`, `value`, `tone`, `tooltip`, `href` or `onClick`); wraps by itself. |
 | `shared/FavoriteStar.tsx` | Favourite toggle. The prop is `name`: pass whatever id you store (map name, server id). |
+| `shared/SplitActionButton.tsx` | A row's join actions as one control: `actions` (`SplitAction`: `label`, optional accessible `name`, `hint`, `disabledReason`, `busy`, `icon`, `accent`, `onSelect`) and `menuLabel` for the arrow. One action is a plain button. Two or more lead with the first that can run (`primaryAction`), and the arrow opens a menu of all of them, each disabled one with its reason under it. Used by the Servers page rows and synced-group headers and the friends dock. |
 | `shared/IconActionButton.tsx` | Icon button for table action cells, `variant` `review` / `replay` / `download`. Stops click propagation by default, so it works inside clickable rows. |
 | `shared/DemoDownloadStatusModal.tsx` + `hooks/useDemoDownload.ts` | Demo download progress, success and error. `MapDownloadStatusModal` + `useMapDownload` do the same for maps. On the web, the map dialog's success copy ("Map Downloaded", the zip sentence) comes from `shared/mapDownloadCopy.ts`, chosen by `capabilities.install`, and both success views end with `DownloadResultPromo` (below). |
 | `desktopPromo/DesktopAppNotice.tsx` | The one inline desktop-app suggestion: `source` (a `DesktopPromoClickSource`), `message` (the line without "· Download"), optional `fallback`, `onDismiss` and `className`. It reads `useDesktopPromo()` itself. Eligible: a muted box with the line, ` · ` and a `Download` link to `DESKTOP_APP_DOWNLOAD_URL`; a click records the source and turns the line into the SmartScreen hint ("Downloading… If Windows warns…", `aria-live`) until the notice unmounts. Not eligible: renders `fallback` (default nothing). `onDismiss` adds an always-visible × ("Dismiss the desktop app suggestion"); only the ambient server strip passes it. The root carries `data-desktop-app-notice` for specs. Use it for any new promo line instead of another link, and gate the mount as in [web-target.md](web-target.md#desktop-promotion). Consumers: the server strip, `shared/DownloadResultPromo.tsx` (map and demo results, lazy, `text-xs`), the web Settings placeholder, and the Stream tab's `DesktopLauncherNotice`, the one `fallback` consumer. |
@@ -405,7 +410,7 @@ shell ([teams.md](features/teams.md)).
 | `app/utils/titleStyles.ts` | Title-aware styling outside `PlayerInfo`. |
 | `app/utils/roles.ts` | Role badges (`ROLE_LABELS` for `utbt_role` 1 Moderator, 2 Admin, 3 Cup Admin) and staff gating (`ROLE`, `isStaff`, `canActOn`, the admin allow-lists). |
 | `app/utils/search.ts`: `fuzzyMatch` | Substring-first, ordered-subsequence fallback search. |
-| `app/utils/server-utils.ts` | Server names, types, regions, flags, status text, sorting and filtering. |
+| `app/utils/server-utils.ts` | Server names and labels (region code and number), types and the one-slot check, region flags and codes, pings, the Servers page filters and search, its sections (Playing now, Free) and synced group blocks, and the group tags for Server Operations. |
 | `app/utils/api.ts` | Every fetcher and URL builder; see [api.md](api.md). |
 | `app/hooks/useCopyFeedback.ts` | Any copy-link button: `copy(key, text)` sets `copiedKey` for 1.5 s; a failed copy goes to `onError`. |
 

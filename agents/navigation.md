@@ -210,6 +210,10 @@ segments as a route needs and checks exact segment counts, so
 `/events/:slug/matches/:id` and `/events/:slug/teams/:id` resolve only with exactly four
 segments and anything else under `/events/:slug` stays on `event-detail`.
 
+`/friends`, the old Friends page, resolves to `home` with `{ friendsDock: true }`. `viewToPath`
+writes Home as `/`, and the Friends dock opens and clears the parameter
+([friends.md](features/friends.md#an-old-friends-link)). It has no contract entry.
+
 `/compare` is the one query-carrying route: `pathToNav` reads it only with exactly one segment
 and puts the search string minus its `?` into `params.compare` (left out when empty), and
 `viewToPath('run-compare', params)` writes `/compare?<compare>`. The compare page parses and

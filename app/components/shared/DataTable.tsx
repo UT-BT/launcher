@@ -552,7 +552,7 @@ export const DataTableCell = forwardRef<HTMLTableCellElement, DataTableCellProps
 
 interface DataTableEmptyProps {
     colSpan: number
-    message?: string
+    message?: React.ReactNode
 }
 
 /**

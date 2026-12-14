@@ -98,6 +98,7 @@ export function pathToNav(pathname: string, search: string): RouteTarget {
             if (second) return { view: 'team-cap-detail', params: { teamCapId: second } }
             return { view: 'home', params: {} }
         case 'achievements': return { view: 'achievements', params: {} }
+        case 'friends': return { view: 'home', params: { friendsDock: true } }
         case 'news': {
             if (second) {
                 const newsId = Number(second)

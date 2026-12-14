@@ -4,6 +4,7 @@ import { LauncherGeneralSettings } from './settings/LauncherGeneralSettings'
 
 const LauncherAppearanceSettings = lazy(() => import('./settings/LauncherAppearanceSettings').then(m => ({ default: m.LauncherAppearanceSettings })))
 const LauncherDemoSettings = lazy(() => import('./settings/LauncherDemoSettings').then(m => ({ default: m.LauncherDemoSettings })))
+const FriendsSettings = lazy(() => import('./settings/FriendsSettings').then(m => ({ default: m.FriendsSettings })))
 const PrivacySettings = lazy(() => import('./settings/PrivacySettings').then(m => ({ default: m.PrivacySettings })))
 const GameInstallationSettings = lazy(() => import('./GameInstallationSettings').then(m => ({ default: m.GameInstallationSettings })))
 const GamePlayerSettings = lazy(() => import('./settings/GamePlayerSettings').then(m => ({ default: m.GamePlayerSettings })))
@@ -16,6 +17,8 @@ export interface DesktopSettingsProps {
     initialSection?: string
     unlockExclusive?: boolean
     installationStatus?: 'valid' | 'no-install' | 'unsupported' | null
+    accessToken?: string | null
+    onLeave?: () => void
 }
 
 function PanelLoading() {
@@ -28,14 +31,16 @@ function PanelLoading() {
     )
 }
 
-export function DesktopSettings({ initialSection, unlockExclusive, installationStatus }: DesktopSettingsProps) {
-    const [currentSection, setCurrentSection] = useState<SettingsSectionId>(
+export function DesktopSettings({ initialSection, unlockExclusive, installationStatus, accessToken = null, onLeave = () => undefined }: DesktopSettingsProps) {
+    const [selectedSection, setSelectedSection] = useState<SettingsSectionId>(
         (initialSection as SettingsSectionId) || 'launcher-general',
     )
+    const currentSection = selectedSection === 'launcher-friends' && !accessToken ? 'launcher-general' : selectedSection
     const panel = (() => {
         switch (currentSection) {
             case 'launcher-appearance': return <LauncherAppearanceSettings unlockExclusive={unlockExclusive} />
             case 'launcher-demos': return <LauncherDemoSettings />
+            case 'launcher-friends': return accessToken ? <FriendsSettings accessToken={accessToken} onLeave={onLeave} /> : <LauncherGeneralSettings />
             case 'launcher-privacy': return <PrivacySettings />
             case 'game-installation': return <GameInstallationSettings />
             case 'game-player': return <GamePlayerSettings />
@@ -50,8 +55,9 @@ export function DesktopSettings({ initialSection, unlockExclusive, installationS
     return (
         <SettingsLayout
             currentSection={currentSection}
-            onSectionChange={setCurrentSection}
+            onSectionChange={setSelectedSection}
             isGameValid={installationStatus === 'valid'}
+            showFriends={Boolean(accessToken)}
             launcherVersion={__APP_VERSION__}
             initialDetail={Boolean(initialSection)}
         >
