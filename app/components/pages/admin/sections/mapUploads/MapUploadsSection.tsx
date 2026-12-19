@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { FileUp } from 'lucide-react'
+import { ROLE } from '@/app/utils/roles'
 import { Segmented } from '@/app/components/shared/Segmented'
 import type { AdminSectionProps } from '../../types'
 import { SectionShell } from '../../components/SectionShell'
@@ -21,6 +22,7 @@ const TABS: { id: MapUploadsTab; label: string }[] = [
 
 export function MapUploadsSection({ userProfile }: AdminSectionProps) {
   const token = userProfile?.accessToken ?? ''
+  const isAdmin = userProfile?.utbt_role === ROLE.ADMIN
   const { tab, setTab, draftId, openDraft, publishId, openPublish, uploadedIds, setUploadedIds } = useMapUploadsNav()
   const [refreshKey, setRefreshKey] = useState(0)
 
@@ -63,6 +65,7 @@ export function MapUploadsSection({ userProfile }: AdminSectionProps) {
         <DraftReport
           key={draftId}
           token={token}
+          isAdmin={isAdmin}
           draftId={draftId}
           onBack={() => openDraft(null)}
           onDiscarded={() => {

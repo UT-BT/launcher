@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AlertTriangle, ArrowDownRight, Check, CheckCircle2, ChevronRight, Copy, Loader2, OctagonX, Package, Server, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Draft, DraftBlock, DraftWarning } from '@/app/utils/mapUploadTypes'
-import { BLOCK_TITLE, WARNING_TITLE, countLabel } from './reportLabels'
+import { CAPABILITY_LABEL, blockTitle, countLabel, warningTitle } from './reportLabels'
 import { blockField, groupObjects, warningField, type DraftField } from './reportView'
 import { IconTile, MonoChip, Panel } from './Panel'
 import { ToneChip } from './ToneChip'
@@ -36,9 +36,9 @@ function ObjectChip({ group, name }: { group: string | null; name: string }) {
   )
 }
 
-function ObjectList({ objects }: { objects: string[] }) {
+function ObjectList({ objects, code = false }: { objects: string[]; code?: boolean }) {
   const [open, setOpen] = useState(false)
-  const groups = groupObjects(objects)
+  const groups = code ? [{ group: null, names: objects }] : groupObjects(objects)
   const noun = countLabel(objects.length, 'object')
 
   if (objects.length <= INLINE_OBJECT_LIMIT) {
@@ -59,7 +59,7 @@ function ObjectList({ objects }: { objects: string[] }) {
         className="inline-flex items-center gap-1 text-xs font-medium text-accent-300 hover:text-accent-200 cursor-pointer"
       >
         <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
-        {open ? `Hide the ${noun}` : `Show the ${noun} the map uses`}
+        {open ? `Hide the ${noun}` : `Show the ${noun} the ${code ? 'code' : 'map'} uses`}
       </button>
       {open && (
         <div className="rounded-lg border border-hairline/5 bg-background/40">
@@ -71,7 +71,7 @@ function ObjectList({ objects }: { objects: string[] }) {
             {groups.map(({ group, names }) => (
               <div key={group ?? ''} className="contents">
                 <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {group ?? 'Package'} <span className="tabular-nums text-muted-foreground/60">{names.length}</span>
+                  {group ?? (code ? 'Code' : 'Package')} <span className="tabular-nums text-muted-foreground/60">{names.length}</span>
                 </dt>
                 <dd className="flex flex-wrap gap-1">
                   {names.map((name, i) => <MonoChip key={`${name}-${i}`}>{name}</MonoChip>)}
@@ -132,7 +132,13 @@ function IssueRow({ kind, title, message, block, field, onJump }: {
             ))}
           </div>
         )}
-        {block && block.objects.length > 0 && <ObjectList objects={block.objects} />}
+        {block && block.capabilities.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="mr-0.5 text-[11px] text-muted-foreground">Can reach</span>
+            {block.capabilities.map((capability) => <ToneChip key={capability} tone="red">{CAPABILITY_LABEL[capability]}</ToneChip>)}
+          </div>
+        )}
+        {block && block.objects.length > 0 && <ObjectList objects={block.objects} code={block.capabilities.length > 0} />}
       </div>
     </li>
   )
@@ -186,11 +192,11 @@ export function DraftChecks({ draft, onJump }: { draft: Draft; onJump: (field: D
       ) : (
         <ul className="divide-y divide-hairline/5">
           {draft.blocks.map((block, i) => (
-            <IssueRow key={`b-${block.code}-${i}`} kind="block" title={BLOCK_TITLE[block.code]} message={block.message}
+            <IssueRow key={`b-${block.code}-${i}`} kind="block" title={blockTitle(draft, block)} message={block.message}
               block={block} field={blockField(block.code)} onJump={onJump} />
           ))}
           {draft.warnings.map((warning: DraftWarning, i) => (
-            <IssueRow key={`w-${warning.code}-${i}`} kind="warning" title={WARNING_TITLE[warning.code]} message={warning.message}
+            <IssueRow key={`w-${warning.code}-${i}`} kind="warning" title={warningTitle(draft, warning)} message={warning.message}
               field={warningField(warning.code)} onJump={onJump} />
           ))}
         </ul>

@@ -27,6 +27,10 @@ Paths starting `mapUploads/` are under `app/components/pages/admin/sections/`.
 
 - Moderators and Admins (`ADMIN_DASHBOARD_ROLES`). A Cup Admin does not see the section and
   the API refuses them. Every route takes the staff bearer `userProfile.accessToken`.
+- One thing is Admin-only: acknowledging dangerous map code (`acknowledgements.dangerous_code`,
+  see [Map code](#map-code)). The shell reads `userProfile.utbt_role === ROLE.ADMIN` and hands
+  `isAdmin` to the draft form; the API refuses a Moderator's change with a 403 and its own
+  message, which `mapUploadErrorMessage` shows as it is.
 - Section id `map-uploads` (Game Content group). It is the only way to add a map: **Add
   Map** in Maps Management calls `openDraft(null)` from `useMapUploadsNav`, then
   `onNavigate('map-uploads')`. The Maps form only edits.
@@ -83,9 +87,15 @@ sha256 is pinned by `mapUploadFixtures.test.ts`: never reformat them.
   (`.int`) or `other`. `disposition` is `install`, `skip-identical`, `keep-existing` or
   `dropped`. A dropped file has a `reason_code`; `skip-identical` and `keep-existing` have a
   `reason` only; an install usually has neither.
-- **Blocks** stop publishing: `{ code, message, package, hosts, objects }`. `package` is
-  `null` for a block about the map itself; `hosts` are host names as the API returns them;
-  `objects` lists missing objects. **Warnings** (`{ code, message }`) do not stop publishing.
+- **Blocks** stop publishing: `{ code, message, package, hosts, objects, capabilities }`.
+  `package` is `null` for a block about the map itself; `hosts` are host names as the API
+  returns them; `objects` lists missing objects, or for `dangerous_code` what the code uses
+  (`IpDrv.TcpLink`, `ConsoleCommand`). `capabilities` is empty except on `dangerous_code`,
+  where it lists `CODE_CAPABILITIES` values in that order. **Warnings**
+  (`{ code, message, package }`) do not stop publishing. `package` names the file a code finding
+  (`code_package` on a map file, `code_hooks`, `dangerous_code`) is about, and is `null` otherwise,
+  a `.u` file's `code_package` included.
+- **Acknowledgements**: `{ code_package, dangerous_code }`, both booleans.
 - **Publish state**: `validating` → `storing` → `compressing` → `registering` →
   `distributing` → `active`, or `failed` from any step, with the reason in `error`.
   `activation` is `auto` or `forced`. `version` is `{ old_map, mode }`, both `null` for a
@@ -147,8 +157,10 @@ Show the server's `message`, `reason` and `detail` as they are. `reportLabels.ts
   bottom of the view.
 - **Hero**: the staged screenshot, name, status, archive, uploader, expiry, Discard, and View
   publish once published.
-- **Checks** (`DraftChecks`): blocks, then warnings. Up to 6 missing objects show inline;
-  more collapse into a list grouped by `groupObjects`, with Copy all. A finding a form field
+- **Checks** (`DraftChecks`): blocks, then warnings, titled by `blockTitle` / `warningTitle`.
+  Up to 6 missing objects show inline; more collapse into a list grouped by `groupObjects`,
+  with Copy all. A block with `capabilities` shows them as "Can reach" chips
+  (`CAPABILITY_LABEL`) and its objects as whole paths, not grouped. A finding a form field
   fixes gets **Fix** (block) or **Review** (warning), which scrolls to that field through
   `blockField` / `warningField` and `scrollToDraftField`.
 - **Files** (`DraftFiles`): ordered by `sortFiles` (the map first, then install, already
@@ -183,10 +195,36 @@ the publish checklist.
 | Required players (required) | 1–12, prefilled by the server; a value other than `metadata.required_players_suggested` shows a note | `required_players` |
 | Changelog (optional) | Text | `changelog` |
 | Version | A switch, the old map, the mode. Turning the switch off clears both | `version_target`, `version_mode` |
-| Code package | "I reviewed the code in this archive", shown when `hasCodePackage` (a `code_package` warning or `code_package_unacknowledged` block) | `acknowledgements: { code_package }` |
+| Code | "I reviewed the code in this archive", shown when `hasCodePackage` (a `code_package` warning or `code_package_unacknowledged` block), listing `codeFiles`. "I've read this map's code", shown when `hasDangerousCode`; Admin-only (see [Map code](#map-code)) | `acknowledgements: { code_package }`, `acknowledgements: { dangerous_code }` |
 
 The server enforces the required fields: no author, no difficulty and an empty name are
 the `author_missing`, `difficulty_missing` and `name_empty` blocks.
+
+`draftPatch` sends only the acknowledgement that changed, never both, so a Moderator ticking the
+code package never resends the Admin-only one.
+
+### Map code
+
+The server scans every package that carries code, the map file included, and reports:
+
+| Finding | Code | Label | Cleared by |
+|---|---|---|---|
+| A map file with its own scripts | `code_package` warning, `code_package_unacknowledged` block (`package` is the map's) | "The map carries its own scripts", "The map's own scripts have not been reviewed yet" | the code tick |
+| Code that hooks into players and the game (mutators, player classes, game types, HUDs, consoles) | `code_hooks` warning | "The code hooks into players and the game" | the code tick |
+| Code that can reach the network, files and programs, objects by name, the console and clipboard, or UTBT's own packages | `dangerous_code` block with `capabilities` and `objects` | "The code can do something dangerous and needs an Admin to read it" | the Admin-only tick |
+| The same, after an Admin's tick | `dangerous_code` warning | "An Admin read the dangerous code" | nothing to do |
+
+A map-file finding is told apart from a `.u` one by its `package`: the block's or warning's
+`package` matches a kept `map` file's name (`mapFileOf`), never the message's wording.
+`codeFiles` lists those map files with the kept `code` files.
+
+The dangerous-code tick shows the capabilities (`dangerousCapabilities`, from every
+`dangerous_code` block, in contract order). The Code section ends with `CODE_BLIND_SPOTS` for any
+code: the scan can't see engine functions called by number, names built while the game runs, or
+what a package already on the servers does when the code calls it. `dangerousCodeAcknowledgement(isAdmin)`
+disables it for a Moderator with "Only an Admin can tick this. Ask an Admin to read the code.",
+shown under it and tied to the checkbox with `aria-describedby`. The Code section also shows
+when a draft has dangerous code but no code package (a map that places one of our actors).
 
 `suggestMapName` normalises the prefix: `ctf-bt-Foo`, `Foo`, `CTF-BTFoo`, `CTF-Foo`,
 `BT-Foo` and `ctf_bt_Foo` all become `CTF-BT-Foo`. The field stays editable.
@@ -215,12 +253,14 @@ other findings.
 ## Publish
 
 - `publishGate(draft)` enables the button only when the draft is `ready` with no blocks,
-  its code package (if any) is acknowledged, and it has a mode whenever it has an old map.
+  its code package (if any) is acknowledged, an Admin has acknowledged its dangerous code (if
+  any), and it has a mode whenever it has an old map.
   `reason` says what is missing.
 - The Publish panel shows a headline and, in the two-column layout, the checklist from
   `readinessItems(draft, values)`: author, difficulty and required players first (from the
   live form values), then the remaining blocks (not counting `author_missing` and
-  `difficulty_missing` again), warnings, code review, new map or the one it replaces, and
+  `difficulty_missing` again), warnings, code review, the Admin's read of dangerous code, new
+  map or the one it replaces, and
   the optional screenshot. Each item scrolls to its field. As a bottom bar it shows the
   first item still to do, or the gate's reason.
 - Pressing Publish first `flush`es, then re-checks the gate on the saved draft
@@ -295,6 +335,7 @@ location, so its cells render per location and the panel cells list them all.
 API functions against the fixtures: `app/utils/api.mapUploads.test.ts`,
 `api.mapUploadDraftForm.test.ts`, `api.mapPublishes.test.ts`. Pure modules: the `*.test.ts`
 files in `mapUploads/`. Fixture integrity: `app/utils/fixtures/mapUploadFixtures.test.ts`.
-Section visibility: `app/components/pages/admin/registry.test.ts`. Phone cards for the three
+Section visibility: `app/components/pages/admin/registry.test.ts`. Map code in the report and
+the Admin-only tick, as a Moderator and as an Admin: `e2e/admin-map-upload-code.spec.ts`. Phone cards for the three
 lists: `e2e/mobile/admin-cards.spec.ts`; the mobile crawl covers each tab (`admin/map-uploads`,
 `admin/map-uploads-publishing`, `admin/map-uploads-drift`).

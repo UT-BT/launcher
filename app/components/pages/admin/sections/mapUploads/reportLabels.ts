@@ -1,4 +1,6 @@
-import type { BlockCode, DraftFile, DraftStatus, FileDisposition, FileKind, WarningCode } from '@/app/utils/mapUploadTypes'
+import type {
+  BlockCode, CodeCapability, Draft, DraftBlock, DraftFile, DraftStatus, DraftWarning, FileDisposition, FileKind, WarningCode,
+} from '@/app/utils/mapUploadTypes'
 import type { Tone } from '../../types'
 
 export const DRAFT_STATUS_LABEL: Record<DraftStatus, { label: string; tone: Tone }> = {
@@ -41,6 +43,7 @@ export const BLOCK_TITLE: Record<BlockCode, string> = {
   name_empty: 'The map name is empty after its prefix',
   author_missing: 'The author is not set',
   difficulty_missing: 'The difficulty is not set',
+  dangerous_code: 'The code can do something dangerous and needs an Admin to read it',
 }
 
 export const WARNING_TITLE: Record<WarningCode, string> = {
@@ -49,6 +52,45 @@ export const WARNING_TITLE: Record<WarningCode, string> = {
   code_package: 'Ships a code package',
   event_pool: 'The old map is in an event that is still running',
   name_normalised: 'The map name prefix was corrected',
+  code_hooks: 'The code hooks into players and the game',
+  dangerous_code: 'An Admin read the dangerous code',
+}
+
+export const CAPABILITY_LABEL: Record<CodeCapability, string> = {
+  network: 'Network',
+  files: 'Files and programs',
+  reflection: 'Loads objects by name',
+  console: 'Console and clipboard',
+  own_packages: "UTBT's own packages",
+}
+
+export const CODE_BLIND_SPOTS = "The check can't see engine functions called by number (such as SaveConfig or SetRotation), names built while the game runs, or what a package already on the servers does when this code calls it, so read the code itself."
+
+const MAP_CODE_BLOCK_TITLE = "The map's own scripts have not been reviewed yet"
+const MAP_CODE_WARNING_TITLE = 'The map carries its own scripts'
+
+function mapFiles(draft: Draft): DraftFile[] {
+  return draft.files.filter((file) => file.kind === 'map' && file.disposition !== 'dropped')
+}
+
+function packageName(file: string): string {
+  return file.replace(/\.[^.]*$/, '').toLowerCase()
+}
+
+export function mapFileOf(draft: Draft, name: string | null): DraftFile | null {
+  if (name === null) return null
+  const lowered = name.toLowerCase()
+  return mapFiles(draft).find((file) => packageName(file.file) === lowered) ?? null
+}
+
+export function blockTitle(draft: Draft, block: DraftBlock): string {
+  if (block.code === 'code_package_unacknowledged' && mapFileOf(draft, block.package)) return MAP_CODE_BLOCK_TITLE
+  return BLOCK_TITLE[block.code]
+}
+
+export function warningTitle(draft: Draft, warning: DraftWarning): string {
+  if (warning.code === 'code_package' && mapFileOf(draft, warning.package)) return MAP_CODE_WARNING_TITLE
+  return WARNING_TITLE[warning.code]
 }
 
 const DEFAULT_REASON: Record<FileDisposition, string> = {

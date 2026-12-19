@@ -72,6 +72,9 @@ describe('fields', () => {
     expect(blockField('difficulty_missing')).toBe('gameplay')
     expect(warningField('required_players_mismatch')).toBe('gameplay')
     expect(warningField('name_normalised')).toBeNull()
+    expect(blockField('dangerous_code')).toBe('code')
+    expect(warningField('code_hooks')).toBe('code')
+    expect(warningField('dangerous_code')).toBe('code')
   })
 
   it('gives every field an id unique to its draft', () => {
@@ -104,11 +107,20 @@ describe('readinessItems', () => {
       ...ready,
       status: 'invalid',
       blocks: [
-        { code: 'author_missing', message: 'Set the author.', package: null, hosts: [], objects: [] },
-        { code: 'difficulty_missing', message: 'Set the difficulty.', package: null, hosts: [], objects: [] },
+        { code: 'author_missing', message: 'Set the author.', package: null, hosts: [], objects: [], capabilities: [] },
+        { code: 'difficulty_missing', message: 'Set the difficulty.', package: null, hosts: [], objects: [], capabilities: [] },
       ],
     }
     expect(states(blocked, { authorStr: '', authorMode: 'text', difficulty: null })).toMatchObject({ author: 'todo', difficulty: 'todo', blocks: 'ok' })
+  })
+
+  it('asks for an Admin to read dangerous code, and shows when one has', () => {
+    const embedded = mapUploadFixture('draftScreenshotEmbedded')
+    const item = (draft: Draft, change: Partial<ReturnType<typeof formValuesFromDraft>> = {}) =>
+      readinessItems(draft, { ...formValuesFromDraft(draft), ...change }).find((entry) => entry.id === 'dangerous-code')
+    expect(item(embedded)).toEqual({ id: 'dangerous-code', state: 'todo', label: "An Admin must read the map's code", field: 'code' })
+    expect(item(embedded, { dangerousCodeAcknowledged: true })).toEqual({ id: 'dangerous-code', state: 'ok', label: "An Admin read the map's code", field: 'code' })
+    expect(item(ready)).toBeUndefined()
   })
 
   it('keeps the screenshot optional', () => {

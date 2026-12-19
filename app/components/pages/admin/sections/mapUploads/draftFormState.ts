@@ -1,5 +1,8 @@
 import type { MapUploadDraftPatch, PublishDraftResult } from '@/app/utils/api'
-import type { BlockCode, Draft, DraftBlock, VersionMode } from '@/app/utils/mapUploadTypes'
+import {
+  CODE_CAPABILITIES, type BlockCode, type CodeCapability, type Draft, type DraftAcknowledgements, type DraftBlock, type VersionMode,
+} from '@/app/utils/mapUploadTypes'
+import { mapFileOf } from './reportLabels'
 import type { AuthorUser } from '../../components/AuthorPicker'
 
 export const TEXT_DEBOUNCE_MS = 600
@@ -17,6 +20,7 @@ export interface DraftFormValues {
   versionTarget: string | null
   versionMode: VersionMode | null
   codePackageAcknowledged: boolean
+  dangerousCodeAcknowledged: boolean
 }
 
 export function formValuesFromDraft(draft: Draft): DraftFormValues {
@@ -33,6 +37,7 @@ export function formValuesFromDraft(draft: Draft): DraftFormValues {
     versionTarget: draft.version.target,
     versionMode: draft.version.mode,
     codePackageAcknowledged: draft.acknowledgements.code_package,
+    dangerousCodeAcknowledged: draft.acknowledgements.dangerous_code,
   }
 }
 
@@ -55,8 +60,20 @@ function patchFields(values: DraftFormValues): Record<string, unknown> {
     required_players: values.requiredPlayers,
     version_target: values.versionTarget,
     version_mode: values.versionMode,
-    acknowledgements: { code_package: values.codePackageAcknowledged },
   }
+}
+
+const ACKNOWLEDGEMENT_VALUES: Record<keyof DraftAcknowledgements, 'codePackageAcknowledged' | 'dangerousCodeAcknowledged'> = {
+  code_package: 'codePackageAcknowledged',
+  dangerous_code: 'dangerousCodeAcknowledged',
+}
+
+function acknowledgementChanges(base: DraftFormValues, next: DraftFormValues): Partial<DraftAcknowledgements> {
+  const changes: Partial<DraftAcknowledgements> = {}
+  for (const [key, value] of Object.entries(ACKNOWLEDGEMENT_VALUES) as [keyof DraftAcknowledgements, keyof DraftFormValues][]) {
+    if (next[value] !== base[value]) changes[key] = next[value] as boolean
+  }
+  return changes
 }
 
 export function draftPatch(base: DraftFormValues, next: DraftFormValues): MapUploadDraftPatch {
@@ -67,6 +84,8 @@ export function draftPatch(base: DraftFormValues, next: DraftFormValues): MapUpl
     if (key === 'author') Object.assign(patch, value)
     else patch[key] = value
   }
+  const acknowledgements = acknowledgementChanges(base, next)
+  if (Object.keys(acknowledgements).length > 0) patch.acknowledgements = acknowledgements
   return patch
 }
 
@@ -98,6 +117,30 @@ export function hasCodePackage(draft: Draft): boolean {
   return draft.warnings.some((w) => w.code === 'code_package') || draft.blocks.some((b) => b.code === 'code_package_unacknowledged')
 }
 
+export function hasDangerousCode(draft: Draft): boolean {
+  return draft.blocks.some((b) => b.code === 'dangerous_code') || draft.warnings.some((w) => w.code === 'dangerous_code')
+}
+
+export function dangerousCapabilities(draft: Draft): CodeCapability[] {
+  const found = new Set(draft.blocks.filter((b) => b.code === 'dangerous_code').flatMap((b) => b.capabilities))
+  return CODE_CAPABILITIES.filter((capability) => found.has(capability))
+}
+
+export function codeFiles(draft: Draft): string[] {
+  const maps = draft.warnings
+    .filter((w) => w.code === 'code_package')
+    .map((w) => mapFileOf(draft, w.package)?.file)
+    .filter((file): file is string => file !== undefined)
+  const packages = draft.files.filter((file) => file.kind === 'code' && file.disposition !== 'dropped').map((file) => file.file)
+  return [...new Set([...maps, ...packages])]
+}
+
+export const ADMIN_ONLY_REASON = 'Only an Admin can tick this. Ask an Admin to read the code.'
+
+export function dangerousCodeAcknowledgement(isAdmin: boolean): { enabled: boolean; reason: string | null } {
+  return isAdmin ? { enabled: true, reason: null } : { enabled: false, reason: ADMIN_ONLY_REASON }
+}
+
 export interface PublishGate {
   enabled: boolean
   reason: string | null
@@ -110,6 +153,7 @@ function closed(reason: string): PublishGate {
 export function publishGate(draft: Draft): PublishGate {
   if (draft.status === 'analyzing') return closed('Wait for the checks.')
   if (hasCodePackage(draft) && !draft.acknowledgements.code_package) return closed('Review the code package first.')
+  if (hasDangerousCode(draft) && !draft.acknowledgements.dangerous_code) return closed("An Admin must read the map's code first.")
   if (draft.version.target !== null && draft.version.mode === null) return closed('Choose what happens to the old map.')
   if (draft.status !== 'ready' || draft.blocks.length > 0) return closed('Fix the blocks first.')
   return { enabled: true, reason: null }

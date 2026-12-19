@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { mapUploadFixture } from '@/app/utils/fixtures/mapUploadFixtures'
-import { BLOCK_CODES, DRAFT_STATUSES, FILE_DISPOSITIONS, FILE_KINDS, WARNING_CODES } from '@/app/utils/mapUploadTypes'
 import {
-  BLOCK_TITLE, DISPOSITION_LABEL, DRAFT_STATUS_LABEL, FILE_KIND_LABEL, WARNING_TITLE, countLabel, fileReason,
+  BLOCK_CODES, CODE_CAPABILITIES, DRAFT_STATUSES, FILE_DISPOSITIONS, FILE_KINDS, WARNING_CODES, type Draft, type DraftBlock,
+} from '@/app/utils/mapUploadTypes'
+import {
+  BLOCK_TITLE, CAPABILITY_LABEL, DISPOSITION_LABEL, DRAFT_STATUS_LABEL, FILE_KIND_LABEL, WARNING_TITLE, blockTitle, countLabel, fileReason,
+  warningTitle,
 } from './reportLabels'
 
 describe('report labels', () => {
@@ -13,11 +16,55 @@ describe('report labels', () => {
       ...FILE_KINDS.map((k) => FILE_KIND_LABEL[k]),
       ...BLOCK_CODES.map((c) => BLOCK_TITLE[c]),
       ...WARNING_CODES.map((c) => WARNING_TITLE[c]),
+      ...CODE_CAPABILITIES.map((c) => CAPABILITY_LABEL[c]),
     ]
     for (const label of labels) {
       expect(label.trim()).not.toBe('')
       expect(label).not.toMatch(/_/)
     }
+  })
+})
+
+describe('code titles', () => {
+  const draft = mapUploadFixture('draft') as Draft
+  const mapCode: Draft = {
+    ...draft,
+    blocks: [{ code: 'code_package_unacknowledged', message: 'CTF-BT-Foo.unr carries its own scripts and must be acknowledged.', package: 'CTF-BT-Foo', hosts: [], objects: [], capabilities: [] }],
+    warnings: [{ code: 'code_package', message: 'CTF-BT-Foo.unr carries its own scripts (1 class), which will run on every server and in every player\'s game.', package: 'CTF-BT-Foo' }],
+  }
+
+  it('says a map file carries its own scripts', () => {
+    expect(blockTitle(mapCode, mapCode.blocks[0])).toBe("The map's own scripts have not been reviewed yet")
+    expect(warningTitle(mapCode, mapCode.warnings[0])).toBe('The map carries its own scripts')
+  })
+
+  it('tells a map file from the package the warning names, never from its wording', () => {
+    expect(warningTitle(mapCode, { code: 'code_package', message: 'Reworded.', package: 'ctf-bt-foo' })).toBe('The map carries its own scripts')
+    expect(warningTitle(mapCode, { code: 'code_package', message: 'CTF-BT-Foo.unr is a code package.', package: null })).toBe(WARNING_TITLE.code_package)
+  })
+
+  it('keeps the code package titles for a .u file', () => {
+    const embedded = mapUploadFixture('draftScreenshotEmbedded')
+    const block = embedded.blocks.find((b) => b.code === 'code_package_unacknowledged') as DraftBlock
+    const warning = mapUploadFixture('draftScreenshotPut').warnings.find((w) => w.code === 'code_package')
+    expect(blockTitle(embedded, block)).toBe(BLOCK_TITLE.code_package_unacknowledged)
+    expect(warning && warningTitle(draft, warning)).toBe(WARNING_TITLE.code_package)
+  })
+
+  it('titles dangerous code and hooks', () => {
+    const embedded = mapUploadFixture('draftScreenshotEmbedded')
+    const block = embedded.blocks.find((b) => b.code === 'dangerous_code') as DraftBlock
+    const hooks = embedded.warnings.find((w) => w.code === 'code_hooks')
+    expect(blockTitle(embedded, block)).toBe('The code can do something dangerous and needs an Admin to read it')
+    expect(hooks && warningTitle(embedded, hooks)).toBe('The code hooks into players and the game')
+    expect(warningTitle(embedded, { code: 'dangerous_code', message: 'BarMod.u uses code that can open network connections: IpDrv.TcpLink. An Admin acknowledged it.', package: 'BarMod' }))
+      .toBe('An Admin read the dangerous code')
+  })
+
+  it('names every capability in words', () => {
+    expect(CODE_CAPABILITIES.map((c) => CAPABILITY_LABEL[c])).toEqual([
+      'Network', 'Files and programs', 'Loads objects by name', 'Console and clipboard', "UTBT's own packages",
+    ])
   })
 })
 

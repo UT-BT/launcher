@@ -63,8 +63,9 @@ function LoadingDraft() {
   )
 }
 
-export function DraftReport({ token, draftId, onBack, onDiscarded, onOpenPublish }: {
+export function DraftReport({ token, isAdmin, draftId, onBack, onDiscarded, onOpenPublish }: {
   token: string
+  isAdmin: boolean
   draftId: number
   onBack: () => void
   onDiscarded: (draftId: number) => void
@@ -109,6 +110,7 @@ export function DraftReport({ token, draftId, onBack, onDiscarded, onOpenPublish
           <DraftHero draft={draft} screenshotUrl={screenshotUrl} onDiscard={() => setDiscarding(true)} onOpenPublish={onOpenPublish} />
           <DraftWorkspace
             token={token}
+            isAdmin={isAdmin}
             draft={draft}
             onDraftChange={setDraft}
             onPublished={onOpenPublish}

@@ -4,8 +4,8 @@ import type { Draft } from '@/app/utils/mapUploadTypes'
 import { mapUploadErrorFixture, mapUploadFixture } from '@/app/utils/fixtures/mapUploadFixtures'
 import {
   hasMapTitle,
-  DRAFT_CHANGED_MESSAGE, TEXT_DEBOUNCE_MS, createDraftAutosave, draftPatch, formValuesFromDraft, hasAuthor, hasCodePackage,
-  nameBlocks, publishGate, publishNextStep, publishOutcome, requiredPlayersMismatch, suggestMapName,
+  DRAFT_CHANGED_MESSAGE, TEXT_DEBOUNCE_MS, codeFiles, createDraftAutosave, dangerousCapabilities, dangerousCodeAcknowledgement, draftPatch,
+  formValuesFromDraft, hasAuthor, hasCodePackage, hasDangerousCode, nameBlocks, publishGate, publishNextStep, publishOutcome, requiredPlayersMismatch, suggestMapName,
   type DraftAutosaveState, type DraftFormValues,
 } from './draftFormState'
 
@@ -21,7 +21,7 @@ describe('formValuesFromDraft', () => {
     expect(readyValues).toEqual({
       authorMode: 'text', authorStr: 'Bob', authorUser: null,
       difficulty: 5, tags: ['Speed', 'Tech'], changelog: '', requiredPlayers: 1,
-      versionTarget: null, versionMode: null, codePackageAcknowledged: true,
+      versionTarget: null, versionMode: null, codePackageAcknowledged: true, dangerousCodeAcknowledged: false,
     })
   })
 
@@ -62,6 +62,12 @@ describe('draftPatch', () => {
     expect(edit({ changelog: 'New jump', requiredPlayers: 2 })).toEqual({ changelog: 'New jump', required_players: 2 })
     expect(edit({ tags: ['Speed'] })).toEqual({ tags: ['Speed'] })
     expect(edit({ codePackageAcknowledged: false })).toEqual({ acknowledgements: { code_package: false } })
+  })
+
+  it('sends only the acknowledgement that changed, so a Moderator never resends the Admin one', () => {
+    expect(edit({ dangerousCodeAcknowledged: true })).toEqual({ acknowledgements: { dangerous_code: true } })
+    expect(edit({ codePackageAcknowledged: false, dangerousCodeAcknowledged: true }))
+      .toEqual({ acknowledgements: { code_package: false, dangerous_code: true } })
   })
 
   it('sends a free-text author trimmed, and clears the linked one', () => {
@@ -144,6 +150,41 @@ describe('hasCodePackage', () => {
   })
 })
 
+describe('map code', () => {
+  const embedded = mapUploadFixture('draftScreenshotEmbedded')
+
+  it('finds dangerous code in a block or, once acknowledged, in a warning', () => {
+    expect(hasDangerousCode(embedded)).toBe(true)
+    expect(hasDangerousCode(ready)).toBe(false)
+    expect(hasDangerousCode(draftWith({ warnings: [{ code: 'dangerous_code', message: 'BarMod.u uses code that can open network connections: IpDrv.TcpLink. An Admin acknowledged it.', package: 'BarMod' }] })))
+      .toBe(true)
+  })
+
+  it('lists the dangerous capabilities once each, in the contract order', () => {
+    const blocks = [...embedded.blocks, { ...embedded.blocks[4], package: 'Other', capabilities: ['reflection', 'network'] as const }]
+    expect(dangerousCapabilities({ ...embedded, blocks: blocks.map((b) => ({ ...b, capabilities: [...b.capabilities] })) }))
+      .toEqual(['network', 'reflection', 'console'])
+    expect(dangerousCapabilities(ready)).toEqual([])
+  })
+
+  it('lists the code files, and a map file that carries its own scripts', () => {
+    expect(codeFiles(ready)).toEqual(['FooMod.u'])
+    const mapCode = draftWith({
+      warnings: [
+        ...ready.warnings,
+        { code: 'code_package', message: 'CTF-BT-Foo.unr carries its own scripts (2 classes), which will run on every server and in every player\'s game.', package: 'CTF-BT-Foo' },
+      ],
+    })
+    expect(codeFiles(mapCode)).toEqual(['CTF-BT-Foo.unr', 'FooMod.u'])
+    expect(hasCodePackage(mapCode)).toBe(true)
+  })
+
+  it('lets only an Admin acknowledge dangerous code', () => {
+    expect(dangerousCodeAcknowledgement(true)).toEqual({ enabled: true, reason: null })
+    expect(dangerousCodeAcknowledgement(false)).toEqual({ enabled: false, reason: 'Only an Admin can tick this. Ask an Admin to read the code.' })
+  })
+})
+
 describe('publishGate', () => {
   it('is open for a ready draft with no blocks', () => {
     expect(publishGate(ready)).toEqual({ enabled: true, reason: null })
@@ -157,8 +198,14 @@ describe('publishGate', () => {
   })
 
   it('is closed for an unacknowledged code package even without a block', () => {
-    const gate = publishGate(draftWith({ acknowledgements: { code_package: false } }))
+    const gate = publishGate(draftWith({ acknowledgements: { code_package: false, dangerous_code: false } }))
     expect(gate).toEqual({ enabled: false, reason: expect.stringMatching(/code package/i) })
+  })
+
+  it('stays closed for dangerous code until an Admin acknowledges it', () => {
+    const dangerous = draftWith({ warnings: [...ready.warnings, { code: 'dangerous_code', message: 'FooMod.u uses code that can open network connections: IpDrv.TcpLink.', package: 'FooMod' }] })
+    expect(publishGate(dangerous)).toEqual({ enabled: false, reason: "An Admin must read the map's code first." })
+    expect(publishGate({ ...dangerous, acknowledgements: { code_package: true, dangerous_code: true } })).toEqual({ enabled: true, reason: null })
   })
 
   it.each(['analyzing', 'invalid', 'published'] as const)('is closed for a %s draft', (status) => {

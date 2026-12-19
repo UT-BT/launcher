@@ -1,5 +1,5 @@
 import type { BlockCode, Draft, DraftFile, FileDisposition, WarningCode } from '@/app/utils/mapUploadTypes'
-import { hasCodePackage, type DraftFormValues } from './draftFormState'
+import { hasCodePackage, hasDangerousCode, type DraftFormValues } from './draftFormState'
 
 export interface ObjectGroup {
   group: string | null
@@ -53,6 +53,7 @@ const BLOCK_FIELD: Partial<Record<BlockCode, DraftField>> = {
   code_package_unacknowledged: 'code',
   version_target_invalid: 'version',
   version_target_has_successor: 'version',
+  dangerous_code: 'code',
 }
 
 const WARNING_FIELD: Partial<Record<WarningCode, DraftField>> = {
@@ -60,6 +61,8 @@ const WARNING_FIELD: Partial<Record<WarningCode, DraftField>> = {
   no_screenshot: 'screenshot',
   code_package: 'code',
   event_pool: 'version',
+  code_hooks: 'code',
+  dangerous_code: 'code',
 }
 
 export function blockField(code: BlockCode): DraftField | null {
@@ -122,6 +125,11 @@ export function readinessItems(draft: Draft, values: DraftFormValues): Readiness
     items.push(values.codePackageAcknowledged
       ? { id: 'code', state: 'ok', label: 'Code package reviewed', field: 'code' }
       : { id: 'code', state: 'todo', label: 'Review the code package', field: 'code' })
+  }
+  if (hasDangerousCode(draft)) {
+    items.push(values.dangerousCodeAcknowledged
+      ? { id: 'dangerous-code', state: 'ok', label: "An Admin read the map's code", field: 'code' }
+      : { id: 'dangerous-code', state: 'todo', label: "An Admin must read the map's code", field: 'code' })
   }
   if (values.versionTarget === null) {
     items.push({ id: 'version', state: 'ok', label: 'A new map', field: 'version' })

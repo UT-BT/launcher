@@ -49,6 +49,7 @@ export const BLOCK_CODES = [
     'name_empty',
     'author_missing',
     'difficulty_missing',
+    'dangerous_code',
 ] as const
 export type BlockCode = (typeof BLOCK_CODES)[number]
 
@@ -58,8 +59,13 @@ export const WARNING_CODES = [
     'code_package',
     'event_pool',
     'name_normalised',
+    'code_hooks',
+    'dangerous_code',
 ] as const
 export type WarningCode = (typeof WARNING_CODES)[number]
+
+export const CODE_CAPABILITIES = ['network', 'files', 'reflection', 'console', 'own_packages'] as const
+export type CodeCapability = (typeof CODE_CAPABILITIES)[number]
 
 export const DROPPED_REASON_CODES = ['not_unreal', 'unreferenced', 'orphan_companion', 'companion_not_text'] as const
 export type DroppedReasonCode = (typeof DROPPED_REASON_CODES)[number]
@@ -95,11 +101,13 @@ export interface DraftBlock {
     package: string | null
     hosts: string[]
     objects: string[]
+    capabilities: CodeCapability[]
 }
 
 export interface DraftWarning {
     code: WarningCode
     message: string
+    package: string | null
 }
 
 export interface DraftMetadata {
@@ -126,6 +134,7 @@ export interface DraftVersion {
 
 export interface DraftAcknowledgements {
     code_package: boolean
+    dangerous_code: boolean
 }
 
 export interface Draft {

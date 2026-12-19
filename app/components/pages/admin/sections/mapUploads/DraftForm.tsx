@@ -12,15 +12,17 @@ import { PANEL_LABEL } from '../../components/shared'
 import { AuthorModeToggle, AuthorPicker } from '../../components/AuthorPicker'
 import { TagEditor } from '../../components/TagEditor'
 import type { DraftWorkspaceProps } from './handover'
-import { BLOCK_TITLE } from './reportLabels'
+import { BLOCK_TITLE, CAPABILITY_LABEL, CODE_BLIND_SPOTS } from './reportLabels'
 import {
-  createDraftAutosave, formValuesFromDraft, hasAuthor, hasCodePackage, hasMapTitle, nameBlocks, publishGate, publishNextStep, publishOutcome,
-  requiredPlayersMismatch, suggestMapName, type DraftAutosave, type DraftAutosaveState, type DraftFormValues, type PublishGate,
+  codeFiles, createDraftAutosave, dangerousCapabilities, dangerousCodeAcknowledgement, formValuesFromDraft, hasAuthor, hasCodePackage,
+  hasDangerousCode, hasMapTitle, nameBlocks, publishGate, publishNextStep, publishOutcome, requiredPlayersMismatch, suggestMapName,
+  type DraftAutosave, type DraftAutosaveState, type DraftFormValues, type PublishGate,
 } from './draftFormState'
 import { draftFieldId, readinessItems, scrollToDraftField, type DraftField, type ReadinessItem, type ReadinessState } from './reportView'
 import { DraftScreenshot } from './DraftScreenshot'
 import { VersionTargetPicker } from './VersionTargetPicker'
 import { IconTile, MonoChip, Panel } from './Panel'
+import { ToneChip } from './ToneChip'
 
 const numberOptions = (count: number) => Array.from({ length: count }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))
 const DIFFICULTY_OPTIONS = numberOptions(10)
@@ -134,23 +136,67 @@ function MapNameFix({ draft, renaming, onRename }: { draft: Draft; renaming: boo
   )
 }
 
-function CodeReview({ draft, acknowledged, onChange }: { draft: Draft; acknowledged: boolean; onChange: (value: boolean) => void }) {
-  const codeFiles = draft.files.filter((file) => file.kind === 'code' && file.disposition !== 'dropped')
+function DangerousCodeReview({ draft, acknowledged, isAdmin, onChange }: {
+  draft: Draft
+  acknowledged: boolean
+  isAdmin: boolean
+  onChange: (value: boolean) => void
+}) {
+  const access = dangerousCodeAcknowledgement(isAdmin)
+  const capabilities = dangerousCapabilities(draft)
+  const reasonId = `${draftFieldId(draft.id, 'code')}-admin`
   return (
-    <FormSection id={draftFieldId(draft.id, 'code')} title="Code package" description="Code runs on every server and every player's game. Check it comes from someone you trust.">
-      <label className={cn(
-        'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
-        acknowledged ? 'border-emerald-500/30 bg-emerald-500/[0.07]' : 'border-amber-500/30 bg-amber-500/[0.07]',
-      )}>
-        <input type="checkbox" checked={acknowledged} onChange={(e) => onChange(e.target.checked)} style={{ colorScheme: 'dark' }}
-          className={cn('mt-0.5 size-4 cursor-pointer', acknowledged ? 'accent-emerald-500' : 'accent-amber-500')} />
-        <span className="min-w-0 space-y-1.5">
-          <span className={cn('block text-sm font-medium', acknowledged ? 'text-emerald-200' : 'text-amber-100')}>I reviewed the code in this archive</span>
-          {codeFiles.length > 0 && (
-            <span className="flex flex-wrap gap-1">{codeFiles.map((file) => <MonoChip key={file.file}>{file.file}</MonoChip>)}</span>
-          )}
-        </span>
-      </label>
+    <label className={cn(
+      'flex items-start gap-3 rounded-lg border p-3 transition-colors',
+      access.enabled ? 'cursor-pointer' : 'cursor-not-allowed',
+      acknowledged ? 'border-emerald-500/30 bg-emerald-500/[0.07]' : 'border-red-500/30 bg-red-500/[0.07]',
+    )}>
+      <input type="checkbox" checked={acknowledged} disabled={!access.enabled} onChange={(e) => onChange(e.target.checked)}
+        aria-describedby={access.reason ? reasonId : undefined} style={{ colorScheme: 'dark' }}
+        className={cn('mt-0.5 size-4', access.enabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-60', acknowledged ? 'accent-emerald-500' : 'accent-red-500')} />
+      <span className="min-w-0 space-y-1.5">
+        <span className={cn('block text-sm font-medium', acknowledged ? 'text-emerald-200' : 'text-red-200')}>I've read this map's code</span>
+        {capabilities.length > 0 && (
+          <span className="flex flex-wrap gap-1">
+            {capabilities.map((capability) => <ToneChip key={capability} tone="red">{CAPABILITY_LABEL[capability]}</ToneChip>)}
+          </span>
+        )}
+        {access.reason && <span id={reasonId} className="block text-xs font-medium text-amber-200">{access.reason}</span>}
+      </span>
+    </label>
+  )
+}
+
+function CodeReview({ draft, values, isAdmin, onChange }: {
+  draft: Draft
+  values: DraftFormValues
+  isAdmin: boolean
+  onChange: (change: Partial<DraftFormValues>) => void
+}) {
+  const files = codeFiles(draft)
+  const acknowledged = values.codePackageAcknowledged
+  return (
+    <FormSection id={draftFieldId(draft.id, 'code')} title="Code" description="Code runs on every server and in every player's game. Check it comes from someone you trust.">
+      {hasCodePackage(draft) && (
+        <label className={cn(
+          'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
+          acknowledged ? 'border-emerald-500/30 bg-emerald-500/[0.07]' : 'border-amber-500/30 bg-amber-500/[0.07]',
+        )}>
+          <input type="checkbox" checked={acknowledged} onChange={(e) => onChange({ codePackageAcknowledged: e.target.checked })} style={{ colorScheme: 'dark' }}
+            className={cn('mt-0.5 size-4 cursor-pointer', acknowledged ? 'accent-emerald-500' : 'accent-amber-500')} />
+          <span className="min-w-0 space-y-1.5">
+            <span className={cn('block text-sm font-medium', acknowledged ? 'text-emerald-200' : 'text-amber-100')}>I reviewed the code in this archive</span>
+            {files.length > 0 && (
+              <span className="flex flex-wrap gap-1">{files.map((file) => <MonoChip key={file}>{file}</MonoChip>)}</span>
+            )}
+          </span>
+        </label>
+      )}
+      {hasDangerousCode(draft) && (
+        <DangerousCodeReview draft={draft} acknowledged={values.dangerousCodeAcknowledged} isAdmin={isAdmin}
+          onChange={(dangerousCodeAcknowledged) => onChange({ dangerousCodeAcknowledged })} />
+      )}
+      <p className="text-xs leading-relaxed text-muted-foreground">{CODE_BLIND_SPOTS}</p>
     </FormSection>
   )
 }
@@ -279,7 +325,7 @@ function Workspace({ main, side }: { main: ReactNode; side: ReactNode }) {
   )
 }
 
-function DraftEditor({ token, draft, onDraftChange, onPublished, screenshotUrl, onScreenshotChanged, children }: DraftWorkspaceProps) {
+function DraftEditor({ token, isAdmin, draft, onDraftChange, onPublished, screenshotUrl, onScreenshotChanged, children }: DraftWorkspaceProps) {
   const [feedback, setFeedback] = useState<{ message: string; tone: 'red' | 'amber' } | null>(null)
   const [busy, setBusy] = useState<'rename' | 'publish' | null>(null)
   const [confirming, setConfirming] = useState(false)
@@ -379,8 +425,8 @@ function DraftEditor({ token, draft, onDraftChange, onPublished, screenshotUrl, 
         <VersionTargetPicker token={token} draft={draft} values={values} onChange={(change) => edit(change)} />
       </FormSection>
 
-      {hasCodePackage(draft) && (
-        <CodeReview draft={draft} acknowledged={values.codePackageAcknowledged} onChange={(codePackageAcknowledged) => edit({ codePackageAcknowledged })} />
+      {(hasCodePackage(draft) || hasDangerousCode(draft)) && (
+        <CodeReview draft={draft} values={values} isAdmin={isAdmin} onChange={(change) => edit(change)} />
       )}
     </Panel>
   )

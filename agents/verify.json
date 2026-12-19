@@ -787,7 +787,9 @@
     "app/components/pages/admin/sections/mapUploads/usePollWhile.ts",
     "app/utils/api.ts",
     "app/utils/fixtures/mapUploadFixtures.ts",
-    "app/utils/mapUploadTypes.ts"
+    "app/utils/mapUploadTypes.ts",
+    "app/utils/roles.ts",
+    "e2e/admin-map-upload-code.spec.ts"
   ],
   "agents/features/pick-ban-api.md": [
     "app/components/pages/EventDetailPage.tsx",

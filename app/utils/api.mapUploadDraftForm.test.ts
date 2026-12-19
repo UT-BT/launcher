@@ -124,6 +124,23 @@ describe('patchMapUploadDraft', () => {
         expect(mapUploadErrorMessage(error)).toMatch(/no longer exists/)
     })
 
+    it('sends the Admin-only dangerous code acknowledgement on its own', async () => {
+        const fetchMock = stubFetch(mapUploadFixtureResponse('draftPatch'))
+
+        await patchMapUploadDraft('staff-token', 12, { acknowledgements: { dangerous_code: true } })
+
+        expect(JSON.parse(sentRequest(fetchMock).init.body as string)).toEqual({ acknowledgements: { dangerous_code: true } })
+    })
+
+    it("shows the server's reason when a Moderator tries the Admin-only acknowledgement", async () => {
+        stubFetch(jsonResponse(403, { error: "Only an Admin can acknowledge dangerous map code. Ask an Admin to read the map's code.", success: false }))
+
+        const error = await rejectionOf(patchMapUploadDraft('staff-token', 12, { acknowledgements: { dangerous_code: true } }))
+
+        expect((error as ApiError).status).toBe(403)
+        expect(mapUploadErrorMessage(error)).toBe("Only an Admin can acknowledge dangerous map code. Ask an Admin to read the map's code.")
+    })
+
     it('keeps the server message for a refused value', async () => {
         stubFetch(jsonResponse(400, { error: 'difficulty must be between 1 and 10', success: false }))
 

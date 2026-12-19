@@ -16,6 +16,7 @@ import {
 import {
     ACTIVATION_KINDS,
     BLOCK_CODES,
+    CODE_CAPABILITIES,
     DRAFT_STATUSES,
     DRIFT_LOCATION_STATES,
     DROPPED_REASON_CODES,
@@ -54,11 +55,11 @@ const FIXTURE_DIR = resolve(__dirname, 'mapUploads')
 const PINNED_SHA256: Record<string, string> = {
     'upload.json': '2bca3ee15229414b106d7a55bec591c119b007698ef20d050099004333fbc7b0',
     'drafts.json': 'ef80b3ce0aed0017d2cf97ead1fbf12d417484f9a8d4d9ef1ff779a0ddd053b6',
-    'draft.json': 'bececa31f0238a95df7636bf81f661938cf31f508ec7aebb81ce31ab63289014',
-    'draft_patch.json': 'ad33f5d3fac28fe9e50ef038c8a10e2f9d870f4b87d2a944f5f5a7b42b33e1f0',
-    'draft_screenshot_put.json': '2a07a211ffb196d36f3b03c2cf83f57565980952572ea8e8b2a79e1e3c609dba',
-    'draft_screenshot_embedded.json': '5c710abf23e2654bd09032be60f19cc855dca272e99806d4a6e36f71931c42ce',
-    'draft_screenshot_delete.json': 'bbc94a698aa37dc0572cee4a113c9778283cf3f35418566ed9ed5480b3daaf02',
+    'draft.json': 'd211b44c933ba9d63d7eb3550e9b89a2cbe9d5ab0aedd337ab12c8bd1e667e41',
+    'draft_patch.json': '0970ee1746a9fec3b27c85216945d782862c1947303664a32b0d5b8bd16be264',
+    'draft_screenshot_put.json': '9642577f2a3fe56a9180a10fcc233ad4e0060e03180092879e99a2021dbfd518',
+    'draft_screenshot_embedded.json': '769f17a954f4eb0d9eca432738daae880e41aabce58edb0f03a7eeed24fadeca',
+    'draft_screenshot_delete.json': '3870151aaf1ba6063a3e7314a64b4b03190c6059c3892b1fceab0e4a834c96a5',
     'discard.json': '2297675dc60deb70e2ee84e9ce601540057c4e939affba0a2cd9654675b3db1a',
     'publish_start.json': '81818ee7bfa6fd9caa4242a0a0016afdbee8b06030a49301ad921297507df2c0',
     'publishes.json': '03a5828afb82bf3b85bbb9080b3cbe34542ea14c5cc693e57be8f5f3f0650efa',
@@ -67,7 +68,7 @@ const PINNED_SHA256: Record<string, string> = {
     'drift.json': '4860d949063b31f5581227b1b96d6079b055634ef351983772f37514ff7d2f0e',
     'error_no_map.json': '0b9b2793d648cd45df432aa1f9e6833f07b2b01b86aee34d432ad30f4832dcb2',
     'error_bad_archive.json': '01311e966f6458e6bd6b869ba03a20d45edc965adbfff9759de3372a341d6db0',
-    'error_draft_invalid.json': 'b8e31b8e20fb462dc7de9da703208512b7d364106101df0544f5bc7c8e5f3150',
+    'error_draft_invalid.json': 'a39e3ecb2ff103d998e0c8e8233b3c132e38f60d47dc356f1a3f1654123d9c21',
     'error_too_early.json': 'dacd46a113d90cdfc4af0471af5d8f4f7aa8afd0db0e9132991ef1e5b397ed71',
     'error_stragglers_changed.json': 'aa1fcf294c40ab8204ab9cc0abf703662c24159dca158d16e59073e43c3941db',
     'error_not_distributing.json': 'f3306afca38831cdda189ab93a1f2a0c14a85a3e80d123e6f015a95a6002bfed',
@@ -164,9 +165,10 @@ const draftBlock = object<DraftBlock>({
     package: nullable(str),
     hosts: arrayOf(str),
     objects: arrayOf(str),
+    capabilities: arrayOf(oneOf(CODE_CAPABILITIES)),
 })
 
-const draftWarning = object<DraftWarning>({ code: oneOf(WARNING_CODES), message: str })
+const draftWarning = object<DraftWarning>({ code: oneOf(WARNING_CODES), message: str, package: nullable(str) })
 
 const draftMetadata = object<DraftMetadata>({
     author_str: nullable(str),
@@ -195,7 +197,7 @@ const draftShape = object<Draft>({
     metadata: draftMetadata,
     screenshot: object<DraftScreenshot>({ source: oneOf(SCREENSHOT_SOURCES), embedded_available: bool }),
     version: object<DraftVersion>({ target: nullable(str), mode: nullable(oneOf(VERSION_MODES)), candidates: arrayOf(str) }),
-    acknowledgements: object<DraftAcknowledgements>({ code_package: bool }),
+    acknowledgements: object<DraftAcknowledgements>({ code_package: bool, dangerous_code: bool }),
     publish_id: nullable(int),
 })
 
@@ -361,6 +363,8 @@ describe('map upload fixtures', () => {
         expect(new Set(ready.files.map((file) => file.disposition))).toEqual(new Set(FILE_DISPOSITIONS))
         expect(blocked.status).toBe('invalid')
         expect(blocked.blocks.length).toBeGreaterThan(0)
+        expect(blocked.blocks.find((block) => block.code === 'dangerous_code')?.capabilities).toEqual(['network', 'console'])
+        expect(blocked.warnings.map((warning) => warning.code)).toContain('code_hooks')
         expect(publish.hosts.map((host) => host.state).sort()).toEqual([...PUBLISH_HOST_STATES].sort())
         expect(drift.some((row) => row.locations.some((location) => location.state === 'conflict'))).toBe(true)
     })
