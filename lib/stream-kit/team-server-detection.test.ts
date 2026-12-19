@@ -141,6 +141,7 @@ describe('detectTeamServers', () => {
             region: null,
             tournament: null,
             password_protected: null,
+            sync_ready: false,
             players: [
                 { id: ALICE, name: 'alice', ping: 40, time: 60, team: 0, deaths: 0, is_spectator: false },
                 { id: '3', name: 'guest', ping: 80, time: 30, team: 1, deaths: 1, is_spectator: false },

@@ -75,7 +75,7 @@ Every call sends the signed-in user's bearer and acts on that account only; the 
   trimmed and cut to 64 characters (an empty name shows the id), lists stop at 1000 rows and
   repeat ids are dropped. `requests` that isn't an object reads as two empty lists. Fields of the
   first version of the body (`trusts_you`, `join`, `added_you`) are ignored.
-- `joinable` covers the players on listed servers you could play together with: `answer` is
+- `joinable` covers the players on listed, `sync_ready` servers you could play together with: `answer` is
   `play` (link up without asking) or `ask` (ask first). A row with any other answer, or with a bad
   id, is dropped like the others; a missing list reads as nobody. Anyone not in it reads as not
   joinable, and the list never says why.
@@ -276,8 +276,8 @@ group ([below](#the-buttons)).
 `joinable` answers, for each player on a listed server you could play together with, whether you
 link up without asking (`play`: they are Open, or a friend who isn't Off) or ask first (`ask`:
 they are Ask and not your friend). Anyone else (Off, Friends only without friendship, a block
-either way, a spectator, a server that doesn't group) is left out, so the launcher reads them as
-not joinable and never learns why. `playAnswers(data)` turns the list into a map by id; it is
+either way, a spectator, a server that doesn't group, a server that isn't `sync_ready`) is left
+out, so the launcher reads them as not joinable and never learns why. `playAnswers(data)` turns the list into a map by id; it is
 `null` until the first read lands.
 
 ## Play together
@@ -290,7 +290,7 @@ none of its buttons.
 
 | Where | Buttons | Aimed at |
 |---|---|---|
-| Dock, a friend playing | Play, with Watch in its menu | that friend |
+| Dock, a friend playing | Play, or Not joinable when they aren't in `joinable`, with Watch in its menu | that friend |
 | Dock, a friend spectating | Watch | that friend |
 | Servers page, an occupied row outside a synced group | Play together, Ask to play or Not joinable, with Watch in its menu | its best player (`rowPick`) |
 | Servers page, a synced group header | Play together, Ask to play or Not joinable, with Watch in its menu | the best player in the group (`groupPick`); [A synced group](#a-synced-group) |
@@ -323,8 +323,11 @@ own Sync Privacy Off) leads with Watch. One action alone is a plain button.
 - A missing or unsupported install disables them all with the row Play's reason
   (`gameDisabledReason`); Play together and Ask to play keep their label. Signed out, the
   Servers page's button reads Play together and says "Sign in to play together.".
-- The dock keeps its rules: its friend rows show Play (Watch in its menu) for friends playing,
-  and a friend who is Off already shows as not playing.
+- The dock's friend rows show Play (Watch in its menu) for a friend playing who is in `joinable`.
+  A friend playing who isn't gets **Not joinable**, disabled with "Nobody here can be joined right
+  now." under it in the menu, and Watch leads, as on the Servers page (`friendPlayActions`). Your
+  own Off comes first (Play, disabled with its reason); a missing install comes last. A friend who
+  is Off already shows as not playing.
 
 ### A synced group
 
@@ -386,8 +389,11 @@ fresh, keeps known pings and pings the rest (`useFreshServers`, also used by Joi
     group";
   - then empty servers in no group, by ping (an unknown ping last), marked "Already on <map>" or
     "Switches to <map>".
-  - A choice has no players (spectators are fine), no password, isn't in tournament mode and is
-    the same type as their server.
+  - A choice is `sync_ready` (it can take a hold right now), has no players (spectators are
+    fine), no password, isn't in tournament mode and is the same type as their server. A server
+    that isn't `sync_ready` is never offered, not even in their group or on their map, so a region
+    whose servers are none of them ready doesn't show at all, and a mixed region holds only its
+    ready ones.
   - With none: "No free server right now. Watch them instead, or try again in a minute."
 - **Pick a region** (`RegionPicker`, `regionGroups`): the choices grouped by `server.region`
   (trimmed, case-insensitive), a server with no region under "Other". Radio rows under the legend
@@ -451,16 +457,22 @@ with their flag and count, the group's server taken in the preselected region) t
 on the held server with `SyncHold` and `SyncJoin` and ends linked once the list shows you on the
 server, the same run with the game open switching the running game instead (no ini write), a run
 through a specific server (only the selected region's servers, both ways between the views), a
-taken hold that tries the other server in the region and then drops the region with the error, a
-Close during step 4 that stops the list reads, and an ask that waits with the spinner and is
-withdrawn on Cancel.
+taken hold that tries the other server in the region and then drops the region with the error,
+servers that aren't `sync_ready` (a region of only such servers gone, a mixed region holding its
+ready one), a refused hold whose error names the server, a Close during step 4 that stops the list
+reads, and an ask that waits with the spinner and is withdrawn on Cancel.
+
+The dock's Play buttons are desktop-only too, so `e2e/friends.spec.ts` checks them on
+`e2e/friendRowsHarness.html`, which mounts `FriendsTab` with a stand-in Play and Watch: a friend in
+`joinable` gets Play, which runs; one who isn't gets Not joinable, disabled with its reason in the
+menu, behind Watch.
 
 Errors stay in the dialog, above the pick shown again:
 
 | Cause | Says |
 |---|---|
 | 409, or the hold failed `taken` | "That server was just taken. Pick another one." |
-| 404, or the hold failed `offline` | "That server isn't available right now." |
+| 404, or the hold failed `offline` | "<server> isn't available right now.", the server by its label (`serverLabel`, e.g. "NO 1 isn't available right now."); "That server isn't available right now." for a row with no name (`offlineMessage`) |
 | the hold failed `unknown_map` | "That server can't load <map>. Pick another one." |
 | `expired` | "The hold ran out before the game started. Try again." |
 | still switching at 60 s | "That server didn't get ready in time. Pick another one." |

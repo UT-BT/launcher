@@ -52,6 +52,7 @@ const sameMap = (a: string, b: string): boolean => a.toLowerCase() === b.toLower
 
 const isCandidate = (server: Server, from: Server | null): boolean => {
     if (from && server.id === from.id) return false
+    if (server.sync_ready !== true) return false
     if (isOccupied(server) || server.password_protected === true || server.tournament === true) return false
     return !from || getServerType(server) === getServerType(from)
 }

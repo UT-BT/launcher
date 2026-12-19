@@ -43,6 +43,7 @@
     "ruleset": "certified",
     "spectators": 0,
     "sync_group": null,
+    "sync_ready": true,
     "time_limit_minutes": 15,
     "tournament": true
   },
@@ -78,6 +79,7 @@
     "ruleset": "casual",
     "spectators": 0,
     "sync_group": null,
+    "sync_ready": false,
     "time_limit_minutes": 0,
     "tournament": false
   },
@@ -100,6 +102,7 @@
     "ruleset": "certified",
     "spectators": 0,
     "sync_group": null,
+    "sync_ready": false,
     "time_limit_minutes": 0,
     "tournament": null
   }

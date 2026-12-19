@@ -7,6 +7,7 @@ import {
     rowPick, stepText, syncJoinValue, togetherButton,
     type PlayAnswers, type PlayPick,
 } from './playTogether'
+import { regionGroups } from './regionPicker'
 
 function player(id: string, name: string, spectator = false): ServerPlayer {
     return { id, name, alias: name, ping: 50, time: 0, team: 0, deaths: 0, is_spectator: spectator, active_title: null }
@@ -32,6 +33,7 @@ function server(n: number, overrides: Partial<Server> = {}): Server {
         region: 'Germany',
         tournament: false,
         password_protected: false,
+        sync_ready: true,
         players: [],
         ...overrides,
     }
@@ -76,6 +78,32 @@ describe('the pick', () => {
             server(7, { spectators: 2 }),
         ]
         expect(labels(servers)).toEqual(['srv-7 switches'])
+    })
+
+    it('never offers a server that is not ready for Play together, even in their group or on their map', () => {
+        const servers = [
+            theirs,
+            server(2, { sync_ready: false }),
+            server(3, { sync_ready: false, sync_group: GROUP, map_name: 'CTF-BT-Their' }),
+            server(4, { sync_ready: false, map_name: 'CTF-BT-Their' }),
+            server(5),
+        ]
+        expect(labels(servers)).toEqual(['srv-5 switches'])
+        expect(labels(servers.slice(0, 4))).toEqual([])
+    })
+
+    it('drops a region whose servers are none of them ready, and holds the ready one in a mixed region', () => {
+        const norway = (n: number, overrides: Partial<Server> = {}) =>
+            server(n, { region: 'Norway', hostname: `[UTBT.NET] - BunnyTrack Certified Server #${n} (Norway)`, ...overrides })
+        const choices = playChoices(
+            [theirs, norway(2, { sync_ready: false, ping: 10 }), norway(3, { sync_ready: false, ping: 20 }), server(4, { sync_ready: false }), server(5, { ping: 60 })],
+            theirs,
+            'CTF-BT-Their',
+        )
+        const regions = regionGroups(choices)
+        expect(regions.map(region => region.name)).toEqual(['Germany'])
+        expect(regions[0].items.map(choice => choice.server.id)).toEqual(['srv-5'])
+        expect(pickInRegion(regions[0].items, new Set(), () => 0)?.server.id).toBe('srv-5')
     })
 
     it('still lists empty servers by ping when their server is not in the list', () => {

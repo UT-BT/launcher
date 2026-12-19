@@ -1,3 +1,4 @@
+import path from 'path'
 import { devices, expect, test, type Page } from '@playwright/test'
 import type { SyncMe, SyncPerson } from '../app/utils/syncMe'
 import { mockApi } from './sidebarRail'
@@ -462,6 +463,40 @@ test.describe('desktop', () => {
         await expect(marked).toHaveCount(1)
         await expect(marked.locator('[data-server-player]')).toHaveText(new RegExp(`^${ANN.name}\\s*1/12$`))
         await expect(page.locator('[data-friend-join]')).toHaveCount(0)
+    })
+})
+
+const FRIEND_ROWS_HARNESS = `/@fs/${path.resolve(__dirname, 'friendRowsHarness.html').replace(/\\/g, '/').replace(/^\/+/, '')}`
+
+const friendRowsCalls = (page: Page) =>
+    page.evaluate(() => (window as unknown as { friendRowsHarness: { played: string[]; watched: string[] } }).friendRowsHarness)
+
+test.describe('dock rows on the desktop app', () => {
+    test.skip(({ isMobile }) => isMobile, 'the desktop app only')
+
+    test('a friend you can join gets Play, and one you cannot gets Not joinable, disabled with its reason, behind Watch', async ({ page }) => {
+        await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort())
+        await page.goto(FRIEND_ROWS_HARNESS)
+        const playing = page.getByRole('list', { name: 'Playing now' })
+        await expect(playing).toBeVisible()
+
+        const amber = playing.locator(`[data-person="${ANN.id}"]`)
+        await expect(amber.getByRole('button', { name: `Play with ${ANN.name}` })).toBeEnabled()
+        await amber.getByRole('button', { name: `Play with ${ANN.name}` }).click()
+        expect((await friendRowsCalls(page)).played).toEqual([ANN.id])
+
+        const basalt = playing.locator(`[data-person="${BOB.id}"]`)
+        await expect(basalt.locator('[data-split-action]')).toHaveAttribute('data-split-action', 'watch')
+        await expect(basalt.getByRole('button', { name: `Watch ${BOB.name}` })).toBeEnabled()
+        await expect(basalt.getByRole('button', { name: /^(Play|Not joinable)/ })).toHaveCount(0)
+        await basalt.getByRole('button', { name: `Join options for ${BOB.name}` }).click()
+        const notJoinable = page.getByRole('menuitem', { name: /^Not joinable/ })
+        await expect(notJoinable).toHaveAttribute('aria-disabled', 'true')
+        await expect(notJoinable).toContainText('Nobody here can be joined right now.')
+        await notJoinable.click({ force: true })
+        await expect(page.getByRole('menuitem', { name: `Watch ${BOB.name}` })).toBeEnabled()
+        await page.getByRole('menuitem', { name: `Watch ${BOB.name}` }).click()
+        expect(await friendRowsCalls(page)).toEqual({ played: [ANN.id], watched: [BOB.id] })
     })
 })
 

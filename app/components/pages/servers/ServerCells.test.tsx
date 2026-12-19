@@ -29,6 +29,7 @@ function server(overrides: Partial<Server> = {}): Server {
         region: 'Germany',
         tournament: false,
         password_protected: false,
+        sync_ready: false,
         players: [],
         ...overrides,
     }

@@ -1,7 +1,7 @@
 import { Eye, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SplitActionButton, type SplitAction } from '@/app/components/shared/SplitActionButton'
-import { PLAY_LINES, playTarget, type PlayTarget } from '@/app/utils/playTogether'
+import { PLAY_LABELS, PLAY_LINES, playTarget, type PlayTarget } from '@/app/utils/playTogether'
 import type { SyncFriend } from '@/app/utils/syncMe'
 import { openFriendsSettings } from './friendsDockState'
 
@@ -12,16 +12,17 @@ export interface FriendPlay {
     onWatch: (friend: SyncFriend) => void
 }
 
-export function friendPlayActions(friend: SyncFriend, play: FriendPlay, busy: boolean): SplitAction[] {
+export function friendPlayActions(friend: SyncFriend, play: FriendPlay, busy: boolean, joinable: boolean): SplitAction[] {
     const target = playTarget(friend)
     const actions: SplitAction[] = []
     if (target) {
+        const notJoinable = !play.ownOff && !joinable
         actions.push({
             id: 'play',
-            label: 'Play',
-            name: `Play with ${friend.name}`,
+            label: notJoinable ? PLAY_LABELS.none : 'Play',
+            name: notJoinable ? undefined : `Play with ${friend.name}`,
             hint: null,
-            disabledReason: play.ownOff ? PLAY_LINES.ownOff : play.disabledReason,
+            disabledReason: play.ownOff ? PLAY_LINES.ownOff : notJoinable ? PLAY_LINES.notJoinable : play.disabledReason,
             icon: <Play aria-hidden className="size-3 fill-current" />,
             accent: true,
             onSelect: () => play.onPlay(target),
@@ -41,9 +42,9 @@ export function friendPlayActions(friend: SyncFriend, play: FriendPlay, busy: bo
     return actions
 }
 
-export function FriendPlayButtons({ friend, play, busy }: { friend: SyncFriend; play: FriendPlay; busy: boolean }) {
+export function FriendPlayButtons({ friend, play, busy, joinable }: { friend: SyncFriend; play: FriendPlay; busy: boolean; joinable: boolean }) {
     if (!friend.playing) return null
-    return <SplitActionButton actions={friendPlayActions(friend, play, busy)} menuLabel={`Join options for ${friend.name}`} />
+    return <SplitActionButton actions={friendPlayActions(friend, play, busy, joinable)} menuLabel={`Join options for ${friend.name}`} />
 }
 
 export function OwnOffHint({ className }: { className?: string }) {

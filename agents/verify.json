@@ -1309,6 +1309,7 @@
     "app/utils/syncMe.ts",
     "app/utils/syncMeStore.ts",
     "e2e/mobile/fixtures/synthetic/friends.ts",
+    "e2e/friendRowsHarness.tsx",
     "e2e/mobile/manifest/home-signed-in.ts",
     "e2e/playWithHarness.tsx"
   ]

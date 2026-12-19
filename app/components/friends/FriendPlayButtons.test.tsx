@@ -21,7 +21,7 @@ const DATA: SyncMe = {
     ],
     requests: { received: [], sent: [] },
     blocked: [],
-    joinable: [],
+    joinable: [{ id: '900000000000000001', answer: 'play' }],
 }
 
 const PLAY: FriendPlay = { disabledReason: null, ownOff: false, onPlay: () => {}, onWatch: () => {} }
@@ -41,8 +41,10 @@ const labels = (markup: string) => buttons(markup).map(button => button.label).f
 
 const ANN = DATA.friends[0]
 
-const menu = (play: FriendPlay, busy = false) =>
-    friendPlayActions(ANN, play, busy).map(action => `${action.name}${usableAction(action) ? '' : ' (disabled)'}`)
+const menu = (play: FriendPlay, busy = false, joinable = true) =>
+    friendPlayActions(ANN, play, busy, joinable).map(action => `${action.name ?? action.label}${usableAction(action) ? '' : ' (disabled)'}`)
+
+const NOT_JOINABLE: SyncMe = { ...DATA, joinable: [] }
 
 describe('dock friend rows on the desktop app', () => {
     it('offer one Play button with Watch in its menu to a friend playing, Watch alone to one spectating, and neither to one not playing', () => {
@@ -59,7 +61,7 @@ describe('dock friend rows on the desktop app', () => {
         expect(labels(markup).slice(0, 2)).toEqual(['Watch Ann', 'Join options for Ann'])
         expect(buttons(markup).find(button => button.label === 'Watch Ann')?.disabled).toBe(false)
         expect(menu({ ...PLAY, ownOff: true })).toEqual(['Play with Ann (disabled)', 'Watch Ann'])
-        expect(friendPlayActions(ANN, { ...PLAY, ownOff: true }, false)[0].disabledReason).toBe('Your Sync Privacy is Off, so you can\'t play together.')
+        expect(friendPlayActions(ANN, { ...PLAY, ownOff: true }, false, true)[0].disabledReason).toBe('Your Sync Privacy is Off, so you can\'t play together.')
         expect(markup.match(/data-own-off-hint/g)).toHaveLength(1)
         expect(markup).toContain('Change it in Settings › Friends')
     })
@@ -76,6 +78,34 @@ describe('dock friend rows on the desktop app', () => {
 
     it('keep Play while a change to that friend is saving, and only Watch waits', () => {
         expect(menu(PLAY, true)).toEqual(['Play with Ann', 'Watch Ann (disabled)'])
+    })
+
+    it('show Not joinable, disabled with its reason, for a friend you cannot join right now, and lead with Watch', () => {
+        const markup = render(PLAY, NOT_JOINABLE)
+        expect(labels(markup).slice(0, 2)).toEqual(['Watch Ann', 'Join options for Ann'])
+        expect(buttons(markup).find(button => button.label === 'Watch Ann')?.disabled).toBe(false)
+        expect(menu(PLAY, false, false)).toEqual(['Not joinable (disabled)', 'Watch Ann'])
+        const [play] = friendPlayActions(ANN, PLAY, false, false)
+        expect(play.label).toBe('Not joinable')
+        expect(play.disabledReason).toBe('Nobody here can be joined right now.')
+    })
+
+    it('never run Play for a friend you cannot join, even when the game could start', () => {
+        const onPlay = vi.fn()
+        const [play] = friendPlayActions(ANN, { ...PLAY, onPlay }, false, false)
+        expect(usableAction(play)).toBe(false)
+        expect(menu(PLAY, false, true)).toEqual(['Play with Ann', 'Watch Ann'])
+    })
+
+    it('say your Sync Privacy is Off before saying the friend cannot be joined', () => {
+        const [play] = friendPlayActions(ANN, { ...PLAY, ownOff: true }, false, false)
+        expect(play.label).toBe('Play')
+        expect(play.disabledReason).toBe('Your Sync Privacy is Off, so you can\'t play together.')
+    })
+
+    it('say the friend cannot be joined before saying the game cannot start', () => {
+        const [play] = friendPlayActions(ANN, { ...PLAY, disabledReason: 'No valid UT99 installation found' }, false, false)
+        expect(play.disabledReason).toBe('Nobody here can be joined right now.')
     })
 })
 

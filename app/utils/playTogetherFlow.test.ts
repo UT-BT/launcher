@@ -45,9 +45,11 @@ function fakeDeps({
     return { deps, sleeps, clock: () => clock }
 }
 
-async function run(deps: FlowDeps, signal = new AbortController().signal) {
+const NORWAY = { ...SERVER, hostname: '[UTBT.NET] - BunnyTrack Certified Server #1 (Norway)', region: 'Norway' } as Server
+
+async function run(deps: FlowDeps, signal = new AbortController().signal, server = SERVER) {
     const steps: number[] = []
-    const outcome = await runPlayTogether(deps, { server: SERVER, target: TARGET }, done => steps.push(done), signal)
+    const outcome = await runPlayTogether(deps, { server, target: TARGET }, done => steps.push(done), signal)
     return { outcome, steps }
 }
 
@@ -97,6 +99,25 @@ describe('Play together after the click', () => {
         expect(outcome).toEqual({ status: 'failed', error: { kind, message } })
         expect(steps).toEqual([1])
         expect(deps.launch).not.toHaveBeenCalled()
+    })
+
+    it('names the server when it is not available, whether the hold is refused or ends offline', async () => {
+        const refusedHold = fakeDeps({ start: new SyncMeError(404, "That server isn't available right now.") })
+        expect((await run(refusedHold.deps, undefined, NORWAY)).outcome)
+            .toEqual({ status: 'failed', error: { kind: 'offline', message: "NO 1 isn't available right now." } })
+        const endedHold = fakeDeps({ reads: [{ state: 'failed', reason: 'offline' }] })
+        expect((await run(endedHold.deps, undefined, NORWAY)).outcome)
+            .toEqual({ status: 'failed', error: { kind: 'offline', message: "NO 1 isn't available right now." } })
+        const lostRead = fakeDeps({ reads: [new SyncMeError(404, "That server isn't available right now.")] })
+        expect((await run(lostRead.deps, undefined, NORWAY)).outcome)
+            .toEqual({ status: 'failed', error: { kind: 'offline', message: "NO 1 isn't available right now." } })
+    })
+
+    it('names a server outside any region by its name', async () => {
+        const named = { ...SERVER, hostname: 'Somebody Else', region: null } as Server
+        const { deps } = fakeDeps({ start: new SyncMeError(404, "That server isn't available right now.") })
+        expect((await run(deps, undefined, named)).outcome)
+            .toEqual({ status: 'failed', error: { kind: 'offline', message: "Somebody Else isn't available right now." } })
     })
 
     it('stops when reading the hold is refused, with its message', async () => {

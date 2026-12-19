@@ -17,7 +17,7 @@ const server = (n: number, overrides: Record<string, unknown>) => ({
     id: `00000000-0000-4000-c000-00000000000${n}`, ip: `192.0.2.${n}`, hostport: 7777,
     hostname: `[UTBT.NET] - BunnyTrack Certified Server #${n} (Germany)`, map_name: 'CTF-BT-TestSkyline',
     max_players: 1, player_count: 0, spectators: 0, ruleset: 'certified', region: 'Germany', tournament: false,
-    password_protected: false, sync_group: null, players: [], ...overrides,
+    password_protected: false, sync_ready: true, sync_group: null, players: [], ...overrides,
 })
 
 const SERVERS = [
@@ -245,15 +245,16 @@ type HoldAnswer = { status: number; json: Record<string, unknown>; delay?: numbe
 
 const HOLD_READY: HoldAnswer = { status: 202, json: { hold: HOLD_ID, state: 'ready' } }
 
-async function openPlayWith(page: Page, { game = 'closed', ask = false, hold = () => HOLD_READY }: {
+async function openPlayWith(page: Page, { game = 'closed', ask = false, hold = () => HOLD_READY, more = [] }: {
     game?: 'open' | 'closed'
     ask?: boolean
     hold?: (serverId: string, count: number) => HoldAnswer
+    more?: ReturnType<typeof server>[]
 } = {}) {
     const state = { linked: false, listReads: 0, asks: [] as string[], holds: [] as string[] }
     const listed = () => state.linked
-        ? [SERVERS[0], server(2, { sync_group: GROUP, player_count: 1, players: [viewer()] }), SERVERS[2], SERVERS[3], POLAND]
-        : [...SERVERS, POLAND]
+        ? [SERVERS[0], server(2, { sync_group: GROUP, player_count: 1, players: [viewer()] }), SERVERS[2], SERVERS[3], POLAND, ...more]
+        : [...SERVERS, POLAND, ...more]
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, async route => {
         const request = route.request()
         const url = new URL(request.url())
@@ -402,6 +403,33 @@ test.describe('the Play with window on the desktop app', () => {
         expect(state.holds).toEqual([SERVERS[1].id, SERVERS[3].id])
         await expect(dialog.locator('[data-play-with-retry]')).toHaveCount(0)
         await expect.poll(() => regionRows(dialog)).toEqual(['poland* Poland1 free'])
+        expect((await playWithCalls(page)).launches).toEqual([])
+    })
+
+    test('never offers a server that cannot take a hold: a region of only such servers is gone, a mixed region holds its ready one', async ({ page }) => {
+        const norway = (n: number) =>
+            server(n, { region: 'Norway', hostname: `[UTBT.NET] - BunnyTrack Certified Server #${n} (Norway)`, sync_ready: false })
+        const unready = server(8, { sync_group: GROUP, sync_ready: false })
+        const { dialog, state } = await openPlayWith(page, { more: [norway(6), norway(7), unready] })
+        await expect.poll(() => regionRows(dialog)).toEqual(['germany* Germany2 free', 'poland Poland1 free'])
+        await expect(dialog.locator('[data-region="norway"]')).toHaveCount(0)
+        await dialog.getByRole('button', { name: 'Choose a specific server' }).click()
+        await expect.poll(() => dialog.locator('[data-region-server]').evaluateAll(rows => rows.map(row => row.getAttribute('data-region-server'))))
+            .toEqual([SERVERS[1].id, SERVERS[3].id])
+        await dialog.getByRole('button', { name: 'Choose a region instead' }).click()
+        await dialog.getByRole('button', { name: 'Play together' }).click()
+        await expect.poll(async () => (await playWithCalls(page)).launches.map(launch => launch.ip)).toEqual(['192.0.2.2'])
+        expect(state.holds).toEqual([SERVERS[1].id])
+    })
+
+    test('a server that is not available is named in the error', async ({ page }) => {
+        const offline: HoldAnswer = { status: 404, json: { error: 'offline', message: 'offline' } }
+        const { dialog, state } = await openPlayWith(page, { hold: () => offline })
+        await expect(dialog.locator('[data-region="poland"]')).toBeVisible()
+        await dialog.getByRole('radio', { name: /Poland/ }).check()
+        await dialog.getByRole('button', { name: 'Play together' }).click()
+        await expect(dialog.getByRole('alert')).toHaveText("PL 5 isn't available right now.")
+        expect(state.holds).toEqual([POLAND.id])
         expect((await playWithCalls(page)).launches).toEqual([])
     })
 

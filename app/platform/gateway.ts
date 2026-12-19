@@ -48,6 +48,7 @@ export function normaliseGatewayServers(raw: unknown): Server[] {
             region: asRegion(server.region),
             tournament: asFlag(server.tournament),
             password_protected: asFlag(server.password_protected),
+            sync_ready: server.sync_ready === true,
             players: asArray<any>(server.players)
                 .filter(player => player && typeof player === 'object')
                 .map(player => ({

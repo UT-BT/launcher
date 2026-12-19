@@ -81,7 +81,13 @@ function friendLine(friend: SyncFriend): string | undefined {
     return friend.online ? DOCK_LINES.inLauncher : undefined
 }
 
-function FriendRow({ friend, busy, write, play }: { friend: SyncFriend; busy: boolean; write: Write; play: FriendPlay | null }) {
+function FriendRow({ friend, busy, write, play, joinable = false }: {
+    friend: SyncFriend
+    busy: boolean
+    write: Write
+    play: FriendPlay | null
+    joinable?: boolean
+}) {
     const [confirming, setConfirming] = useState<'remove' | 'block' | null>(null)
     return (
         <PersonRow
@@ -89,7 +95,7 @@ function FriendRow({ friend, busy, write, play }: { friend: SyncFriend; busy: bo
             line={friendLine(friend)}
             actions={(
                 <>
-                    {play && <FriendPlayButtons friend={friend} play={play} busy={busy} />}
+                    {play && <FriendPlayButtons friend={friend} play={play} busy={busy} joinable={joinable} />}
                     <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                             <button
@@ -137,13 +143,23 @@ function FriendRow({ friend, busy, write, play }: { friend: SyncFriend; busy: bo
 export function FriendsTab({ data, busy, write, play }: { data: SyncMe; busy: ReadonlySet<string>; write: Write; play: FriendPlay | null }) {
     if (data.friends.length === 0) return <Empty>{DOCK_LINES.noFriends}</Empty>
     const { playing, online, offline } = splitFriends(data.friends)
+    const joinable = new Set(data.joinable.map(entry => entry.id))
     return (
         <div className="space-y-3">
             {playing.length > 0 && (
                 <Section title="Playing now">
                     {play?.ownOff && <OwnOffHint className="px-1" />}
                     <ul aria-label="Playing now">
-                        {playing.map(friend => <FriendRow key={friend.id} friend={friend} busy={busy.has(friend.id)} write={write} play={play} />)}
+                        {playing.map(friend => (
+                            <FriendRow
+                                key={friend.id}
+                                friend={friend}
+                                busy={busy.has(friend.id)}
+                                write={write}
+                                play={play}
+                                joinable={joinable.has(friend.id)}
+                            />
+                        ))}
                     </ul>
                 </Section>
             )}
