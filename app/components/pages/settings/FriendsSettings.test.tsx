@@ -10,7 +10,7 @@ const render = (mode: SyncMode, error: string | null = null) => renderToStaticMa
 const checked = (markup: string) => [...markup.matchAll(/<button[^>]*role="radio"[^>]*aria-checked="true"[^>]*>.*?<\/button>/g)]
     .map(match => match[0].match(/data-option-label="true"[^>]*>([^<]+)</)?.[1])
 
-const modeLine = (markup: string) => markup.match(/data-mode-line="[^"]*"[^>]*>([^<]+)</)?.[1]
+const modeLine = (markup: string) => markup.match(/data-mode-line="[^"]*"[^>]*>([^<]+)</)?.[1]?.replaceAll('&#x27;', "'")
 
 describe('Sync Privacy in Settings', () => {
     it('is called Sync Privacy, as its title and its radio group', () => {
@@ -34,7 +34,7 @@ describe('Sync Privacy in Settings', () => {
         [1, 'Open', 'Anyone in your synced group joins you straight away.'],
         [2, 'Ask', 'Friends join you straight away. Anyone else asks, and you see it between runs.'],
         [3, 'Friends only', 'Only your friends see you in the group, and they join you straight away.'],
-        [4, 'Off', 'Nobody in the group sees you or joins you.'],
+        [4, 'Off', "Nobody in the group sees you or joins you, and friends don't see you online or in game."],
     ] as const)('mode %i checks %s and the line under it follows', (mode, label, line) => {
         const markup = render(mode)
         expect(checked(markup)).toEqual([label])

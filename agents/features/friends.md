@@ -15,13 +15,14 @@ game's own changes show here on the next read.
 
 | Path | Holds |
 |---|---|
-| `app/utils/syncMe.ts` | the `/sync/me` types, `parseSyncMe`, the six fetchers, `SyncMeError` and the plain messages (`syncMe.test.ts`) |
+| `app/utils/syncMe.ts` | the `/sync/me` types, `parseSyncMe`, the six fetchers, the silent heartbeat pair `markOnline` and `markOffline`, `SyncMeError` and the plain messages (`syncMe.test.ts`) |
 | `app/utils/syncMeStore.ts` | the one shared store: reads, the live poll at its owners' shortest cadence, writes that answer the fresh body (`syncMeStore.test.ts`) |
 | `app/hooks/useSyncMe.ts` | `useSyncMe(accessToken, { refreshMs })`: the store as `{ data, loaded, error, refresh, write }` |
-| `app/utils/friendRelations.ts` | your relation to a player, the add-by-name and Block/Unblock labels, the pill's counts and the playing / not playing split (`friendRelations.test.ts`) |
+| `app/hooks/useOnlineHeartbeat.ts` | `useOnlineHeartbeat(accessToken)`, mounted by the dock, over `createOnlineHeartbeat`: the desktop app's heartbeat that shows you online to your friends ([below](#online-in-the-launcher)) (`useOnlineHeartbeat.test.ts`) |
+| `app/utils/friendRelations.ts` | your relation to a player, the add-by-name and Block/Unblock labels, the pill's counts and the playing / online / offline split (`friendRelations.test.ts`) |
 | `app/components/friends/friendsDockState.ts` | the dock's open state and tab, shared by the shell, the dock and Settings (`friendsDockState.test.ts`) |
 | `app/components/friends/FriendsDock.tsx` | the pill, the desktop card and the phone sheet; opens from an old `/friends` link |
-| `app/components/friends/FriendsDockPanel.tsx` | the card's content: header, add by name, the three tabs and their rows (lazy, loaded on the first open) |
+| `app/components/friends/FriendsDockPanel.tsx` | the card's content: header, add by name, the three tabs and their rows (lazy, loaded on the first open) (`FriendsDockPanel.test.tsx`: the summary and the Friends tab's sections) |
 | `app/components/friends/FriendSearch.tsx` | the players search: add by name with Block beside it, and the Blocked tab's "Block a player" |
 | `app/components/friends/FriendBits.tsx` | the shared button styles, the ask-once line (`ConfirmLine`, `blockQuestion`) and the relation chip |
 | `app/components/friends/ProfileFriendActions.tsx` | the profile buttons (`ProfileFriendActions.test.tsx`) |
@@ -56,7 +57,7 @@ Every call sends the signed-in user's bearer and acts on that account only; the 
 |---|---|
 | `mode` | Sync Privacy: 1 Open, 2 Ask, 3 Friends only, 4 Off; missing or unknown reads as Ask |
 | `max_list` | the cap on each list; `null` when absent |
-| `friends` | `{ id, name, playing }`: mutual friends, playing first, then by name |
+| `friends` | `{ id, name, playing, online }`: mutual friends, playing first, then online, then the rest, each by name |
 | `requests.received` | `{ id, name }`: requests sent to you, minus anyone you block |
 | `requests.sent` | `{ id, name }`: your requests still waiting |
 | `blocked` | `{ id, name }`: your blocks |
@@ -65,6 +66,11 @@ Every call sends the signed-in user's bearer and acts on that account only; the 
 - `playing` is `null` or `{ server_id, map_name, spectator }`, with `server_id` the id of a row of
   the public server list. It is `null` when the friend isn't on a listed server, their setting is
   Off, or either of you blocks the other.
+- `online` is `true` while the friend's desktop app is open and signed in (its heartbeat reached
+  the service in the last three minutes), whether it is in front, hidden in the tray or minimised.
+  The website never counts. It is `false` under the same rules that null `playing` (their setting
+  is Off, or a block either way); anything but `true`, or a missing field, reads as `false`. A
+  friend playing shows under Playing now whatever it says.
 - `parseSyncMe` bounds what it reads: ids must be 1 to 20 digits with no leading zero, names are
   trimmed and cut to 64 characters (an empty name shows the id), lists stop at 1000 rows and
   repeat ids are dropped. `requests` that isn't an object reads as two empty lists. Fields of the
@@ -88,6 +94,27 @@ A target id that isn't a player id is refused before any request.
 
 `friendRelation(data, id)` reads one player as `blocked` (you block them), `friends`, `received`,
 `sent` or `none`, in that order.
+
+### Online in the launcher
+
+The desktop app tells the service it is open, so your friends see you under Online, "In the
+launcher", while you aren't in game:
+
+| Call | When | Answer |
+|---|---|---|
+| `markOnline(token, signal)`: `PUT /sync/me/online`, no body | at once, then every 60 s (`ONLINE_HEARTBEAT_MS`) | `204` |
+| `markOffline(token)`: `DELETE /sync/me/online`, no body, `keepalive` | sign-out, and the window going away | `204` |
+
+- `useOnlineHeartbeat(accessToken)` runs it, mounted by `FriendsDock` (so only while signed in).
+  It runs on the desktop app only (`IS_WEB` from `app/platform`): the website sends neither call
+  (`e2e/friends.spec.ts` checks it never does).
+- The beat is a `createPoller` with `alwaysPoll`, so a window hidden in the tray or minimised keeps
+  beating. A new access token restarts it at once with the new token, and sends no `markOffline`;
+  so does React mounting it again straight away in development.
+- `markOffline` goes when the dock unmounts (the token is gone) and on `pagehide`: signing out
+  reloads the window, so its cleanups never run, and quitting the app closes it. Otherwise
+  friends see you offline within three minutes of the last beat.
+- Both calls never throw and their answers are never shown: they resolve `true` or `false`.
 
 ### Errors
 
@@ -139,7 +166,8 @@ and collapsed). Signed out there is no dock.
   height inside a 720p window and never reaches the window's own controls. It takes focus when it
   opens; Escape or the collapse button closes it and gives focus back to the pill. It stays open
   while you move between pages.
-- **Header**: "Friends", "N playing · M friends", a gear named "Sync Privacy" (its label and
+- **Header**: "Friends", the summary (`dockSummary`, "2 playing · 1 online · 9 friends": the
+  playing and online parts are left out at zero, the friends count always shows), a gear named "Sync Privacy" (its label and
   tooltip) that closes the dock and opens Settings on Friends, and the collapse button.
 - **Add by name**: a players search (2 characters, 300 ms, six results, you left out). Each
   result has two visible buttons:
@@ -150,8 +178,9 @@ and collapsed). Signed out there is no dock.
 
   Both buttons follow the write at once; a failed write shows its message under the search.
 - **Tabs** (`role="tablist"`, arrow keys move between them; Requests carries the received count):
-  - **Friends**: "Playing now" rows (avatar and name through `PlayerInfo`, the map under it) and
-    "Not playing" rows (name only). No server: the map is all a row says. Each row has a ⋯ menu
+  - **Friends**: "Playing now" rows (avatar and name through `PlayerInfo`, the map under it),
+    "Online" rows ("In the launcher" under the name) and "Offline" rows (name only), in that
+    order, each section only when someone is in it (`splitFriends`). No server: the map is all a row says. Each row has a ⋯ menu
     with Remove friend and Block, and each asks once in the row ("Remove Ann from Friends?",
     "Block Ann? They aren't told."). On the desktop app a playing friend's row has Play and
     Watch before ⋯ ([Play together](#play-together)); a spectating friend has Watch only.
@@ -185,7 +214,7 @@ Appearance), shown only while signed in. The gear in the dock opens Settings on 
   - Open: "Anyone in your synced group joins you straight away."
   - Ask: "Friends join you straight away. Anyone else asks, and you see it between runs."
   - Friends only: "Only your friends see you in the group, and they join you straight away."
-  - Off: "Nobody in the group sees you or joins you."
+  - Off: "Nobody in the group sees you or joins you, and friends don't see you online or in game."
   A click saves at once ("Saves at once and applies in game right away."); a failed save keeps the
   old choice and shows its message under the setting.
 - **Blocked players**: the count ("You block 2 players.") and Manage in Friends, which closes
@@ -516,4 +545,5 @@ Watch is the row's own, or for a synced group the header's server picker
   the synthetic `/sync/me` body in `e2e/mobile/fixtures/synthetic/friends.ts`. Settings › Friends
   is a section of the Settings modal the crawl already opens, like Privacy; `e2e/friends.spec.ts`
   checks it on a phone (fits, 44 px controls), along with the dock, the profile buttons, the old
-  link and the phone sheet.
+  link and the phone sheet. The synthetic body has a friend online, so the sheet shows all three
+  sections.

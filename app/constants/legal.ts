@@ -36,7 +36,7 @@ For any questions regarding these Terms, please contact us at hello@utbt.net.
 `;
 
 export const PRIVACY_POLICY = `
-**Last Updated: November 3, 2026**
+**Last Updated: December 19, 2026**
 
 **1. Controller and Contact**
 The controller for UTBT.net is the community administrator, soupy. Privacy and data-rights requests can be sent to hello@utbt.net.
@@ -46,6 +46,7 @@ The controller for UTBT.net is the community administrator, soupy. Privacy and d
 * **Community and game data:** Maps, records, captures, playtime, achievements, teams, uploaded demos, and other content you submit or generate through the service. Some game statistics and submitted content are public.
 * **Security data:** IP addresses, hardware identifiers, authentication records, moderation records, and technical logs where needed to secure the service, investigate abuse, enforce bans, and prevent cheating.
 * **Desktop app use:** While you are signed in, the service records when your account last used the desktop app, so that the website can stop showing desktop download prompts.
+* **Launcher presence:** While the desktop app runs and you are signed in, it tells the service about once a minute that you are signed in, so that your friends can see you are online in the launcher. Only that time is kept, and it is removed when you sign out or delete your account. Friends stop seeing you online a few minutes after the app closes, and setting Sync Privacy to Off hides it from everyone.
 * **Optional analytics:** If you consent, a random visitor identifier, session times, web or desktop surface, build version, coarse operating-system/browser/viewport/referrer categories, allowlisted pages, key action counters, coarse error categories, and visible time. Analytics never include route parameters, searches, map/player identifiers, or text you enter.
 
 **3. Purposes and Legal Bases**

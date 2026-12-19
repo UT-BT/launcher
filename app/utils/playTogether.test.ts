@@ -279,10 +279,10 @@ describe('who Play together aims at', () => {
     })
 
     it('a dock friend aims at their server and map', () => {
-        expect(playTarget({ id: '8', name: 'Dee', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Their', spectator: false } }))
+        expect(playTarget({ id: '8', name: 'Dee', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Their', spectator: false }, online: false }))
             .toEqual({ id: '8', name: 'Dee', serverId: 'srv-2', mapName: 'CTF-BT-Their' })
-        expect(playTarget({ id: '8', name: 'Dee', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Their', spectator: true } })).toBeNull()
-        expect(playTarget({ id: '8', name: 'Dee', playing: null })).toBeNull()
+        expect(playTarget({ id: '8', name: 'Dee', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Their', spectator: true }, online: false })).toBeNull()
+        expect(playTarget({ id: '8', name: 'Dee', playing: null, online: true })).toBeNull()
     })
 })
 

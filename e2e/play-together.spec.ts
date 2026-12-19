@@ -30,7 +30,7 @@ const SERVERS = [
 const OFF_SYNC_ME: SyncMe = {
     mode: 4,
     max_list: 100,
-    friends: [{ ...ANN, playing: { server_id: SERVERS[0].id, map_name: 'CTF-BT-TestSkyline', spectator: false } }],
+    friends: [{ ...ANN, playing: { server_id: SERVERS[0].id, map_name: 'CTF-BT-TestSkyline', spectator: false }, online: false }],
     requests: { received: [], sent: [] },
     blocked: [],
     joinable: [],

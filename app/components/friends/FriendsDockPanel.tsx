@@ -30,12 +30,17 @@ export const DOCK_LINES = {
     noneBlocked: "You haven't blocked anyone.",
     receivedNote: "They aren't told if you decline or block.",
     sentWaiting: 'Waiting for them to accept',
+    inLauncher: 'In the launcher',
     blockedNote: "A blocked player isn't told.",
 } as const
 
 export function dockSummary(data: SyncMe | null): string {
     const counts = dockCounts(data)
-    return `${counts.playing} playing · ${counts.friends} ${counts.friends === 1 ? 'friend' : 'friends'}`
+    return [
+        counts.playing > 0 ? `${counts.playing} playing` : null,
+        counts.online > 0 ? `${counts.online} online` : null,
+        `${counts.friends} ${counts.friends === 1 ? 'friend' : 'friends'}`,
+    ].filter(Boolean).join(' · ')
 }
 
 type Write = (id: string, tab: FriendsDockTab | 'add', call: (token: string) => Promise<SyncMe>) => void
@@ -71,12 +76,17 @@ function PersonRow({ person, line, actions, below }: { person: SyncPerson; line?
     )
 }
 
+function friendLine(friend: SyncFriend): string | undefined {
+    if (friend.playing) return displayMapName(friend.playing.map_name)
+    return friend.online ? DOCK_LINES.inLauncher : undefined
+}
+
 function FriendRow({ friend, busy, write, play }: { friend: SyncFriend; busy: boolean; write: Write; play: FriendPlay | null }) {
     const [confirming, setConfirming] = useState<'remove' | 'block' | null>(null)
     return (
         <PersonRow
             person={friend}
-            line={friend.playing ? displayMapName(friend.playing.map_name) : undefined}
+            line={friendLine(friend)}
             actions={(
                 <>
                     {play && <FriendPlayButtons friend={friend} play={play} busy={busy} />}
@@ -126,7 +136,7 @@ function FriendRow({ friend, busy, write, play }: { friend: SyncFriend; busy: bo
 
 export function FriendsTab({ data, busy, write, play }: { data: SyncMe; busy: ReadonlySet<string>; write: Write; play: FriendPlay | null }) {
     if (data.friends.length === 0) return <Empty>{DOCK_LINES.noFriends}</Empty>
-    const { playing, notPlaying } = splitFriends(data.friends)
+    const { playing, online, offline } = splitFriends(data.friends)
     return (
         <div className="space-y-3">
             {playing.length > 0 && (
@@ -137,9 +147,14 @@ export function FriendsTab({ data, busy, write, play }: { data: SyncMe; busy: Re
                     </ul>
                 </Section>
             )}
-            {notPlaying.length > 0 && (
-                <Section title="Not playing">
-                    <ul aria-label="Not playing">{notPlaying.map(friend => <FriendRow key={friend.id} friend={friend} busy={busy.has(friend.id)} write={write} play={null} />)}</ul>
+            {online.length > 0 && (
+                <Section title="Online">
+                    <ul aria-label="Online">{online.map(friend => <FriendRow key={friend.id} friend={friend} busy={busy.has(friend.id)} write={write} play={null} />)}</ul>
+                </Section>
+            )}
+            {offline.length > 0 && (
+                <Section title="Offline">
+                    <ul aria-label="Offline">{offline.map(friend => <FriendRow key={friend.id} friend={friend} busy={busy.has(friend.id)} write={write} play={null} />)}</ul>
                 </Section>
             )}
         </div>

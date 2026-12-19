@@ -11,7 +11,8 @@ const EVE = { id: '900000000000000005', name: 'EmberFox' }
 const FAY = { id: '900000000000000006', name: 'FableFox' }
 const GIL = { id: '900000000000000007', name: 'GlacierFox' }
 const HAL = { id: '900000000000000008', name: 'HarborFox' }
-const PEOPLE = [ANN, BOB, CAT, DAN, EVE, FAY, GIL, HAL]
+const IVY = { id: '900000000000000009', name: 'IvoryFox' }
+const PEOPLE = [ANN, BOB, CAT, DAN, EVE, FAY, GIL, HAL, IVY]
 
 const SERVER_ID = '00000000-0000-4000-c000-000000000001'
 
@@ -28,9 +29,10 @@ const START: SyncMe = {
     mode: 2,
     max_list: 100,
     friends: [
-        { ...ANN, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: false } },
-        { ...BOB, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: true } },
-        { ...CAT, playing: null },
+        { ...ANN, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: false }, online: true },
+        { ...BOB, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: true }, online: false },
+        { ...IVY, playing: null, online: true },
+        { ...CAT, playing: null, online: false },
     ],
     requests: { received: [DAN, HAL], sent: [GIL] },
     blocked: [EVE],
@@ -46,6 +48,7 @@ interface Write {
 interface SyncServer {
     state: SyncMe
     writes: Write[]
+    heartbeats: string[]
     failNext: { status: number; message: string } | null
 }
 
@@ -67,13 +70,13 @@ function applied(state: SyncMe, write: Write): SyncMe {
     }
     if (write.method === 'DELETE') return dropped
     if (state.requests.received.some(entry => entry.id === id)) {
-        return { ...dropped, friends: [...dropped.friends, { ...named, playing: null }] }
+        return { ...dropped, friends: [...dropped.friends, { ...named, playing: null, online: false }] }
     }
     return { ...dropped, requests: { ...dropped.requests, sent: [...dropped.requests.sent, named] } }
 }
 
 async function serve(page: Page, { signedIn = true }: { signedIn?: boolean } = {}): Promise<SyncServer> {
-    const sync: SyncServer = { state: START, writes: [], failNext: null }
+    const sync: SyncServer = { state: START, writes: [], heartbeats: [], failNext: null }
     await page.addInitScript(({ signedIn, viewer }) => {
         localStorage.setItem('utbt:analyticsConsent:v1', 'denied')
         localStorage.setItem('utbt:serversPageTutorial:v1', JSON.stringify({ seen: true, version: 1 }))
@@ -94,6 +97,11 @@ async function serve(page: Page, { signedIn = true }: { signedIn?: boolean } = {
         const path = url.pathname.replace(/\/$/, '')
         if (url.hostname === 'gateway.utbt.net') {
             await route.fulfill({ json: path === '/server-info' ? SERVERS : [] })
+            return
+        }
+        if (path === '/sync/me/online') {
+            sync.heartbeats.push(request.method())
+            await route.fulfill({ status: 204, headers: { 'Cache-Control': 'no-store' } })
             return
         }
         if (path === '/sync/me' || path.startsWith('/sync/me/')) {
@@ -168,12 +176,12 @@ test.describe('desktop', () => {
         expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
     })
 
-    test('the card lists friends playing and not, and each row acts', async ({ page }) => {
+    test('the card lists friends playing, online and offline, and each row acts', async ({ page }) => {
         const sync = await serve(page)
         await page.goto('/servers')
         await pill(page).click()
         await expect(card(page)).toBeVisible()
-        await expect(card(page).locator('[data-dock-summary]')).toHaveText('2 playing · 3 friends')
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('2 playing · 1 online · 4 friends')
 
         const box = await card(page).boundingBox()
         expect(box!.y).toBeGreaterThanOrEqual(0)
@@ -183,7 +191,9 @@ test.describe('desktop', () => {
         await expect(playing.locator(`[data-person="${ANN.id}"]`)).toContainText('TestSkyline')
         await expect(playing.locator(`[data-person="${ANN.id}"]`)).not.toContainText('Certified')
         await expect(playing.locator(`[data-person="${BOB.id}"]`)).toContainText('TestSkyline')
-        await expect(card(page).getByRole('list', { name: 'Not playing' })).toContainText(CAT.name)
+        await expect(card(page).getByRole('list', { name: 'Online' }).locator(`[data-person="${IVY.id}"]`)).toContainText('In the launcher')
+        await expect(card(page).getByRole('list', { name: 'Offline' })).toContainText(CAT.name)
+        await expect(card(page).getByRole('list', { name: 'Offline' })).not.toContainText('In the launcher')
 
         await card(page).getByRole('button', { name: `More actions for ${CAT.name}` }).click()
         await page.getByRole('menuitem', { name: 'Remove friend' }).click()
@@ -194,7 +204,7 @@ test.describe('desktop', () => {
         await card(page).getByRole('button', { name: `More actions for ${BOB.name}` }).click()
         await page.getByRole('menuitem', { name: 'Block' }).click()
         await card(page).locator(`[data-person="${BOB.id}"]`).getByRole('button', { name: 'Block', exact: true }).click()
-        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 1 friend')
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 1 online · 2 friends')
 
         expect(writesOf(sync)).toEqual([`DELETE /sync/me/friends/${CAT.id}`, `PUT /sync/me/blocks/${BOB.id}`])
 
@@ -224,7 +234,7 @@ test.describe('desktop', () => {
         await expect(card(page).getByRole('list', { name: 'Blocked' })).not.toContainText(EVE.name)
 
         await tab(page, 'Friends').click()
-        await expect(card(page).getByRole('list', { name: 'Not playing' })).toContainText(DAN.name)
+        await expect(card(page).getByRole('list', { name: 'Offline' })).toContainText(DAN.name)
 
         expect(writesOf(sync)).toEqual([
             `PUT /sync/me/friends/${DAN.id}`,
@@ -313,7 +323,7 @@ test.describe('desktop', () => {
             `PUT /sync/me/blocks/${FAY.id}`, `PUT /sync/me/blocks/${DAN.id}`, `PUT /sync/me/blocks/${ANN.id}`,
             `DELETE /sync/me/blocks/${EVE.id}`, `PUT /sync/me/blocks/${GIL.id}`,
         ])
-        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 2 friends')
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 1 online · 3 friends')
         await tab(page, 'Requests').click()
         await expect(card(page).getByRole('list', { name: 'Received' })).not.toContainText(DAN.name)
         await tab(page, 'Blocked').click()
@@ -378,6 +388,28 @@ test.describe('desktop', () => {
         await expect(settings).toHaveCount(0)
         await expect(tab(page, 'Blocked')).toHaveAttribute('aria-selected', 'true')
         await expect(card(page).getByRole('list', { name: 'Blocked' })).toContainText(EVE.name)
+    })
+
+    test('a friend in the launcher sits between playing and offline, moves to Offline once the service says so, and the website sends no heartbeat', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        const sections = card(page).getByRole('tabpanel').locator('h3')
+        await expect(sections).toHaveText(['Playing now', 'Online', 'Offline'])
+        await expect(card(page).getByRole('list', { name: 'Online' }).locator('[data-person]')).toHaveCount(1)
+        await expect(card(page).locator(`[data-person="${IVY.id}"] [data-person-line]`)).toHaveText('In the launcher')
+
+        sync.state = { ...sync.state, friends: sync.state.friends.map(friend => friend.id === IVY.id ? { ...friend, online: false } : friend) }
+        await card(page).getByRole('button', { name: `More actions for ${CAT.name}` }).click()
+        await page.getByRole('menuitem', { name: 'Remove friend' }).click()
+        await card(page).locator(`[data-person="${CAT.id}"]`).getByRole('button', { name: 'Remove', exact: true }).click()
+
+        await expect(card(page).getByRole('list', { name: 'Online' })).toHaveCount(0)
+        await expect(card(page).getByRole('list', { name: 'Offline' })).toContainText(IVY.name)
+        await expect(card(page).locator(`[data-person="${IVY.id}"] [data-person-line]`)).toHaveCount(0)
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('2 playing · 3 friends')
+        expect(writesOf(sync)).toEqual([`DELETE /sync/me/friends/${CAT.id}`])
+        expect(sync.heartbeats).toEqual([])
     })
 
     test('the old /friends link lands on Home with the dock open', async ({ page }) => {
@@ -450,7 +482,8 @@ test.describe('on a phone', () => {
         await pill(page).click()
         const sheet = page.locator('[data-modal-backdrop]').filter({ has: page.locator('[data-friends-dock-panel]') })
         await expect(sheet).toBeVisible()
-        await expect(sheet.locator('[data-dock-summary]')).toHaveText('2 playing · 3 friends')
+        await expect(sheet.locator('[data-dock-summary]')).toHaveText('2 playing · 1 online · 4 friends')
+        await expect(sheet.getByRole('list', { name: 'Online' })).toContainText('In the launcher')
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         expect(overflow).toBeLessThanOrEqual(1)
 

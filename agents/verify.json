@@ -1295,6 +1295,7 @@
     "app/components/shared/RegionPicker.tsx",
     "app/components/shared/SplitActionButton.tsx",
     "app/hooks/useFreshServers.ts",
+    "app/hooks/useOnlineHeartbeat.ts",
     "app/hooks/useRegionPicker.ts",
     "app/hooks/useSyncMe.ts",
     "app/utils/askToPlayFlow.ts",

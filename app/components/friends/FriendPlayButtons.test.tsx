@@ -15,9 +15,9 @@ const DATA: SyncMe = {
     mode: 2,
     max_list: 100,
     friends: [
-        { id: '900000000000000001', name: 'Ann', playing: { server_id: 'srv-1', map_name: 'CTF-BT-Their', spectator: false } },
-        { id: '900000000000000002', name: 'Bob', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true } },
-        { id: '900000000000000003', name: 'Cat', playing: null },
+        { id: '900000000000000001', name: 'Ann', playing: { server_id: 'srv-1', map_name: 'CTF-BT-Their', spectator: false }, online: false },
+        { id: '900000000000000002', name: 'Bob', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true }, online: false },
+        { id: '900000000000000003', name: 'Cat', playing: null, online: false },
     ],
     requests: { received: [], sent: [] },
     blocked: [],

@@ -1,17 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '@/app/utils/api'
 import {
-    SYNC_ME_MESSAGES, SyncMeError, addFriend, blockPlayer, fetchSyncMe, parseSyncMe, removeFriend, saveSyncMode,
-    syncMeErrorMessage, unblockPlayer, type SyncMe,
+    SYNC_ME_MESSAGES, SyncMeError, addFriend, blockPlayer, fetchSyncMe, markOffline, markOnline, parseSyncMe, removeFriend,
+    saveSyncMode, syncMeErrorMessage, unblockPlayer, type SyncMe,
 } from './syncMe'
 
 const BODY = {
     mode: 3,
     max_list: 100,
     friends: [
-        { id: '900000000000000001', name: 'Ann', playing: { server_id: 'srv-1', map_name: 'CTF-BT-Test', spectator: false } },
-        { id: '900000000000000002', name: 'Bob', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true } },
-        { id: '900000000000000003', name: 'Cat', playing: null },
+        { id: '900000000000000001', name: 'Ann', playing: { server_id: 'srv-1', map_name: 'CTF-BT-Test', spectator: false }, online: true },
+        { id: '900000000000000002', name: 'Bob', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true }, online: false },
+        { id: '900000000000000003', name: 'Cat', playing: null, online: true },
+        { id: '900000000000000009', name: 'Gus', playing: null, online: false },
     ],
     requests: {
         received: [{ id: '900000000000000004', name: 'Dan' }],
@@ -25,9 +26,10 @@ const PARSED: SyncMe = {
     mode: 3,
     max_list: 100,
     friends: [
-        { id: '900000000000000001', name: 'Ann', playing: { server_id: 'srv-1', map_name: 'CTF-BT-Test', spectator: false } },
-        { id: '900000000000000002', name: 'Bob', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true } },
-        { id: '900000000000000003', name: 'Cat', playing: null },
+        { id: '900000000000000001', name: 'Ann', playing: { server_id: 'srv-1', map_name: 'CTF-BT-Test', spectator: false }, online: true },
+        { id: '900000000000000002', name: 'Bob', playing: { server_id: 'srv-2', map_name: 'CTF-BT-Other', spectator: true }, online: false },
+        { id: '900000000000000003', name: 'Cat', playing: null, online: true },
+        { id: '900000000000000009', name: 'Gus', playing: null, online: false },
     ],
     requests: {
         received: [{ id: '900000000000000004', name: 'Dan' }],
@@ -73,7 +75,7 @@ describe('parseSyncMe', () => {
             added_you: [{ id: '43', name: 'Bob' }],
         })
         expect(parsed).toEqual({
-            mode: 2, max_list: null, friends: [{ id: '42', name: 'Ann', playing: null }], requests: { received: [], sent: [] }, blocked: [], joinable: [],
+            mode: 2, max_list: null, friends: [{ id: '42', name: 'Ann', playing: null, online: false }], requests: { received: [], sent: [] }, blocked: [], joinable: [],
         })
     })
 
@@ -95,13 +97,30 @@ describe('parseSyncMe', () => {
             mode: 2,
             max_list: null,
             friends: [
-                { id: '42', name: '42', playing: null },
-                { id: '43', name: 'N'.repeat(64), playing: { server_id: 's', map_name: 'm', spectator: false } },
+                { id: '42', name: '42', playing: null, online: false },
+                { id: '43', name: 'N'.repeat(64), playing: { server_id: 's', map_name: 'm', spectator: false }, online: false },
             ],
             requests: { received: [], sent: [{ id: '44', name: 'Sent' }] },
             blocked: [],
             joinable: [],
         })
+    })
+
+    it('reads a friend as online only when online is true, and a missing online as offline', () => {
+        const parsed = parseSyncMe({
+            mode: 2,
+            friends: [
+                { id: '41', name: 'True', playing: null, online: true },
+                { id: '42', name: 'Missing', playing: null },
+                { id: '43', name: 'One', playing: null, online: 1 },
+                { id: '44', name: 'Text', playing: null, online: 'true' },
+                { id: '45', name: 'Null', playing: null, online: null },
+                { id: '46', name: 'False', playing: null, online: false },
+            ],
+        })
+        expect(parsed?.friends.map(friend => [friend.name, friend.online])).toEqual([
+            ['True', true], ['Missing', false], ['One', false], ['Text', false], ['Null', false], ['False', false],
+        ])
     })
 
     it('reads who you can play with, dropping anything unknown, duplicated or malformed', () => {
@@ -220,6 +239,43 @@ describe('the /sync/me fetchers', () => {
     it('a 200 that is not the contract is unreadable', async () => {
         stubFetch(200, ['nope'])
         await expect(fetchSyncMe('token-1')).rejects.toThrow(SYNC_ME_MESSAGES.unreadable)
+    })
+
+    it.each([
+        ['markOnline', () => markOnline('token-1'), 'PUT', undefined],
+        ['markOffline', () => markOffline('token-1'), 'DELETE', true],
+    ] as const)('%s sends its method to /sync/me/online with the bearer and no body', async (_name, call, method, keepalive) => {
+        const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+        vi.stubGlobal('fetch', fetchMock)
+        await expect(call()).resolves.toBe(true)
+        const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+        expect(url).toBe(`${API_BASE_URL}/sync/me/online`)
+        expect(init.method).toBe(method)
+        expect(init.body).toBeUndefined()
+        expect(init.keepalive).toBe(keepalive)
+        expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token-1')
+    })
+
+    it.each([
+        ['markOnline', () => markOnline('token-1')],
+        ['markOffline', () => markOffline('token-1')],
+    ] as const)('%s never throws: a refusal or a network failure reads false', async (_name, call) => {
+        for (const status of [401, 429, 500, 503]) {
+            stubFetch(status, { message: 'nope' })
+            await expect(call()).resolves.toBe(false)
+        }
+        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+        await expect(call()).resolves.toBe(false)
+    })
+
+    it('markOnline hands its signal to the request', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+        vi.stubGlobal('fetch', fetchMock)
+        const controller = new AbortController()
+        controller.abort()
+        await markOnline('token-1', controller.signal)
+        const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+        expect(init.signal?.aborted).toBe(true)
     })
 
     it('a network failure reads as unreachable', async () => {
