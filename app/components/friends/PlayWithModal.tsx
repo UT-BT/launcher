@@ -149,7 +149,7 @@ function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithReq
     const watch = () => {
         if (!theirs) return
         setError(null)
-        void spectate(theirs).then(message => {
+        void spectate(theirs, target.id).then(message => {
             if (message) setError(message)
             else playWith.close()
         })

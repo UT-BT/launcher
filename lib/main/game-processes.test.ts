@@ -141,3 +141,44 @@ describe('the hold option', () => {
         )
     })
 })
+
+describe('the follow option', () => {
+    const FRIEND = '123456789012345678'
+
+    it('asks the game to view that account on the running-game link, after the spectator class', () => {
+        expect(runningGameJoinUrl('203.0.113.10', 7777, true, null, null, FRIEND)).toBe(
+            `unreal://203.0.113.10:7777?OverrideClass=Botpack.CHSpectator?UTBTFollow=${FRIEND}`,
+        )
+    })
+
+    it('asks the game to view that account on the launch link', () => {
+        expect(launchGameUrl('203.0.113.10', 7777, null, null, FRIEND)).toBe(`unreal://203.0.113.10:7777?UTBTFollow=${FRIEND}`)
+    })
+
+    it('never marks the join as a stream cam', () => {
+        expect(runningGameJoinUrl('203.0.113.10', 7777, true, null, null, FRIEND)).not.toContain('UTBTSpectator')
+        expect(launchGameUrl('203.0.113.10', 7777, null, null, FRIEND)).not.toContain('UTBTSpectator')
+    })
+
+    it('leaves both links as they were without it', () => {
+        expect(launchGameUrl('203.0.113.10', 7777, null, null, null)).toBe('unreal://203.0.113.10:7777')
+        expect(runningGameJoinUrl('203.0.113.10', 7777, true, null, null, null)).toBe(
+            'unreal://203.0.113.10:7777?OverrideClass=Botpack.CHSpectator',
+        )
+    })
+
+    it.each([
+        '',
+        'abc',
+        '-1',
+        '12345678901234567890123456',
+        '123?UTBTSpectator=True',
+        '123#x',
+        '123 ',
+        ' 123',
+        '123/203.0.113.99:7777',
+    ])('refuses %j, so the option cannot add options or change the server', value => {
+        expect(() => launchGameUrl('203.0.113.10', 7777, null, null, value)).toThrow(`Invalid follow option: ${value}`)
+        expect(() => runningGameJoinUrl('203.0.113.10', 7777, true, null, null, value)).toThrow(`Invalid follow option: ${value}`)
+    })
+})

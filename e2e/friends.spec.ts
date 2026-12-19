@@ -468,15 +468,38 @@ test.describe('desktop', () => {
 
 const FRIEND_ROWS_HARNESS = `/@fs/${path.resolve(__dirname, 'friendRowsHarness.html').replace(/\\/g, '/').replace(/^\/+/, '')}`
 
+interface FriendRowsCalls {
+    played: string[]
+    watched: string[]
+    launches: { kind: 'launch' | 'switch'; ip: string; port: number; asSpectator: boolean; follow: string | null }[]
+    ini: string[]
+}
+
 const friendRowsCalls = (page: Page) =>
-    page.evaluate(() => (window as unknown as { friendRowsHarness: { played: string[]; watched: string[] } }).friendRowsHarness)
+    page.evaluate(() => (window as unknown as { friendRowsHarness: FriendRowsCalls }).friendRowsHarness)
+
+const GATEWAY_SERVERS = [
+    { id: 's1', ip: '192.0.2.1', hostport: 7777, hostname: 'Server 1', map_name: 'CTF-BT-TestSkyline', players: [{ id: ANN.id, name: ANN.name, is_spectator: false }] },
+    { id: 's2', ip: '192.0.2.2', hostport: 7777, hostname: 'Server 2', map_name: 'CTF-BT-TestHarbor', players: [{ id: BOB.id, name: BOB.name, is_spectator: false }] },
+]
+
+async function openFriendRows(page: Page, game: 'open' | 'closed' = 'closed') {
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, async route => {
+        const url = new URL(route.request().url())
+        if (url.hostname === 'gateway.utbt.net' && url.pathname.replace(/\/$/, '') === '/server-info') {
+            await route.fulfill({ json: GATEWAY_SERVERS })
+            return
+        }
+        await route.abort()
+    })
+    await page.goto(`${FRIEND_ROWS_HARNESS}?game=${game}`)
+}
 
 test.describe('dock rows on the desktop app', () => {
     test.skip(({ isMobile }) => isMobile, 'the desktop app only')
 
     test('a friend you can join gets Play, and one you cannot gets Not joinable, disabled with its reason, behind Watch', async ({ page }) => {
-        await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort())
-        await page.goto(FRIEND_ROWS_HARNESS)
+        await openFriendRows(page)
         const playing = page.getByRole('list', { name: 'Playing now' })
         await expect(playing).toBeVisible()
 
@@ -496,7 +519,20 @@ test.describe('dock rows on the desktop app', () => {
         await notJoinable.click({ force: true })
         await expect(page.getByRole('menuitem', { name: `Watch ${BOB.name}` })).toBeEnabled()
         await page.getByRole('menuitem', { name: `Watch ${BOB.name}` }).click()
-        expect(await friendRowsCalls(page)).toEqual({ played: [ANN.id], watched: [BOB.id] })
+        await expect.poll(async () => (await friendRowsCalls(page)).launches).toEqual([
+            { kind: 'launch', ip: '192.0.2.2', port: 7777, asSpectator: false, follow: BOB.id },
+        ])
+        expect(await friendRowsCalls(page)).toMatchObject({ played: [ANN.id], watched: [BOB.id], ini: ['User.ini [DefaultPlayer] OverrideClass=Botpack.CHSpectator'] })
+    })
+
+    test('Watch on a friend moves the open game to their server as a spectator that views them', async ({ page }) => {
+        await openFriendRows(page, 'open')
+        const basalt = page.getByRole('list', { name: 'Playing now' }).locator(`[data-person="${BOB.id}"]`)
+        await basalt.getByRole('button', { name: `Watch ${BOB.name}` }).click()
+        await expect.poll(async () => (await friendRowsCalls(page)).launches).toEqual([
+            { kind: 'switch', ip: '192.0.2.2', port: 7777, asSpectator: true, follow: BOB.id },
+        ])
+        expect((await friendRowsCalls(page)).ini).toEqual([])
     })
 })
 

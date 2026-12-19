@@ -20,7 +20,7 @@ import { ConfirmLine, FRIEND_BUTTON, FRIEND_BUTTON_ACCENT, FRIEND_BUTTON_QUIET, 
 import { FriendPlayButtons, OwnOffHint, type FriendPlay } from './FriendPlayButtons'
 import { FriendSearch } from './FriendSearch'
 import { playWith } from './playWithState'
-import { spectateServerById } from './playWithGame'
+import { watchFriend } from './playWithGame'
 import { friendsDock, openFriendsSettings, useFriendsDock, type FriendsDockTab } from './friendsDockState'
 
 export const DOCK_LINES = {
@@ -381,7 +381,7 @@ export function FriendsDockPanel({ accessToken, selfId, sheet, installationStatu
             if (!friend.playing) return
             setBusy(prev => new Set(prev).add(friend.id))
             setErrors(prev => ({ ...prev, friends: undefined }))
-            void spectateServerById(friend.playing.server_id).then(message => {
+            void watchFriend(friend).then(message => {
                 setBusy(prev => {
                     const next = new Set(prev)
                     next.delete(friend.id)

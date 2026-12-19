@@ -5,7 +5,7 @@ import { ThemeProvider } from '@/app/theme/ThemeProvider'
 import { GROUP_LINES, PLAY_LINES, groupButton, groupPlayers, type PlayAnswers, type TogetherButton } from '@/app/utils/playTogether'
 import type { Server, ServerPlayer, SyncedGroup } from '@/app/utils/server-utils'
 import { GROUP_MENU, GroupActions, groupActions, type GroupWatch } from './GroupActions'
-import { GROUP_PICKER_EMPTY, GroupAskList, GroupPickerLine, GroupWatchList } from './GroupPickers'
+import { GROUP_PICKER_EMPTY, GroupAskList, GroupPickerLine, GroupWatchList, personToWatch } from './GroupPickers'
 
 vi.mock('@/app/components/ui/tooltip', () => ({
     Tooltip: ({ content, children }: { content: ReactNode; children: ReactNode }) => <span data-tooltip={String(content)}>{children}</span>,
@@ -127,6 +127,14 @@ describe('the Watch picker', () => {
         expect(text(rows[1][2])).toContain('Bravo')
         expect(rows[1][2]).toContain('aria-label="Poland · Certified Server #2"')
         expect(buttonsOf(markup)).toEqual(['Watch', 'Watch'])
+    })
+
+    it('views the one player a server lists, and nobody in particular on a server with more', () => {
+        expect(personToWatch(b)).toBe('100000000000000002')
+        expect(personToWatch(server(4, { player_count: 1, spectators: 1, players: [person('100000000000000004', 'Cedar'), person('100000000000000005', 'Onlooker', true)] }))).toBe('100000000000000004')
+        expect(personToWatch(server(5, { max_players: 4, player_count: 2, players: [person('100000000000000006', 'Dune'), person('100000000000000007', 'Ember')] }))).toBeNull()
+        expect(personToWatch(server(6, { max_players: 4, player_count: 3, players: [person('100000000000000008', 'Fern')] }))).toBeNull()
+        expect(personToWatch(free)).toBeNull()
     })
 })
 

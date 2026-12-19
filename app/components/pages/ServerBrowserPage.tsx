@@ -390,7 +390,7 @@ export function ServerBrowserPage({
                 <GroupActions
                     group={group}
                     together={groupTogether(group)}
-                    watch={rowJoin && { disabledReason: rowJoin.disabledReason, onWatch: rowJoin.onWatch }}
+                    watch={rowJoin && { disabledReason: rowJoin.disabledReason, onWatch: (server, follow) => handleJoin(server, true, { follow: follow ?? undefined }) }}
                     selfId={selfId}
                     answers={answers ?? NO_ANSWERS}
                     servers={caches.servers}

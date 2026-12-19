@@ -85,9 +85,14 @@ export function GroupAskList({ players, onChoose, friendIds }: {
     )
 }
 
+export function personToWatch(server: Server): string | null {
+    const players = server.players.filter(player => !player.is_spectator)
+    return players.length === 1 && server.player_count <= 1 ? players[0].id : null
+}
+
 export function GroupWatchList({ servers, onWatch, friendIds }: {
     servers: Server[]
-    onWatch: (server: Server) => void
+    onWatch: (server: Server, follow: string | null) => void
     friendIds: ReadonlySet<string> | null
 }) {
     if (servers.length === 0) return <Empty />
@@ -122,7 +127,7 @@ export function GroupWatchList({ servers, onWatch, friendIds }: {
                             label={GROUP_WATCH}
                             tooltip="Spectate this server"
                             disabled={false}
-                            onClick={() => onWatch(server)}
+                            onClick={() => onWatch(server, personToWatch(server))}
                             icon={<Eye aria-hidden className="size-3" />}
                             accent={false}
                         />

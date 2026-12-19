@@ -4,6 +4,7 @@ import { NavigationContext, type NavigationContextValue } from '../app/component
 import { ThemeProvider } from '../app/theme/ThemeProvider'
 import { FriendsTab } from '../app/components/friends/FriendsDockPanel'
 import type { FriendPlay } from '../app/components/friends/FriendPlayButtons'
+import { watchFriend } from '../app/components/friends/playWithGame'
 import type { SyncMe } from '../app/utils/syncMe'
 import '../app/styles/index.css'
 
@@ -25,15 +26,41 @@ const DATA: SyncMe = {
 const harness = {
     played: [] as string[],
     watched: [] as string[],
+    launches: [] as { kind: 'launch' | 'switch'; ip: string; port: number; asSpectator: boolean; follow: string | null }[],
+    ini: [] as string[],
 }
 
 Object.assign(window, { friendRowsHarness: harness })
+
+Object.assign(window, {
+    conveyor: {
+        ini: {
+            readIniValue: async () => undefined,
+            writeIniValue: async (file: string, section: string, key: string, value: string) => {
+                harness.ini.push(`${file} [${section}] ${key}=${value}`)
+            },
+        },
+        game: {
+            isGameRunning: async () => new URLSearchParams(window.location.search).get('game') === 'open',
+            launchGame: async (ip: string, port: number, _syncJoin: string | null, _syncHold: string | null, follow: string | null) => {
+                harness.launches.push({ kind: 'launch', ip, port, asSpectator: false, follow })
+            },
+            launchGameStandalone: async () => undefined,
+            joinRunningGame: async (ip: string, port: number, asSpectator: boolean, _syncJoin: string | null, _syncHold: string | null, follow: string | null) => {
+                harness.launches.push({ kind: 'switch', ip, port, asSpectator, follow })
+            },
+        },
+    },
+})
 
 const PLAY: FriendPlay = {
     disabledReason: null,
     ownOff: false,
     onPlay: target => harness.played.push(target.id),
-    onWatch: friend => harness.watched.push(friend.id),
+    onWatch: friend => {
+        harness.watched.push(friend.id)
+        void watchFriend(friend)
+    },
 }
 
 const NAVIGATION: NavigationContextValue = {

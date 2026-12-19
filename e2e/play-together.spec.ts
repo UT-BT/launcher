@@ -138,7 +138,7 @@ const GROUP_HARNESS = `/@fs/${path.resolve(__dirname, 'groupPickersHarness.html'
 
 interface GroupHarness {
     opened: { target: string; serverId: string; ask: boolean }[]
-    watched: string[]
+    watched: { serverId: string; follow: string | null }[]
 }
 
 async function openGroup(page: Page, which: 'play' | 'ask' | 'none') {
@@ -207,7 +207,7 @@ test.describe('a synced group header on the desktop app', () => {
         expect((await harnessCalls(page)).opened).toEqual([{ target: '900000000000000003', serverId: 's3', ask: true }])
     })
 
-    test('Watch opens a picker of the group servers with their player, map and flag, and spectates the one you pick', async ({ page }) => {
+    test('Watch opens a picker of the group servers with their player, map and flag, and spectates the one you pick, viewing its player', async ({ page }) => {
         const actions = await openGroup(page, 'ask')
         await actions.getByRole('button', { name: 'Join options for the synced group' }).click()
         await page.getByRole('menuitem', { name: 'Watch' }).click()
@@ -223,7 +223,7 @@ test.describe('a synced group header on the desktop app', () => {
 
         await rows.nth(1).getByRole('button', { name: 'Watch' }).click()
         await expect(page.locator('[data-group-picker]')).toHaveCount(0)
-        expect(await harnessCalls(page)).toEqual({ opened: [], watched: ['s2'] })
+        expect(await harnessCalls(page)).toEqual({ opened: [], watched: [{ serverId: 's2', follow: '900000000000000002' }] })
     })
 })
 
@@ -233,7 +233,7 @@ const HOLD_ID = '0123456789abcdef'
 const ASK_ID = 'fedcba9876543210'
 
 interface PlayWithCalls {
-    launches: { kind: 'launch' | 'switch'; ip: string; port: number; asSpectator: boolean; syncJoin: string | null; syncHold: string | null }[]
+    launches: { kind: 'launch' | 'switch'; ip: string; port: number; asSpectator: boolean; syncJoin: string | null; syncHold: string | null; follow: string | null }[]
     ini: string[]
 }
 
@@ -311,6 +311,25 @@ const stepTexts = (dialog: Locator) =>
 test.describe('the Play with window on the desktop app', () => {
     test.skip(({ isMobile }) => isMobile, 'the desktop app only')
 
+    test('Watch instead starts the closed game on their server as a spectator that views them', async ({ page }) => {
+        const { dialog } = await openPlayWith(page)
+        await dialog.getByRole('button', { name: `Watch ${ANN.name} instead` }).click()
+        await expect.poll(async () => (await playWithCalls(page)).launches).toEqual([
+            { kind: 'launch', ip: '192.0.2.1', port: 7777, asSpectator: false, syncJoin: null, syncHold: null, follow: ANN.id },
+        ])
+        expect((await playWithCalls(page)).ini).toEqual(['User.ini [DefaultPlayer] OverrideClass=Botpack.CHSpectator'])
+        await expect(dialog).toHaveCount(0)
+    })
+
+    test('Watch instead moves the open game to their server as a spectator that views them', async ({ page }) => {
+        const { dialog } = await openPlayWith(page, { game: 'open' })
+        await dialog.getByRole('button', { name: `Watch ${ANN.name} instead` }).click()
+        await expect.poll(async () => (await playWithCalls(page)).launches).toEqual([
+            { kind: 'switch', ip: '192.0.2.1', port: 7777, asSpectator: true, syncJoin: null, syncHold: null, follow: ANN.id },
+        ])
+        expect((await playWithCalls(page)).ini).toEqual([])
+    })
+
     test('Play together through a region with the game closed starts it on the group server there and ends linked', async ({ page }) => {
         test.setTimeout(45_000)
         const { dialog, state } = await openPlayWith(page)
@@ -324,7 +343,7 @@ test.describe('the Play with window on the desktop app', () => {
         await dialog.getByRole('button', { name: 'Play together' }).click()
 
         await expect.poll(async () => (await playWithCalls(page)).launches).toEqual([
-            { kind: 'launch', ip: '192.0.2.2', port: 7777, asSpectator: false, syncJoin: expect.stringMatching(new RegExp(`^${ANN.id}-[1-9]\\d{0,8}$`)), syncHold: HOLD_ID },
+            { kind: 'launch', ip: '192.0.2.2', port: 7777, asSpectator: false, syncJoin: expect.stringMatching(new RegExp(`^${ANN.id}-[1-9]\\d{0,8}$`)), syncHold: HOLD_ID, follow: null },
         ])
         expect((await playWithCalls(page)).ini).toContain('User.ini [DefaultPlayer] OverrideClass=')
         await expect.poll(() => stepTexts(dialog)).toEqual([
@@ -356,7 +375,7 @@ test.describe('the Play with window on the desktop app', () => {
         await expect(dialog.locator('[data-region="germany"]')).toBeVisible()
         await dialog.getByRole('button', { name: 'Play together' }).click()
         await expect.poll(async () => (await playWithCalls(page)).launches).toEqual([
-            { kind: 'switch', ip: '192.0.2.2', port: 7777, asSpectator: false, syncJoin: expect.stringMatching(new RegExp(`^${ANN.id}-[1-9]\\d{0,8}$`)), syncHold: HOLD_ID },
+            { kind: 'switch', ip: '192.0.2.2', port: 7777, asSpectator: false, syncJoin: expect.stringMatching(new RegExp(`^${ANN.id}-[1-9]\\d{0,8}$`)), syncHold: HOLD_ID, follow: null },
         ])
         expect((await playWithCalls(page)).ini).toEqual([])
         await expect.poll(async () => (await stepTexts(dialog))[2]).toBe('done Switching your game to the server, done')

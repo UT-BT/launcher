@@ -10,7 +10,7 @@ const search = new URLSearchParams(window.location.search)
 const gameOpen = search.get('game') === 'open'
 
 const harness = {
-    launches: [] as { kind: 'launch' | 'switch'; ip: string; port: number; asSpectator: boolean; syncJoin: string | null; syncHold: string | null }[],
+    launches: [] as { kind: 'launch' | 'switch'; ip: string; port: number; asSpectator: boolean; syncJoin: string | null; syncHold: string | null; follow: string | null }[],
     ini: [] as string[],
 }
 
@@ -26,12 +26,12 @@ Object.assign(window, {
         },
         game: {
             isGameRunning: async () => gameOpen,
-            launchGame: async (ip: string, port: number, syncJoin: string | null, syncHold: string | null) => {
-                harness.launches.push({ kind: 'launch', ip, port, asSpectator: false, syncJoin, syncHold })
+            launchGame: async (ip: string, port: number, syncJoin: string | null, syncHold: string | null, follow: string | null) => {
+                harness.launches.push({ kind: 'launch', ip, port, asSpectator: false, syncJoin, syncHold, follow })
             },
             launchGameStandalone: async () => undefined,
-            joinRunningGame: async (ip: string, port: number, asSpectator: boolean, syncJoin: string | null, syncHold: string | null) => {
-                harness.launches.push({ kind: 'switch', ip, port, asSpectator, syncJoin, syncHold })
+            joinRunningGame: async (ip: string, port: number, asSpectator: boolean, syncJoin: string | null, syncHold: string | null, follow: string | null) => {
+                harness.launches.push({ kind: 'switch', ip, port, asSpectator, syncJoin, syncHold, follow })
             },
             pingServer: async () => 40,
         },

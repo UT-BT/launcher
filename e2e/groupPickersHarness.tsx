@@ -49,7 +49,7 @@ const group = buildServerSections(SERVERS, DEFAULT_FILTERS).playing.flatMap(entr
 
 const harness = {
     opened: [] as { target: string; serverId: string; ask: boolean }[],
-    watched: [] as string[],
+    watched: [] as { serverId: string; follow: string | null }[],
 }
 
 Object.assign(window, { groupHarness: harness })
@@ -84,7 +84,7 @@ function GroupPickersHarness() {
             <GroupActions
                 group={group}
                 together={pick && groupButton(pick, { signedIn: true, ownOff: false, loaded: true, gameReason: null })}
-                watch={{ disabledReason: null, onWatch: server => harness.watched.push(server.id) }}
+                watch={{ disabledReason: null, onWatch: (server, follow) => harness.watched.push({ serverId: server.id, follow }) }}
                 selfId={null}
                 answers={answers}
                 servers={SERVERS}

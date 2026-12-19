@@ -358,7 +358,8 @@ buttons.
   every player in the group from whichever server you pick.", then each occupied server of the
   group (also those the filters hide) with its player, map and flag, and a Watch. Picking one
   closes the picker and spectates that server through the page's own Watch path
-  (`useServerJoin`), with the game open or not. A group with no occupied server has no Watch; a
+  (`useServerJoin`), with the game open or not, following its player when it lists exactly one
+  ([Watch](#watch)). A group with no occupied server has no Watch; a
   missing install disables it with the install reason.
 - Both pickers use `ui/modal.tsx` and load on the first open (`LazyModalGate`); they read the
   group live, so a refresh updates them. Desktop app only, like every Play button.
@@ -463,9 +464,10 @@ ready one), a refused hold whose error names the server, a Close during step 4 t
 reads, and an ask that waits with the spinner and is withdrawn on Cancel.
 
 The dock's Play buttons are desktop-only too, so `e2e/friends.spec.ts` checks them on
-`e2e/friendRowsHarness.html`, which mounts `FriendsTab` with a stand-in Play and Watch: a friend in
-`joinable` gets Play, which runs; one who isn't gets Not joinable, disabled with its reason in the
-menu, behind Watch.
+`e2e/friendRowsHarness.html`, which mounts `FriendsTab` with a stand-in Play and a Watch that runs
+`watchFriend` against a stand-in game: a friend in `joinable` gets Play, which runs; one who isn't
+gets Not joinable, disabled with its reason in the menu, behind Watch. Watch starts the closed game,
+or moves the open one, on the friend's server as a spectator that follows them.
 
 Errors stay in the dialog, above the pick shown again:
 
@@ -537,11 +539,21 @@ before any request.
 ### Watch
 
 Watch spectates through the existing Spec path (`joinServer(…, asSpectator: true)`), with no hold
-and no option. In the dock it reads the server list for the friend's `server_id` first ("That
-server isn't listed right now." when it is gone); its error shows in the Friends tab. "Watch
-<name> instead" in the dialog spectates their server and closes the dialog. On the Servers page,
-Watch is the row's own, or for a synced group the header's server picker
-([A synced group](#a-synced-group)).
+and no join option. A Watch that starts from a person also sends that person's account id as the
+follow option (`{ follow: id }`, [game.md](game.md#launching-and-joining)), so the game views them
+and keeps finding them again, also on another server of their sync group, until you pick another
+view yourself. The id is the one the server list shows for them (a friend's `id` is a
+`ServerPlayer.id`, as in `friendServerOf`); `playWithGame.test.ts` locks that.
+
+- **The dock** (`watchFriend` in `playWithGame.ts`) reads the server list for the friend's
+  `server_id` first ("That server isn't listed right now." when it is gone) and follows the friend;
+  its error shows in the Friends tab.
+- **"Watch <name> instead"** in the dialog spectates their server, follows them and closes the
+  dialog.
+- **A synced group's server picker** follows the row's player when the server lists exactly one
+  (`personToWatch` in `GroupPickers.tsx`); a server with more players is watched with no follow
+  ([A synced group](#a-synced-group)).
+- **A Servers page row's** Watch is the server's own and sends no follow.
 
 ## Phones and the web
 
