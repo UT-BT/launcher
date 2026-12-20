@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { Draft, DraftFile } from '@/app/utils/mapUploadTypes'
 import { mapUploadFixture } from '@/app/utils/fixtures/mapUploadFixtures'
 import { formValuesFromDraft } from './draftFormState'
-import { blockField, dispositionCounts, draftFieldId, groupObjects, readinessItems, shippedBytes, sortFiles, warningField } from './reportView'
+import {
+  blockField, codeReviewChip, codeReviewState, dispositionCounts, draftFieldId, findingLocation, findingsBySeverity, groupObjects, readinessItems, shippedBytes,
+  sortFiles, warningField,
+} from './reportView'
 
 function file(name: string, kind: DraftFile['kind'], disposition: DraftFile['disposition'], size = 10): DraftFile {
   return { file: name, kind, disposition, size, sha256: 'a'.repeat(64), reason_code: null, reason: null }
@@ -76,6 +79,9 @@ describe('fields', () => {
     expect(blockField('forbidden_code')).toBe('code')
     expect(warningField('code_hooks')).toBe('code')
     expect(warningField('dangerous_code')).toBe('code')
+    expect(blockField('code_review_pending')).toBeNull()
+    expect(blockField('code_review_flagged')).toBe('code')
+    expect(blockField('code_review_denied')).toBe('code')
   })
 
   it('gives every field an id unique to its draft', () => {
@@ -134,7 +140,70 @@ describe('readinessItems', () => {
     expect(item(ready)).toBeUndefined()
   })
 
+  it('waits for the AI review, then asks an Admin to read or override it', () => {
+    const item = (draft: Draft, change: Partial<ReturnType<typeof formValuesFromDraft>> = {}) =>
+      readinessItems(draft, { ...formValuesFromDraft(draft), ...change }).find((entry) => entry.id === 'code-review')
+    expect(item(mapUploadFixture('draftCodeReviewPending'))).toEqual({ id: 'code-review', state: 'todo', label: 'The AI review is still running', field: 'review' })
+    const flagged = mapUploadFixture('draftCodeReviewFlagged')
+    expect(item(flagged)).toEqual({ id: 'code-review', state: 'todo', label: 'An Admin must read the AI review', field: 'code' })
+    expect(item(flagged, { codeReviewAcknowledged: true })).toEqual({ id: 'code-review', state: 'ok', label: 'An Admin read the AI review', field: 'code' })
+    const denied = mapUploadFixture('draftCodeReviewDenied')
+    expect(item(denied)).toEqual({ id: 'code-review', state: 'todo', label: "An Admin must override the AI's decision", field: 'code' })
+    expect(item(denied, { codeReviewAcknowledged: true })).toMatchObject({ state: 'todo' })
+    expect(item(denied, { codeReviewOverride: 'I read the code with the author.' }))
+      .toEqual({ id: 'code-review', state: 'ok', label: "An Admin overrode the AI's decision", field: 'code' })
+    expect(item(ready)).toBeUndefined()
+    expect(item(mapUploadFixture('draftScreenshotEmbedded'))).toBeUndefined()
+  })
+
   it('keeps the screenshot optional', () => {
     expect(states({ ...ready, screenshot: { source: 'none', embedded_available: false } })).toMatchObject({ screenshot: 'optional' })
+  })
+})
+
+describe('the AI review panel', () => {
+  const review = (draft: Draft) => {
+    if (!draft.report.code_review) throw new Error('no review')
+    return draft.report.code_review
+  }
+
+  it('names each state, a failure shown as a review', () => {
+    expect(codeReviewState(review(mapUploadFixture('draftCodeReviewPending')))).toBe('pending')
+    expect(codeReviewState({ ...review(mapUploadFixture('draftCodeReviewPending')), status: 'pending' })).toBe('pending')
+    expect(codeReviewState(review(mapUploadFixture('draft')))).toBe('allow')
+    expect(codeReviewState(review(mapUploadFixture('draftCodeReviewFlagged')))).toBe('review')
+    expect(codeReviewState(review(mapUploadFixture('draftCodeReviewDenied')))).toBe('deny')
+    expect(codeReviewState(review(mapUploadFixture('draftPatch')))).toBe('overridden')
+    expect(codeReviewState(review(mapUploadFixture('draftScreenshotDelete')))).toBe('failed')
+    expect(codeReviewState({ ...review(mapUploadFixture('draftScreenshotDelete')), verdict: null })).toBe('failed')
+  })
+
+  it('shows the verdict chip for each state, and none while pending', () => {
+    expect(codeReviewChip('pending')).toBeNull()
+    expect(codeReviewChip('allow')).toEqual({ label: 'Allowed', tone: 'emerald' })
+    expect(codeReviewChip('review')).toEqual({ label: 'Needs a review', tone: 'amber' })
+    expect(codeReviewChip('failed')).toEqual({ label: 'Needs a review', tone: 'amber' })
+    expect(codeReviewChip('deny')).toEqual({ label: 'Denied', tone: 'red' })
+    expect(codeReviewChip('overridden')).toEqual({ label: 'Denied', tone: 'red' })
+  })
+
+  it('groups the findings by severity, the worst first, and leaves out empty ones', () => {
+    const [finding] = review(mapUploadFixture('draftCodeReviewDenied')).findings
+    const findings = [
+      { ...finding, severity: 'low' as const, function: 'A' },
+      { ...finding, severity: 'critical' as const, function: 'B' },
+      { ...finding, severity: 'low' as const, function: 'C' },
+      { ...finding, severity: 'info' as const, function: 'D' },
+    ]
+    expect(findingsBySeverity(findings).map(({ severity, findings: group }) => [severity, group.map((f) => f.function)])).toEqual([
+      ['critical', ['B']], ['low', ['A', 'C']], ['info', ['D']],
+    ])
+    expect(findingsBySeverity([])).toEqual([])
+  })
+
+  it('places a finding at class.function, or at the class alone', () => {
+    const [finding] = review(mapUploadFixture('draftCodeReviewFlagged')).findings
+    expect(findingLocation(finding)).toBe('FooTrigger.Fire')
+    expect(findingLocation({ ...finding, function: '' })).toBe('FooTrigger')
   })
 })

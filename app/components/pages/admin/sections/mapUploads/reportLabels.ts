@@ -1,5 +1,5 @@
 import type {
-  BlockCode, CodeCapability, Draft, DraftBlock, DraftFile, DraftStatus, DraftWarning, FileDisposition, FileKind, WarningCode,
+  BlockCode, CodeCapability, CodeReviewRule, CodeReviewSeverity, Draft, DraftBlock, DraftFile, DraftStatus, DraftWarning, FileDisposition, FileKind, WarningCode,
 } from '@/app/utils/mapUploadTypes'
 import type { Tone } from '../../types'
 
@@ -45,6 +45,9 @@ export const BLOCK_TITLE: Record<BlockCode, string> = {
   difficulty_missing: 'The difficulty is not set',
   dangerous_code: 'The code can do something dangerous and needs an Admin to read it',
   forbidden_code: 'Forbidden code',
+  code_review_pending: "The AI review is still reading the map's code",
+  code_review_flagged: 'The AI review asks an Admin to read the code',
+  code_review_denied: "The AI review denied the map's code",
 }
 
 export const FORBIDDEN_CODE_LINE = 'This upload contains a native program or loader/anti-cheat code. Remove it to publish.'
@@ -68,6 +71,29 @@ export const CAPABILITY_LABEL: Record<CodeCapability, string> = {
   computed_sink: 'Builds commands or names at runtime',
   native_code: 'Native code',
   undecodable: "Code that can't be read",
+}
+
+export const CODE_REVIEW_PENDING_LINE = "Reading the map's code, about a minute"
+
+export const CODE_REVIEW_SEVERITY_LABEL: Record<CodeReviewSeverity, { label: string; tone: Tone | 'muted' }> = {
+  info: { label: 'Info', tone: 'muted' },
+  low: { label: 'Low', tone: 'accent' },
+  medium: { label: 'Medium', tone: 'amber' },
+  high: { label: 'High', tone: 'red' },
+  critical: { label: 'Critical', tone: 'red' },
+}
+
+export const CODE_REVIEW_RULE_LABEL: Record<CodeReviewRule, string> = {
+  1: "Reads settings that aren't the map's own",
+  2: "Runs console commands that aren't gameplay",
+  3: 'Writes files or logs',
+  4: 'Opens network connections',
+  5: 'Uses the clipboard',
+  6: "Touches UTBT's own classes or the anti-cheat",
+  7: "Reaches the player's PC beyond drawing and sound",
+  8: 'Sends player data out of the game',
+  obfuscation: 'Hides what it does',
+  other: 'Something else',
 }
 
 export const CODE_BLIND_SPOTS = "The check reads the compiled code, but it can't know the value of a string built while the game runs, or what a package already on the servers or the game itself does when this code calls it, so read the code itself."

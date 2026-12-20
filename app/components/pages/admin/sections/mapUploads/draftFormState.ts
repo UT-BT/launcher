@@ -1,6 +1,6 @@
 import type { MapUploadDraftPatch, PublishDraftResult } from '@/app/utils/api'
 import {
-  CODE_CAPABILITIES, type BlockCode, type CodeCapability, type Draft, type DraftAcknowledgements, type DraftBlock, type VersionMode,
+  CODE_CAPABILITIES, type BlockCode, type CodeCapability, type CodeReview, type Draft, type DraftAcknowledgements, type DraftBlock, type VersionMode,
 } from '@/app/utils/mapUploadTypes'
 import { mapFileOf } from './reportLabels'
 import type { AuthorUser } from '../../components/AuthorPicker'
@@ -21,6 +21,8 @@ export interface DraftFormValues {
   versionMode: VersionMode | null
   codePackageAcknowledged: boolean
   dangerousCodeAcknowledged: boolean
+  codeReviewAcknowledged: boolean
+  codeReviewOverride: string | null
 }
 
 export function formValuesFromDraft(draft: Draft): DraftFormValues {
@@ -38,6 +40,8 @@ export function formValuesFromDraft(draft: Draft): DraftFormValues {
     versionMode: draft.version.mode,
     codePackageAcknowledged: draft.acknowledgements.code_package,
     dangerousCodeAcknowledged: draft.acknowledgements.dangerous_code,
+    codeReviewAcknowledged: draft.acknowledgements.code_review,
+    codeReviewOverride: draft.acknowledgements.code_review_override,
   }
 }
 
@@ -63,17 +67,19 @@ function patchFields(values: DraftFormValues): Record<string, unknown> {
   }
 }
 
-const ACKNOWLEDGEMENT_VALUES: Record<keyof DraftAcknowledgements, 'codePackageAcknowledged' | 'dangerousCodeAcknowledged'> = {
+const ACKNOWLEDGEMENT_VALUES = {
   code_package: 'codePackageAcknowledged',
   dangerous_code: 'dangerousCodeAcknowledged',
-}
+  code_review: 'codeReviewAcknowledged',
+  code_review_override: 'codeReviewOverride',
+} as const satisfies { [K in keyof DraftAcknowledgements]: keyof DraftFormValues }
 
 function acknowledgementChanges(base: DraftFormValues, next: DraftFormValues): Partial<DraftAcknowledgements> {
-  const changes: Partial<DraftAcknowledgements> = {}
-  for (const [key, value] of Object.entries(ACKNOWLEDGEMENT_VALUES) as [keyof DraftAcknowledgements, keyof DraftFormValues][]) {
-    if (next[value] !== base[value]) changes[key] = next[value] as boolean
+  const changes: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(ACKNOWLEDGEMENT_VALUES)) {
+    if (next[value] !== base[value]) changes[key] = next[value]
   }
-  return changes
+  return changes as Partial<DraftAcknowledgements>
 }
 
 export function draftPatch(base: DraftFormValues, next: DraftFormValues): MapUploadDraftPatch {
@@ -149,8 +155,67 @@ export function codeFiles(draft: Draft): string[] {
 
 export const ADMIN_ONLY_REASON = 'Only an Admin can tick this. Ask an Admin to read the code.'
 
-export function dangerousCodeAcknowledgement(isAdmin: boolean): { enabled: boolean; reason: string | null } {
-  return isAdmin ? { enabled: true, reason: null } : { enabled: false, reason: ADMIN_ONLY_REASON }
+function adminOnly(isAdmin: boolean, reason: string): PublishGate {
+  return isAdmin ? { enabled: true, reason: null } : { enabled: false, reason }
+}
+
+export function dangerousCodeAcknowledgement(isAdmin: boolean): PublishGate {
+  return adminOnly(isAdmin, ADMIN_ONLY_REASON)
+}
+
+function codeReviewOf(draft: Draft): CodeReview | null {
+  return draft.report.code_review
+}
+
+function hasBlock(draft: Draft, code: BlockCode): boolean {
+  return draft.blocks.some((b) => b.code === code)
+}
+
+export function isCodeReviewPending(draft: Draft): boolean {
+  const review = codeReviewOf(draft)
+  return hasBlock(draft, 'code_review_pending') || review?.status === 'pending' || review?.status === 'running'
+}
+
+export function isCodeReviewFlagged(draft: Draft): boolean {
+  const review = codeReviewOf(draft)
+  if (isCodeReviewPending(draft)) return false
+  return hasBlock(draft, 'code_review_flagged') || review?.status === 'failed' || (review?.status === 'done' && review.verdict === 'review')
+}
+
+export function isCodeReviewDenied(draft: Draft): boolean {
+  const review = codeReviewOf(draft)
+  if (isCodeReviewPending(draft)) return false
+  return hasBlock(draft, 'code_review_denied') || (review?.status === 'done' && review.verdict === 'deny')
+}
+
+export function hasCodeReviewControls(draft: Draft): boolean {
+  return isCodeReviewFlagged(draft) || isCodeReviewDenied(draft)
+}
+
+export function shouldPollDraft(draft: Draft | null): boolean {
+  return draft !== null && (draft.status === 'analyzing' || isCodeReviewPending(draft))
+}
+
+const CODE_REVIEW_ADMIN_REASON = 'Only an Admin can tick this. Ask an Admin to read the AI review.'
+const CODE_REVIEW_OVERRIDE_ADMIN_REASON = "Only an Admin can override the AI's decision. Ask an Admin to read the AI review."
+
+export function codeReviewAcknowledgement(isAdmin: boolean): PublishGate {
+  return adminOnly(isAdmin, CODE_REVIEW_ADMIN_REASON)
+}
+
+export function codeReviewOverrideAccess(isAdmin: boolean): PublishGate {
+  return adminOnly(isAdmin, CODE_REVIEW_OVERRIDE_ADMIN_REASON)
+}
+
+export const OVERRIDE_REASON_MIN = 10
+export const OVERRIDE_REASON_MAX = 1000
+
+export function overrideReasonProblem(text: string): string | null {
+  const length = text.trim().length
+  if (length === 0) return "Write why you're overriding the AI's decision."
+  if (length < OVERRIDE_REASON_MIN) return `Write at least ${OVERRIDE_REASON_MIN} characters.`
+  if (length > OVERRIDE_REASON_MAX) return `Keep it to ${OVERRIDE_REASON_MAX} characters.`
+  return null
 }
 
 export interface PublishGate {
@@ -167,6 +232,9 @@ export function publishGate(draft: Draft): PublishGate {
   if (hasForbiddenCode(draft)) return closed('Remove the forbidden code first. No tick clears it.')
   if (hasCodePackage(draft) && !draft.acknowledgements.code_package) return closed('Review the code package first.')
   if (hasDangerousCode(draft) && !draft.acknowledgements.dangerous_code) return closed("An Admin must read the map's code first.")
+  if (isCodeReviewPending(draft)) return closed('The AI review is still running.')
+  if (isCodeReviewDenied(draft) && draft.acknowledgements.code_review_override === null) return closed("An Admin must override the AI's decision.")
+  if (isCodeReviewFlagged(draft) && !draft.acknowledgements.code_review) return closed('An Admin must read the AI review.')
   if (draft.version.target !== null && draft.version.mode === null) return closed('Choose what happens to the old map.')
   if (draft.status !== 'ready' || draft.blocks.length > 0) return closed('Fix the blocks first.')
   return { enabled: true, reason: null }

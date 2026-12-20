@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { mapUploadFixture } from '@/app/utils/fixtures/mapUploadFixtures'
 import {
-  BLOCK_CODES, CODE_CAPABILITIES, DRAFT_STATUSES, FILE_DISPOSITIONS, FILE_KINDS, WARNING_CODES, type Draft, type DraftBlock,
+  BLOCK_CODES, CODE_CAPABILITIES, CODE_REVIEW_RULES, CODE_REVIEW_SEVERITIES, DRAFT_STATUSES, FILE_DISPOSITIONS, FILE_KINDS, WARNING_CODES, type Draft, type DraftBlock,
 } from '@/app/utils/mapUploadTypes'
 import {
-  BLOCK_TITLE, CAPABILITY_LABEL, CODE_BLIND_SPOTS, DISPOSITION_LABEL, DRAFT_STATUS_LABEL, FILE_KIND_LABEL, FORBIDDEN_CODE_LINE, WARNING_TITLE,
+  BLOCK_TITLE, CAPABILITY_LABEL, CODE_BLIND_SPOTS, CODE_REVIEW_PENDING_LINE, CODE_REVIEW_RULE_LABEL, CODE_REVIEW_SEVERITY_LABEL, DISPOSITION_LABEL, DRAFT_STATUS_LABEL, FILE_KIND_LABEL, FORBIDDEN_CODE_LINE, WARNING_TITLE,
   blockMessage, blockTitle, countLabel, fileReason, warningTitle,
 } from './reportLabels'
 
@@ -17,6 +17,8 @@ describe('report labels', () => {
       ...BLOCK_CODES.map((c) => BLOCK_TITLE[c]),
       ...WARNING_CODES.map((c) => WARNING_TITLE[c]),
       ...CODE_CAPABILITIES.map((c) => CAPABILITY_LABEL[c]),
+      ...CODE_REVIEW_SEVERITIES.map((s) => CODE_REVIEW_SEVERITY_LABEL[s].label),
+      ...CODE_REVIEW_RULES.map((r) => CODE_REVIEW_RULE_LABEL[r]),
     ]
     for (const label of labels) {
       expect(label.trim()).not.toBe('')
@@ -72,6 +74,28 @@ describe('code titles', () => {
     expect(CODE_BLIND_SPOTS).toMatch(/reads the compiled code/)
     expect(CODE_BLIND_SPOTS).toMatch(/string built while the game runs/)
     expect(CODE_BLIND_SPOTS).not.toMatch(/called by number/)
+  })
+})
+
+describe('AI review labels', () => {
+  it('titles the three AI review blocks', () => {
+    expect(BLOCK_TITLE.code_review_pending).toBe("The AI review is still reading the map's code")
+    expect(BLOCK_TITLE.code_review_flagged).toBe('The AI review asks an Admin to read the code')
+    expect(BLOCK_TITLE.code_review_denied).toBe("The AI review denied the map's code")
+  })
+
+  it('says each policy rule in plain words, never as a number', () => {
+    for (const rule of CODE_REVIEW_RULES) expect(CODE_REVIEW_RULE_LABEL[rule]).not.toMatch(/^\d|rule/i)
+    expect(CODE_REVIEW_RULE_LABEL['4']).toBe('Opens network connections')
+    expect(new Set(Object.values(CODE_REVIEW_RULE_LABEL)).size).toBe(CODE_REVIEW_RULES.length)
+  })
+
+  it('tones the severities from red to muted', () => {
+    expect(CODE_REVIEW_SEVERITIES.map((s) => CODE_REVIEW_SEVERITY_LABEL[s].tone)).toEqual(['muted', 'accent', 'amber', 'red', 'red'])
+  })
+
+  it('says how long the review takes', () => {
+    expect(CODE_REVIEW_PENDING_LINE).toBe("Reading the map's code, about a minute")
   })
 })
 

@@ -16,7 +16,12 @@ import {
 import {
     ACTIVATION_KINDS,
     BLOCK_CODES,
+    ACKNOWLEDGEMENT_KEYS,
     CODE_CAPABILITIES,
+    CODE_REVIEW_RULES,
+    CODE_REVIEW_SEVERITIES,
+    CODE_REVIEW_STATUSES,
+    CODE_REVIEW_VERDICTS,
     DRAFT_STATUSES,
     DRIFT_LOCATION_STATES,
     DROPPED_REASON_CODES,
@@ -28,12 +33,16 @@ import {
     SCREENSHOT_SOURCES,
     VERSION_MODES,
     WARNING_CODES,
+    type CodeReview,
+    type CodeReviewFinding,
+    type CodeReviewGameplay,
     type Draft,
     type DraftAcknowledgements,
     type DraftBlock,
     type DraftDeleted,
     type DraftFile,
     type DraftMetadata,
+    type DraftReportData,
     type DraftScreenshot,
     type DraftSummary,
     type DraftUploadResult,
@@ -55,11 +64,14 @@ const FIXTURE_DIR = resolve(__dirname, 'mapUploads')
 const PINNED_SHA256: Record<string, string> = {
     'upload.json': '2bca3ee15229414b106d7a55bec591c119b007698ef20d050099004333fbc7b0',
     'drafts.json': 'ef80b3ce0aed0017d2cf97ead1fbf12d417484f9a8d4d9ef1ff779a0ddd053b6',
-    'draft.json': 'd211b44c933ba9d63d7eb3550e9b89a2cbe9d5ab0aedd337ab12c8bd1e667e41',
-    'draft_patch.json': '0970ee1746a9fec3b27c85216945d782862c1947303664a32b0d5b8bd16be264',
-    'draft_screenshot_put.json': '9642577f2a3fe56a9180a10fcc233ad4e0060e03180092879e99a2021dbfd518',
-    'draft_screenshot_embedded.json': '8c12cfa1d001d2f39b3a6ad9750ed8765abafc07b80eb60cba437de478f78bbf',
-    'draft_screenshot_delete.json': '3870151aaf1ba6063a3e7314a64b4b03190c6059c3892b1fceab0e4a834c96a5',
+    'draft.json': '6fcf8c466b3006c89d6bce34ee428fec53fb2bc9ad7754a2bacba30a8af0b9b7',
+    'draft_patch.json': 'a7bc509aeb77b7e6ea8d64126522bb56078e5c05cc0ea0e23c928c68b05dd026',
+    'draft_screenshot_put.json': 'ed2e00240b6dd5e9f5b05e45aeecad2ace6d7ba1c5fab9da0081fb4b2be339a2',
+    'draft_screenshot_embedded.json': '904029112f64bf2972a87263f5e205a8d7d32ada1704458925eef654af813399',
+    'draft_screenshot_delete.json': '2535a5bcf7e40559d0de597eac7077e7df7124f4f76d08b452b0aea2803f4ed8',
+    'draft_code_review_pending.json': '3d0af7582dc740bd3153319add7fa66a3edd165c47b75475358f5d6aec840336',
+    'draft_code_review_flagged.json': '70d416c6afb2f4ed6ac8096979b9c6adc9885b3a960ccf904c2f313798d7536a',
+    'draft_code_review_denied.json': '6a383497e3493d4be216723b3d8fed23ffd820d3589f53c09c7361e1e8bb4201',
     'discard.json': '2297675dc60deb70e2ee84e9ce601540057c4e939affba0a2cd9654675b3db1a',
     'publish_start.json': '81818ee7bfa6fd9caa4242a0a0016afdbee8b06030a49301ad921297507df2c0',
     'publishes.json': '03a5828afb82bf3b85bbb9080b3cbe34542ea14c5cc693e57be8f5f3f0650efa',
@@ -68,7 +80,7 @@ const PINNED_SHA256: Record<string, string> = {
     'drift.json': '4860d949063b31f5581227b1b96d6079b055634ef351983772f37514ff7d2f0e',
     'error_no_map.json': '0b9b2793d648cd45df432aa1f9e6833f07b2b01b86aee34d432ad30f4832dcb2',
     'error_bad_archive.json': '01311e966f6458e6bd6b869ba03a20d45edc965adbfff9759de3372a341d6db0',
-    'error_draft_invalid.json': 'a39e3ecb2ff103d998e0c8e8233b3c132e38f60d47dc356f1a3f1654123d9c21',
+    'error_draft_invalid.json': '368d39d775e86e8f708835fdd22d8186dbc82e23664caee11682ea2daa7a942b',
     'error_too_early.json': 'dacd46a113d90cdfc4af0471af5d8f4f7aa8afd0db0e9132991ef1e5b397ed71',
     'error_stragglers_changed.json': 'aa1fcf294c40ab8204ab9cc0abf703662c24159dca158d16e59073e43c3941db',
     'error_not_distributing.json': 'f3306afca38831cdda189ab93a1f2a0c14a85a3e80d123e6f015a95a6002bfed',
@@ -168,6 +180,35 @@ const draftBlock = object<DraftBlock>({
     capabilities: arrayOf(oneOf(CODE_CAPABILITIES)),
 })
 
+const number: Check<number> = (value, path) => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) fail(path, `expected a number, got ${JSON.stringify(value)}`)
+}
+
+const codeReview = object<CodeReview>({
+    status: oneOf(CODE_REVIEW_STATUSES),
+    verdict: nullable(oneOf(CODE_REVIEW_VERDICTS)),
+    reason: nullable(str),
+    summary: str,
+    gameplay: arrayOf(object<CodeReviewGameplay>({ class: str, description: str })),
+    findings: arrayOf(
+        object<CodeReviewFinding>({
+            severity: oneOf(CODE_REVIEW_SEVERITIES),
+            rule: oneOf(CODE_REVIEW_RULES),
+            package: str,
+            class: str,
+            function: str,
+            evidence: arrayOf(str),
+            explanation: str,
+        })
+    ),
+    model: nullable(str),
+    finished_at: nullable(timestamp),
+    override_reason: nullable(str),
+    cost_usd: nullable(number),
+    input_tokens: nullable(int),
+    output_tokens: nullable(int),
+})
+
 const draftWarning = object<DraftWarning>({ code: oneOf(WARNING_CODES), message: str, package: nullable(str) })
 
 const draftMetadata = object<DraftMetadata>({
@@ -197,7 +238,13 @@ const draftShape = object<Draft>({
     metadata: draftMetadata,
     screenshot: object<DraftScreenshot>({ source: oneOf(SCREENSHOT_SOURCES), embedded_available: bool }),
     version: object<DraftVersion>({ target: nullable(str), mode: nullable(oneOf(VERSION_MODES)), candidates: arrayOf(str) }),
-    acknowledgements: object<DraftAcknowledgements>({ code_package: bool, dangerous_code: bool }),
+    acknowledgements: object<DraftAcknowledgements>({
+        code_package: bool,
+        dangerous_code: bool,
+        code_review: bool,
+        code_review_override: nullable(str),
+    }),
+    report: object<DraftReportData>({ code_review: nullable(codeReview) }),
     publish_id: nullable(int),
 })
 
@@ -271,6 +318,9 @@ const SUCCESS_SHAPES: { [N in MapUploadSuccessFixtureName]: Check<MapUploadSucce
     draftScreenshotPut: draftShape,
     draftScreenshotEmbedded: draftShape,
     draftScreenshotDelete: draftShape,
+    draftCodeReviewPending: draftShape,
+    draftCodeReviewFlagged: draftShape,
+    draftCodeReviewDenied: draftShape,
     discard: object<DraftDeleted>({ deleted: bool }),
     publishStart: object<PublishStarted>({ publish_id: int }),
     publishes: arrayOf(publishSummary),
@@ -367,10 +417,39 @@ describe('map upload fixtures', () => {
         expect(blocked.blocks.find((block) => block.code === 'forbidden_code')).toMatchObject({
             package: 'BarMod', capabilities: [], objects: ['R5a: native_code in BarMod.BarRelay.Connect'],
         })
-        expect(Object.keys(blocked.acknowledgements).sort()).toEqual(['code_package', 'dangerous_code'])
+        expect(Object.keys(blocked.acknowledgements).sort()).toEqual([...ACKNOWLEDGEMENT_KEYS].sort())
+        expect(blocked.report.code_review).toBeNull()
         expect(blocked.warnings.map((warning) => warning.code)).toContain('code_hooks')
         expect(publish.hosts.map((host) => host.state).sort()).toEqual([...PUBLISH_HOST_STATES].sort())
         expect(drift.some((row) => row.locations.some((location) => location.state === 'conflict'))).toBe(true)
+    })
+
+    it('covers every AI review state the report shows', () => {
+        const reviews = {
+            pending: mapUploadFixture('draftCodeReviewPending'),
+            flagged: mapUploadFixture('draftCodeReviewFlagged'),
+            denied: mapUploadFixture('draftCodeReviewDenied'),
+            allowed: mapUploadFixture('draft'),
+            overridden: mapUploadFixture('draftPatch'),
+            failed: mapUploadFixture('draftScreenshotDelete'),
+        }
+
+        expect(reviews.pending.report.code_review).toMatchObject({ status: 'running', verdict: null, model: null })
+        expect(reviews.pending.blocks.map((block) => block.code)).toEqual(['code_review_pending'])
+        expect(reviews.flagged.report.code_review).toMatchObject({ status: 'done', verdict: 'review' })
+        expect(reviews.flagged.blocks.map((block) => block.code)).toContain('code_review_flagged')
+        expect(reviews.denied.report.code_review).toMatchObject({ status: 'done', verdict: 'deny', override_reason: null })
+        expect(reviews.denied.blocks.map((block) => block.code)).toContain('code_review_denied')
+        expect(reviews.allowed.report.code_review).toMatchObject({ status: 'done', verdict: 'allow' })
+        expect(reviews.overridden.report.code_review?.override_reason).toBe(reviews.overridden.acknowledgements.code_review_override)
+        expect(reviews.failed.report.code_review).toMatchObject({ status: 'failed', verdict: 'review', reason: 'AI review is turned off' })
+        expect(reviews.failed.acknowledgements.code_review).toBe(true)
+        expect(mapUploadErrorFixture('errorDraftInvalid').data?.report.code_review?.status).toBe('pending')
+    })
+
+    it('sends cost and tokens only on the Admin view', () => {
+        expect(mapUploadFixture('draft').report.code_review?.cost_usd).toBe(0.284)
+        expect(mapUploadFixture('draftScreenshotPut').report.code_review).toMatchObject({ cost_usd: null, input_tokens: null, output_tokens: null })
     })
 
     it('hands out copies, so a test cannot change the fixture for the next one', () => {

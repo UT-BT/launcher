@@ -762,6 +762,7 @@
     "app/components/pages/admin/components/TagEditor.tsx",
     "app/components/pages/admin/registry.tsx",
     "app/components/pages/admin/sections/MapsManagementSection.tsx",
+    "app/components/pages/admin/sections/mapUploads/AiReviewPanel.tsx",
     "app/components/pages/admin/sections/mapUploads/DiscardDraftDialog.tsx",
     "app/components/pages/admin/sections/mapUploads/DraftChecks.tsx",
     "app/components/pages/admin/sections/mapUploads/DraftForm.tsx",
@@ -789,6 +790,7 @@
     "app/utils/fixtures/mapUploadFixtures.ts",
     "app/utils/mapUploadTypes.ts",
     "app/utils/roles.ts",
+    "e2e/admin-map-upload-ai-review.spec.ts",
     "e2e/admin-map-upload-code.spec.ts"
   ],
   "agents/features/pick-ban-api.md": [

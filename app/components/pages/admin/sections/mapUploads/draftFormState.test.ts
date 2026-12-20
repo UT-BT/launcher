@@ -6,6 +6,8 @@ import {
   hasMapTitle,
   DRAFT_CHANGED_MESSAGE, TEXT_DEBOUNCE_MS, codeFiles, createDraftAutosave, dangerousCapabilities, dangerousCodeAcknowledgement, draftPatch,
   forbiddenPackages, formValuesFromDraft, hasAuthor, hasCodePackage, hasDangerousCode, hasForbiddenCode, nameBlocks, publishGate, publishNextStep, publishOutcome, requiredPlayersMismatch, suggestMapName,
+  OVERRIDE_REASON_MAX, OVERRIDE_REASON_MIN, codeReviewAcknowledgement, codeReviewOverrideAccess, hasCodeReviewControls, isCodeReviewDenied, isCodeReviewFlagged,
+  isCodeReviewPending, overrideReasonProblem, shouldPollDraft,
   type DraftAutosaveState, type DraftFormValues,
 } from './draftFormState'
 
@@ -22,6 +24,7 @@ describe('formValuesFromDraft', () => {
       authorMode: 'text', authorStr: 'Bob', authorUser: null,
       difficulty: 5, tags: ['Speed', 'Tech'], changelog: '', requiredPlayers: 1,
       versionTarget: null, versionMode: null, codePackageAcknowledged: true, dangerousCodeAcknowledged: false,
+      codeReviewAcknowledged: false, codeReviewOverride: null,
     })
   })
 
@@ -188,7 +191,7 @@ describe('map code', () => {
   })
 
   it('has no acknowledgement for forbidden code, so nothing can tick it', () => {
-    expect(Object.keys(embedded.acknowledgements).sort()).toEqual(['code_package', 'dangerous_code'])
+    expect(Object.keys(embedded.acknowledgements).sort()).toEqual(['code_package', 'code_review', 'code_review_override', 'dangerous_code'])
     const values = formValuesFromDraft(embedded)
     const ticked = { ...values, codePackageAcknowledged: true, dangerousCodeAcknowledged: true }
     expect(draftPatch(values, ticked)).toEqual({ acknowledgements: { code_package: true, dangerous_code: true } })
@@ -197,6 +200,85 @@ describe('map code', () => {
   it('lets only an Admin acknowledge dangerous code', () => {
     expect(dangerousCodeAcknowledgement(true)).toEqual({ enabled: true, reason: null })
     expect(dangerousCodeAcknowledgement(false)).toEqual({ enabled: false, reason: 'Only an Admin can tick this. Ask an Admin to read the code.' })
+  })
+})
+
+describe('the AI review', () => {
+  const pending = mapUploadFixture('draftCodeReviewPending')
+  const flagged = mapUploadFixture('draftCodeReviewFlagged')
+  const denied = mapUploadFixture('draftCodeReviewDenied')
+  const overridden = mapUploadFixture('draftPatch')
+  const failed = mapUploadFixture('draftScreenshotDelete')
+  const noReview = mapUploadFixture('draftScreenshotEmbedded')
+
+  it('is pending while the review is waiting or running, from the report or the block', () => {
+    expect(isCodeReviewPending(pending)).toBe(true)
+    const queued = pending.report.code_review
+    expect(isCodeReviewPending(draftWith({ blocks: [], report: { code_review: queued && { ...queued, status: 'pending' } } }))).toBe(true)
+    expect(isCodeReviewPending(draftWith({ blocks: pending.blocks, report: { code_review: null } }))).toBe(true)
+    expect(isCodeReviewPending(ready)).toBe(false)
+    expect(isCodeReviewPending(noReview)).toBe(false)
+  })
+
+  it('is flagged for a review verdict and for a review that failed', () => {
+    expect(isCodeReviewFlagged(flagged)).toBe(true)
+    expect(isCodeReviewFlagged(failed)).toBe(true)
+    expect(isCodeReviewFlagged(ready)).toBe(false)
+    expect(isCodeReviewFlagged(denied)).toBe(false)
+    expect(isCodeReviewFlagged(pending)).toBe(false)
+  })
+
+  it('is denied for a deny verdict, overridden or not', () => {
+    expect(isCodeReviewDenied(denied)).toBe(true)
+    expect(isCodeReviewDenied(overridden)).toBe(true)
+    expect(isCodeReviewDenied(flagged)).toBe(false)
+    expect(isCodeReviewDenied(ready)).toBe(false)
+  })
+
+  it('shows the Code controls only for a flagged or denied review', () => {
+    expect(hasCodeReviewControls(flagged)).toBe(true)
+    expect(hasCodeReviewControls(denied)).toBe(true)
+    expect(hasCodeReviewControls(failed)).toBe(true)
+    expect(hasCodeReviewControls(pending)).toBe(false)
+    expect(hasCodeReviewControls(ready)).toBe(false)
+    expect(hasCodeReviewControls(noReview)).toBe(false)
+  })
+
+  it('reads the review acknowledgements into the form, and sends only the one that changed', () => {
+    const values = formValuesFromDraft(overridden)
+    expect(values.codeReviewOverride).toBe('The broadcast is the map\'s own end-of-run scoreboard. I read the code with the author.')
+    expect(formValuesFromDraft(failed).codeReviewAcknowledged).toBe(true)
+    const base = formValuesFromDraft(denied)
+    expect(draftPatch(base, { ...base, codeReviewAcknowledged: true })).toEqual({ acknowledgements: { code_review: true } })
+    expect(draftPatch(base, { ...base, codeReviewOverride: 'I read the code with the author.' }))
+      .toEqual({ acknowledgements: { code_review_override: 'I read the code with the author.' } })
+    expect(draftPatch(values, { ...values, codeReviewOverride: null })).toEqual({ acknowledgements: { code_review_override: null } })
+    expect(draftPatch(base, { ...base, dangerousCodeAcknowledged: true })).toEqual({ acknowledgements: { dangerous_code: true } })
+  })
+
+  it('lets only an Admin tick the review or override it, and tells a Moderator why', () => {
+    expect(codeReviewAcknowledgement(true)).toEqual({ enabled: true, reason: null })
+    expect(codeReviewAcknowledgement(false)).toEqual({ enabled: false, reason: 'Only an Admin can tick this. Ask an Admin to read the AI review.' })
+    expect(codeReviewOverrideAccess(true)).toEqual({ enabled: true, reason: null })
+    expect(codeReviewOverrideAccess(false)).toEqual({ enabled: false, reason: "Only an Admin can override the AI's decision. Ask an Admin to read the AI review." })
+  })
+
+  it('needs an override reason of 10 to 1000 characters, trimmed', () => {
+    expect([OVERRIDE_REASON_MIN, OVERRIDE_REASON_MAX]).toEqual([10, 1000])
+    expect(overrideReasonProblem('')).toBe("Write why you're overriding the AI's decision.")
+    expect(overrideReasonProblem('   ')).toBe("Write why you're overriding the AI's decision.")
+    expect(overrideReasonProblem(' too short ')).toBe('Write at least 10 characters.')
+    expect(overrideReasonProblem('  0123456789  ')).toBeNull()
+    expect(overrideReasonProblem('x'.repeat(1000))).toBeNull()
+    expect(overrideReasonProblem('x'.repeat(1001))).toBe('Keep it to 1000 characters.')
+  })
+
+  it('polls the draft while it is analysed or its review is pending', () => {
+    expect(shouldPollDraft(null)).toBe(false)
+    expect(shouldPollDraft(draftWith({ status: 'analyzing' }))).toBe(true)
+    expect(shouldPollDraft(pending)).toBe(true)
+    expect(shouldPollDraft(flagged)).toBe(false)
+    expect(shouldPollDraft(ready)).toBe(false)
   })
 })
 
@@ -213,22 +295,51 @@ describe('publishGate', () => {
   })
 
   it('is closed for an unacknowledged code package even without a block', () => {
-    const gate = publishGate(draftWith({ acknowledgements: { code_package: false, dangerous_code: false } }))
+    const gate = publishGate(draftWith({ acknowledgements: { ...ready.acknowledgements, code_package: false } }))
     expect(gate).toEqual({ enabled: false, reason: expect.stringMatching(/code package/i) })
   })
 
   it('stays closed for dangerous code until an Admin acknowledges it', () => {
     const dangerous = draftWith({ warnings: [...ready.warnings, { code: 'dangerous_code', message: 'FooMod.u uses code that can open network connections: IpDrv.TcpLink.', package: 'FooMod' }] })
     expect(publishGate(dangerous)).toEqual({ enabled: false, reason: "An Admin must read the map's code first." })
-    expect(publishGate({ ...dangerous, acknowledgements: { code_package: true, dangerous_code: true } })).toEqual({ enabled: true, reason: null })
+    expect(publishGate({ ...dangerous, acknowledgements: { ...ready.acknowledgements, code_package: true, dangerous_code: true } })).toEqual({ enabled: true, reason: null })
   })
 
   it('stays closed for forbidden code whatever is ticked', () => {
     const embedded = mapUploadFixture('draftScreenshotEmbedded')
     const forbidden = embedded.blocks.filter((b) => b.code === 'forbidden_code')
-    const ticked = draftWith({ status: 'ready', blocks: forbidden, acknowledgements: { code_package: true, dangerous_code: true } })
+    const ticked = draftWith({ status: 'ready', blocks: forbidden, acknowledgements: { ...ready.acknowledgements, code_package: true, dangerous_code: true } })
     expect(publishGate(ticked)).toEqual({ enabled: false, reason: 'Remove the forbidden code first. No tick clears it.' })
     expect(publishNextStep(ticked)).toBe('blocked')
+  })
+
+  it('stays closed while the AI review is running', () => {
+    expect(publishGate(mapUploadFixture('draftCodeReviewPending'))).toEqual({ enabled: false, reason: 'The AI review is still running.' })
+  })
+
+  it('stays closed for a flagged review until an Admin reads it', () => {
+    const flagged = mapUploadFixture('draftCodeReviewFlagged')
+    const read = { ...flagged, acknowledgements: { ...flagged.acknowledgements, dangerous_code: true } }
+    expect(publishGate(read)).toEqual({ enabled: false, reason: 'An Admin must read the AI review.' })
+    const cleared = { ...read, status: 'ready' as const, blocks: [], acknowledgements: { ...read.acknowledgements, code_review: true } }
+    expect(publishGate(cleared)).toEqual({ enabled: true, reason: null })
+    const failed = mapUploadFixture('draftScreenshotDelete')
+    expect(publishGate(failed)).toEqual({ enabled: true, reason: null })
+    expect(publishGate({ ...failed, acknowledgements: { ...failed.acknowledgements, code_review: false } }))
+      .toEqual({ enabled: false, reason: 'An Admin must read the AI review.' })
+  })
+
+  it("stays closed for a denied review until an Admin overrides it, and a review tick doesn't clear it", () => {
+    const denied = mapUploadFixture('draftCodeReviewDenied')
+    const read = { ...denied, acknowledgements: { ...denied.acknowledgements, dangerous_code: true, code_review: true } }
+    expect(publishGate(read)).toEqual({ enabled: false, reason: "An Admin must override the AI's decision." })
+    expect(publishGate(mapUploadFixture('draftPatch'))).toEqual({ enabled: true, reason: null })
+  })
+
+  it("keeps the map code tick needed when the AI allows the code", () => {
+    const allowed = draftWith({ warnings: [...ready.warnings, { code: 'dangerous_code', message: 'FooMod.u uses code that can open network connections: IpDrv.TcpLink.', package: 'FooMod' }] })
+    expect(allowed.report.code_review?.verdict).toBe('allow')
+    expect(publishGate(allowed)).toEqual({ enabled: false, reason: "An Admin must read the map's code first." })
   })
 
   it.each(['analyzing', 'invalid', 'published'] as const)('is closed for a %s draft', (status) => {
@@ -264,7 +375,7 @@ describe('publishOutcome', () => {
     const fresh = mapUploadErrorFixture('errorDraftInvalid').data as Draft
     const outcome = publishOutcome({ kind: 'invalid', draft: fresh })
     expect(outcome).toEqual({ kind: 'stale', draft: fresh, message: DRAFT_CHANGED_MESSAGE })
-    expect(outcome.kind === 'stale' && outcome.draft.blocks.map((b) => b.code)).toEqual(['name_taken'])
+    expect(outcome.kind === 'stale' && outcome.draft.blocks.map((b) => b.code)).toEqual(['name_taken', 'code_review_pending'])
   })
 })
 
