@@ -50,6 +50,7 @@ export const BLOCK_CODES = [
     'author_missing',
     'difficulty_missing',
     'dangerous_code',
+    'forbidden_code',
 ] as const
 export type BlockCode = (typeof BLOCK_CODES)[number]
 
@@ -64,7 +65,9 @@ export const WARNING_CODES = [
 ] as const
 export type WarningCode = (typeof WARNING_CODES)[number]
 
-export const CODE_CAPABILITIES = ['network', 'files', 'reflection', 'console', 'own_packages'] as const
+export const CODE_CAPABILITIES = [
+    'network', 'files', 'reflection', 'console', 'own_packages', 'computed_sink', 'native_code', 'undecodable',
+] as const
 export type CodeCapability = (typeof CODE_CAPABILITIES)[number]
 
 export const DROPPED_REASON_CODES = ['not_unreal', 'unreferenced', 'orphan_companion', 'companion_not_text'] as const

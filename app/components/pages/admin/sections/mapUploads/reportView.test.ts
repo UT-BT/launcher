@@ -73,6 +73,7 @@ describe('fields', () => {
     expect(warningField('required_players_mismatch')).toBe('gameplay')
     expect(warningField('name_normalised')).toBeNull()
     expect(blockField('dangerous_code')).toBe('code')
+    expect(blockField('forbidden_code')).toBe('code')
     expect(warningField('code_hooks')).toBe('code')
     expect(warningField('dangerous_code')).toBe('code')
   })
@@ -120,6 +121,16 @@ describe('readinessItems', () => {
       readinessItems(draft, { ...formValuesFromDraft(draft), ...change }).find((entry) => entry.id === 'dangerous-code')
     expect(item(embedded)).toEqual({ id: 'dangerous-code', state: 'todo', label: "An Admin must read the map's code", field: 'code' })
     expect(item(embedded, { dangerousCodeAcknowledged: true })).toEqual({ id: 'dangerous-code', state: 'ok', label: "An Admin read the map's code", field: 'code' })
+    expect(item(ready)).toBeUndefined()
+  })
+
+  it('asks to remove forbidden code, with nothing to tick', () => {
+    const embedded = mapUploadFixture('draftScreenshotEmbedded')
+    const item = (draft: Draft, change: Partial<ReturnType<typeof formValuesFromDraft>> = {}) =>
+      readinessItems(draft, { ...formValuesFromDraft(draft), ...change }).find((entry) => entry.id === 'forbidden-code')
+    const removal = { id: 'forbidden-code', state: 'todo', label: 'Remove the forbidden code', field: 'code' }
+    expect(item(embedded)).toEqual(removal)
+    expect(item(embedded, { codePackageAcknowledged: true, dangerousCodeAcknowledged: true })).toEqual(removal)
     expect(item(ready)).toBeUndefined()
   })
 

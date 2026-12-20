@@ -121,6 +121,18 @@ export function hasDangerousCode(draft: Draft): boolean {
   return draft.blocks.some((b) => b.code === 'dangerous_code') || draft.warnings.some((w) => w.code === 'dangerous_code')
 }
 
+export function hasForbiddenCode(draft: Draft): boolean {
+  return draft.blocks.some((b) => b.code === 'forbidden_code')
+}
+
+export function forbiddenPackages(draft: Draft): string[] {
+  const packages = draft.blocks
+    .filter((b) => b.code === 'forbidden_code')
+    .map((b) => b.package)
+    .filter((name): name is string => name !== null)
+  return [...new Set(packages)]
+}
+
 export function dangerousCapabilities(draft: Draft): CodeCapability[] {
   const found = new Set(draft.blocks.filter((b) => b.code === 'dangerous_code').flatMap((b) => b.capabilities))
   return CODE_CAPABILITIES.filter((capability) => found.has(capability))
@@ -152,6 +164,7 @@ function closed(reason: string): PublishGate {
 
 export function publishGate(draft: Draft): PublishGate {
   if (draft.status === 'analyzing') return closed('Wait for the checks.')
+  if (hasForbiddenCode(draft)) return closed('Remove the forbidden code first. No tick clears it.')
   if (hasCodePackage(draft) && !draft.acknowledgements.code_package) return closed('Review the code package first.')
   if (hasDangerousCode(draft) && !draft.acknowledgements.dangerous_code) return closed("An Admin must read the map's code first.")
   if (draft.version.target !== null && draft.version.mode === null) return closed('Choose what happens to the old map.')

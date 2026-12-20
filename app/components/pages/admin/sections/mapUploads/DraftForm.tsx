@@ -12,10 +12,10 @@ import { PANEL_LABEL } from '../../components/shared'
 import { AuthorModeToggle, AuthorPicker } from '../../components/AuthorPicker'
 import { TagEditor } from '../../components/TagEditor'
 import type { DraftWorkspaceProps } from './handover'
-import { BLOCK_TITLE, CAPABILITY_LABEL, CODE_BLIND_SPOTS } from './reportLabels'
+import { BLOCK_TITLE, CAPABILITY_LABEL, CODE_BLIND_SPOTS, FORBIDDEN_CODE_LINE } from './reportLabels'
 import {
-  codeFiles, createDraftAutosave, dangerousCapabilities, dangerousCodeAcknowledgement, formValuesFromDraft, hasAuthor, hasCodePackage,
-  hasDangerousCode, hasMapTitle, nameBlocks, publishGate, publishNextStep, publishOutcome, requiredPlayersMismatch, suggestMapName,
+  codeFiles, createDraftAutosave, dangerousCapabilities, dangerousCodeAcknowledgement, forbiddenPackages, formValuesFromDraft, hasAuthor,
+  hasCodePackage, hasDangerousCode, hasForbiddenCode, hasMapTitle, nameBlocks, publishGate, publishNextStep, publishOutcome, requiredPlayersMismatch, suggestMapName,
   type DraftAutosave, type DraftAutosaveState, type DraftFormValues, type PublishGate,
 } from './draftFormState'
 import { draftFieldId, readinessItems, scrollToDraftField, type DraftField, type ReadinessItem, type ReadinessState } from './reportView'
@@ -167,6 +167,22 @@ function DangerousCodeReview({ draft, acknowledged, isAdmin, onChange }: {
   )
 }
 
+function ForbiddenCodeNotice({ draft }: { draft: Draft }) {
+  const packages = forbiddenPackages(draft)
+  return (
+    <div data-testid="forbidden-code" className="flex items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/[0.07] p-3">
+      <OctagonX className="mt-0.5 size-4 shrink-0 text-red-300" />
+      <span className="min-w-0 space-y-1.5">
+        <span className="block text-sm font-medium text-red-200">{BLOCK_TITLE.forbidden_code}</span>
+        <span className="block text-xs leading-relaxed text-red-300">{FORBIDDEN_CODE_LINE}</span>
+        {packages.length > 0 && (
+          <span className="flex flex-wrap gap-1">{packages.map((name) => <MonoChip key={name}>{name}</MonoChip>)}</span>
+        )}
+      </span>
+    </div>
+  )
+}
+
 function CodeReview({ draft, values, isAdmin, onChange }: {
   draft: Draft
   values: DraftFormValues
@@ -177,6 +193,7 @@ function CodeReview({ draft, values, isAdmin, onChange }: {
   const acknowledged = values.codePackageAcknowledged
   return (
     <FormSection id={draftFieldId(draft.id, 'code')} title="Code" description="Code runs on every server and in every player's game. Check it comes from someone you trust.">
+      {hasForbiddenCode(draft) && <ForbiddenCodeNotice draft={draft} />}
       {hasCodePackage(draft) && (
         <label className={cn(
           'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
@@ -425,7 +442,7 @@ function DraftEditor({ token, isAdmin, draft, onDraftChange, onPublished, screen
         <VersionTargetPicker token={token} draft={draft} values={values} onChange={(change) => edit(change)} />
       </FormSection>
 
-      {(hasCodePackage(draft) || hasDangerousCode(draft)) && (
+      {(hasForbiddenCode(draft) || hasCodePackage(draft) || hasDangerousCode(draft)) && (
         <CodeReview draft={draft} values={values} isAdmin={isAdmin} onChange={(change) => edit(change)} />
       )}
     </Panel>

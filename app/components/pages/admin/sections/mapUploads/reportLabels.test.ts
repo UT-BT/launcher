@@ -4,8 +4,8 @@ import {
   BLOCK_CODES, CODE_CAPABILITIES, DRAFT_STATUSES, FILE_DISPOSITIONS, FILE_KINDS, WARNING_CODES, type Draft, type DraftBlock,
 } from '@/app/utils/mapUploadTypes'
 import {
-  BLOCK_TITLE, CAPABILITY_LABEL, DISPOSITION_LABEL, DRAFT_STATUS_LABEL, FILE_KIND_LABEL, WARNING_TITLE, blockTitle, countLabel, fileReason,
-  warningTitle,
+  BLOCK_TITLE, CAPABILITY_LABEL, CODE_BLIND_SPOTS, DISPOSITION_LABEL, DRAFT_STATUS_LABEL, FILE_KIND_LABEL, FORBIDDEN_CODE_LINE, WARNING_TITLE,
+  blockMessage, blockTitle, countLabel, fileReason, warningTitle,
 } from './reportLabels'
 
 describe('report labels', () => {
@@ -64,7 +64,29 @@ describe('code titles', () => {
   it('names every capability in words', () => {
     expect(CODE_CAPABILITIES.map((c) => CAPABILITY_LABEL[c])).toEqual([
       'Network', 'Files and programs', 'Loads objects by name', 'Console and clipboard', "UTBT's own packages",
+      'Builds commands or names at runtime', 'Native code', "Code that can't be read",
     ])
+  })
+
+  it('says the check reads the compiled code and names what it still cannot know', () => {
+    expect(CODE_BLIND_SPOTS).toMatch(/reads the compiled code/)
+    expect(CODE_BLIND_SPOTS).toMatch(/string built while the game runs/)
+    expect(CODE_BLIND_SPOTS).not.toMatch(/called by number/)
+  })
+})
+
+describe('forbidden code', () => {
+  const embedded = mapUploadFixture('draftScreenshotEmbedded')
+  const forbidden = embedded.blocks.find((b) => b.code === 'forbidden_code') as DraftBlock
+
+  it('titles the block and replaces its message with the line that says to remove it', () => {
+    expect(blockTitle(embedded, forbidden)).toBe('Forbidden code')
+    expect(blockMessage(forbidden)).toBe('This upload contains a native program or loader/anti-cheat code. Remove it to publish.')
+    expect(FORBIDDEN_CODE_LINE).toBe(blockMessage(forbidden))
+  })
+
+  it('keeps the message of every other block', () => {
+    for (const block of embedded.blocks.filter((b) => b.code !== 'forbidden_code')) expect(blockMessage(block)).toBe(block.message)
   })
 })
 

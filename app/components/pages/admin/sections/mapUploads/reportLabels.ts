@@ -44,7 +44,10 @@ export const BLOCK_TITLE: Record<BlockCode, string> = {
   author_missing: 'The author is not set',
   difficulty_missing: 'The difficulty is not set',
   dangerous_code: 'The code can do something dangerous and needs an Admin to read it',
+  forbidden_code: 'Forbidden code',
 }
+
+export const FORBIDDEN_CODE_LINE = 'This upload contains a native program or loader/anti-cheat code. Remove it to publish.'
 
 export const WARNING_TITLE: Record<WarningCode, string> = {
   required_players_mismatch: 'Required players differs from the map name',
@@ -62,9 +65,12 @@ export const CAPABILITY_LABEL: Record<CodeCapability, string> = {
   reflection: 'Loads objects by name',
   console: 'Console and clipboard',
   own_packages: "UTBT's own packages",
+  computed_sink: 'Builds commands or names at runtime',
+  native_code: 'Native code',
+  undecodable: "Code that can't be read",
 }
 
-export const CODE_BLIND_SPOTS = "The check can't see engine functions called by number (such as SaveConfig or SetRotation), names built while the game runs, or what a package already on the servers does when this code calls it, so read the code itself."
+export const CODE_BLIND_SPOTS = "The check reads the compiled code, but it can't know the value of a string built while the game runs, or what a package already on the servers or the game itself does when this code calls it, so read the code itself."
 
 const MAP_CODE_BLOCK_TITLE = "The map's own scripts have not been reviewed yet"
 const MAP_CODE_WARNING_TITLE = 'The map carries its own scripts'
@@ -86,6 +92,10 @@ export function mapFileOf(draft: Draft, name: string | null): DraftFile | null {
 export function blockTitle(draft: Draft, block: DraftBlock): string {
   if (block.code === 'code_package_unacknowledged' && mapFileOf(draft, block.package)) return MAP_CODE_BLOCK_TITLE
   return BLOCK_TITLE[block.code]
+}
+
+export function blockMessage(block: DraftBlock): string {
+  return block.code === 'forbidden_code' ? FORBIDDEN_CODE_LINE : block.message
 }
 
 export function warningTitle(draft: Draft, warning: DraftWarning): string {

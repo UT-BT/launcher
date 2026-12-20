@@ -125,3 +125,26 @@ test('an Admin ticks the map code acknowledgement and only that key is sent', as
     await expect.poll(() => server.patches).toEqual([{ acknowledgements: { dangerous_code: true } }])
     await expect(tick).toBeChecked()
 })
+
+test('forbidden code shows with no tick box and keeps Publish closed after an Admin ticks everything', async ({ page }) => {
+    const server = await mockApi(page, ROLE_ADMIN)
+    await openBar(page)
+
+    const finding = page.getByRole('listitem').filter({ hasText: /Forbidden code/ })
+    await expect(finding.getByText('This upload contains a native program or loader/anti-cheat code. Remove it to publish.')).toBeVisible()
+    await expect(finding.getByText('R5a: native_code in BarMod.BarRelay.Connect', { exact: true })).toBeVisible()
+    await expect(finding.getByRole('checkbox')).toHaveCount(0)
+
+    const notice = page.getByTestId('forbidden-code')
+    await expect(notice.getByText('Forbidden code', { exact: true })).toBeVisible()
+    await expect(notice.getByText('This upload contains a native program or loader/anti-cheat code. Remove it to publish.')).toBeVisible()
+    await expect(notice.getByText('BarMod', { exact: true })).toBeVisible()
+    await expect(notice.getByRole('checkbox')).toHaveCount(0)
+
+    await page.getByRole('checkbox', { name: /I reviewed the code in this archive/ }).check()
+    await page.getByRole('checkbox', { name: /I've read this map's code/ }).check()
+    await expect.poll(() => Object.assign({}, ...server.patches.map((patch) => (patch as { acknowledgements?: object }).acknowledgements)))
+        .toEqual({ code_package: true, dangerous_code: true })
+
+    await expect(page.getByRole('complementary', { name: 'Publish' }).getByRole('button', { name: 'Publish', exact: true })).toBeDisabled()
+})

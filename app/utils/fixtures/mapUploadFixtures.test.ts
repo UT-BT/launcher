@@ -58,7 +58,7 @@ const PINNED_SHA256: Record<string, string> = {
     'draft.json': 'd211b44c933ba9d63d7eb3550e9b89a2cbe9d5ab0aedd337ab12c8bd1e667e41',
     'draft_patch.json': '0970ee1746a9fec3b27c85216945d782862c1947303664a32b0d5b8bd16be264',
     'draft_screenshot_put.json': '9642577f2a3fe56a9180a10fcc233ad4e0060e03180092879e99a2021dbfd518',
-    'draft_screenshot_embedded.json': '769f17a954f4eb0d9eca432738daae880e41aabce58edb0f03a7eeed24fadeca',
+    'draft_screenshot_embedded.json': '8c12cfa1d001d2f39b3a6ad9750ed8765abafc07b80eb60cba437de478f78bbf',
     'draft_screenshot_delete.json': '3870151aaf1ba6063a3e7314a64b4b03190c6059c3892b1fceab0e4a834c96a5',
     'discard.json': '2297675dc60deb70e2ee84e9ce601540057c4e939affba0a2cd9654675b3db1a',
     'publish_start.json': '81818ee7bfa6fd9caa4242a0a0016afdbee8b06030a49301ad921297507df2c0',
@@ -363,7 +363,11 @@ describe('map upload fixtures', () => {
         expect(new Set(ready.files.map((file) => file.disposition))).toEqual(new Set(FILE_DISPOSITIONS))
         expect(blocked.status).toBe('invalid')
         expect(blocked.blocks.length).toBeGreaterThan(0)
-        expect(blocked.blocks.find((block) => block.code === 'dangerous_code')?.capabilities).toEqual(['network', 'console'])
+        expect(blocked.blocks.find((block) => block.code === 'dangerous_code')?.capabilities).toEqual(['network', 'console', 'computed_sink'])
+        expect(blocked.blocks.find((block) => block.code === 'forbidden_code')).toMatchObject({
+            package: 'BarMod', capabilities: [], objects: ['R5a: native_code in BarMod.BarRelay.Connect'],
+        })
+        expect(Object.keys(blocked.acknowledgements).sort()).toEqual(['code_package', 'dangerous_code'])
         expect(blocked.warnings.map((warning) => warning.code)).toContain('code_hooks')
         expect(publish.hosts.map((host) => host.state).sort()).toEqual([...PUBLISH_HOST_STATES].sort())
         expect(drift.some((row) => row.locations.some((location) => location.state === 'conflict'))).toBe(true)

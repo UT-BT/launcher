@@ -1,5 +1,5 @@
 import type { BlockCode, Draft, DraftFile, FileDisposition, WarningCode } from '@/app/utils/mapUploadTypes'
-import { hasCodePackage, hasDangerousCode, type DraftFormValues } from './draftFormState'
+import { hasCodePackage, hasDangerousCode, hasForbiddenCode, type DraftFormValues } from './draftFormState'
 
 export interface ObjectGroup {
   group: string | null
@@ -54,6 +54,7 @@ const BLOCK_FIELD: Partial<Record<BlockCode, DraftField>> = {
   version_target_invalid: 'version',
   version_target_has_successor: 'version',
   dangerous_code: 'code',
+  forbidden_code: 'code',
 }
 
 const WARNING_FIELD: Partial<Record<WarningCode, DraftField>> = {
@@ -121,6 +122,9 @@ export function readinessItems(draft: Draft, values: DraftFormValues): Readiness
       ? { id: 'warnings', state: 'ok', label: 'No warnings', field: 'checks' }
       : { id: 'warnings', state: 'warn', label: `${plural(draft.warnings.length, 'warning')} to read`, field: 'checks' },
   ]
+  if (hasForbiddenCode(draft)) {
+    items.push({ id: 'forbidden-code', state: 'todo', label: 'Remove the forbidden code', field: 'code' })
+  }
   if (hasCodePackage(draft)) {
     items.push(values.codePackageAcknowledged
       ? { id: 'code', state: 'ok', label: 'Code package reviewed', field: 'code' }

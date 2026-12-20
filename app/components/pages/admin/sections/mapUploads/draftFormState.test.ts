@@ -5,7 +5,7 @@ import { mapUploadErrorFixture, mapUploadFixture } from '@/app/utils/fixtures/ma
 import {
   hasMapTitle,
   DRAFT_CHANGED_MESSAGE, TEXT_DEBOUNCE_MS, codeFiles, createDraftAutosave, dangerousCapabilities, dangerousCodeAcknowledgement, draftPatch,
-  formValuesFromDraft, hasAuthor, hasCodePackage, hasDangerousCode, nameBlocks, publishGate, publishNextStep, publishOutcome, requiredPlayersMismatch, suggestMapName,
+  forbiddenPackages, formValuesFromDraft, hasAuthor, hasCodePackage, hasDangerousCode, hasForbiddenCode, nameBlocks, publishGate, publishNextStep, publishOutcome, requiredPlayersMismatch, suggestMapName,
   type DraftAutosaveState, type DraftFormValues,
 } from './draftFormState'
 
@@ -161,9 +161,10 @@ describe('map code', () => {
   })
 
   it('lists the dangerous capabilities once each, in the contract order', () => {
-    const blocks = [...embedded.blocks, { ...embedded.blocks[4], package: 'Other', capabilities: ['reflection', 'network'] as const }]
+    const dangerous = embedded.blocks.find((b) => b.code === 'dangerous_code') as Draft['blocks'][number]
+    const blocks = [...embedded.blocks, { ...dangerous, package: 'Other', capabilities: ['reflection', 'network'] as const }]
     expect(dangerousCapabilities({ ...embedded, blocks: blocks.map((b) => ({ ...b, capabilities: [...b.capabilities] })) }))
-      .toEqual(['network', 'reflection', 'console'])
+      .toEqual(['network', 'reflection', 'console', 'computed_sink'])
     expect(dangerousCapabilities(ready)).toEqual([])
   })
 
@@ -177,6 +178,20 @@ describe('map code', () => {
     })
     expect(codeFiles(mapCode)).toEqual(['CTF-BT-Foo.unr', 'FooMod.u'])
     expect(hasCodePackage(mapCode)).toBe(true)
+  })
+
+  it('finds forbidden code and the packages that carry it', () => {
+    expect(hasForbiddenCode(embedded)).toBe(true)
+    expect(forbiddenPackages(embedded)).toEqual(['BarMod'])
+    expect(hasForbiddenCode(ready)).toBe(false)
+    expect(forbiddenPackages(ready)).toEqual([])
+  })
+
+  it('has no acknowledgement for forbidden code, so nothing can tick it', () => {
+    expect(Object.keys(embedded.acknowledgements).sort()).toEqual(['code_package', 'dangerous_code'])
+    const values = formValuesFromDraft(embedded)
+    const ticked = { ...values, codePackageAcknowledged: true, dangerousCodeAcknowledged: true }
+    expect(draftPatch(values, ticked)).toEqual({ acknowledgements: { code_package: true, dangerous_code: true } })
   })
 
   it('lets only an Admin acknowledge dangerous code', () => {
@@ -193,7 +208,7 @@ describe('publishGate', () => {
   it('is closed while a draft has blocks', () => {
     const gate = publishGate(mapUploadFixture('draftScreenshotEmbedded'))
     expect(gate.enabled).toBe(false)
-    expect(gate.reason).toMatch(/review the code package/i)
+    expect(gate.reason).toMatch(/forbidden code/i)
     expect(publishGate(draftWith({ blocks: mapUploadFixture('draftScreenshotEmbedded').blocks.slice(0, 1) })).enabled).toBe(false)
   })
 
@@ -206,6 +221,14 @@ describe('publishGate', () => {
     const dangerous = draftWith({ warnings: [...ready.warnings, { code: 'dangerous_code', message: 'FooMod.u uses code that can open network connections: IpDrv.TcpLink.', package: 'FooMod' }] })
     expect(publishGate(dangerous)).toEqual({ enabled: false, reason: "An Admin must read the map's code first." })
     expect(publishGate({ ...dangerous, acknowledgements: { code_package: true, dangerous_code: true } })).toEqual({ enabled: true, reason: null })
+  })
+
+  it('stays closed for forbidden code whatever is ticked', () => {
+    const embedded = mapUploadFixture('draftScreenshotEmbedded')
+    const forbidden = embedded.blocks.filter((b) => b.code === 'forbidden_code')
+    const ticked = draftWith({ status: 'ready', blocks: forbidden, acknowledgements: { code_package: true, dangerous_code: true } })
+    expect(publishGate(ticked)).toEqual({ enabled: false, reason: 'Remove the forbidden code first. No tick clears it.' })
+    expect(publishNextStep(ticked)).toBe('blocked')
   })
 
   it.each(['analyzing', 'invalid', 'published'] as const)('is closed for a %s draft', (status) => {
