@@ -41,6 +41,10 @@ describe('Sync Privacy in Settings', () => {
         expect(modeLine(markup)).toBe(line)
     })
 
+    it('describes an unknown mode as Open, the default for a new player', () => {
+        expect(modeLine(render(0 as SyncMode))).toBe('Anyone in your synced group joins you straight away.')
+    })
+
     it('shows a failed save in place', () => {
         expect(render(2, "Friends can't be changed right now. Try again in a minute.")).toContain("Friends can&#x27;t be changed right now. Try again in a minute.")
     })

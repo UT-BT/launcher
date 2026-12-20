@@ -44,7 +44,7 @@ interface SyncPrivacySettingProps {
 }
 
 export function SyncPrivacySetting({ mode, saving, error, onChange }: SyncPrivacySettingProps) {
-    const current = SYNC_MODE_OPTIONS.find(option => option.mode === mode) ?? SYNC_MODE_OPTIONS[1]
+    const current = SYNC_MODE_OPTIONS.find(option => option.mode === mode) ?? SYNC_MODE_OPTIONS[0]
     return (
         <SettingsSection title={SYNC_PRIVACY} description={SAVES_AT_ONCE} icon={UserCheck}>
             <div className="space-y-3 p-4">
