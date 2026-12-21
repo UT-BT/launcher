@@ -1,4 +1,4 @@
-import { SYNC_HOLD_VALUE, SYNC_JOIN_VALUE } from '@/lib/conveyor/schemas/game-schema'
+import { FOLLOW_VALUE, SYNC_HOLD_VALUE, SYNC_JOIN_VALUE } from '@/lib/conveyor/schemas/game-schema'
 
 const TASKLIST_ROW = /^"[^"]*","(\d+)"/
 
@@ -27,12 +27,19 @@ export function runningGameJoinUrl(
     asSpectator: boolean,
     syncJoin: string | null = null,
     syncHold: string | null = null,
+    follow: string | null = null,
 ): string {
-    return `${serverUrl(ip, port)}?OverrideClass=${asSpectator ? SPECTATOR_CLASS : ''}${syncOptions(syncJoin, syncHold)}`
+    return `${serverUrl(ip, port)}?OverrideClass=${asSpectator ? SPECTATOR_CLASS : ''}${syncOptions(syncJoin, syncHold)}${followOption(follow)}`
 }
 
-export function launchGameUrl(ip: string, port: number, syncJoin: string | null = null, syncHold: string | null = null): string {
-    return `${serverUrl(ip, port)}${syncOptions(syncJoin, syncHold)}`
+export function launchGameUrl(
+    ip: string,
+    port: number,
+    syncJoin: string | null = null,
+    syncHold: string | null = null,
+    follow: string | null = null,
+): string {
+    return `${serverUrl(ip, port)}${syncOptions(syncJoin, syncHold)}${followOption(follow)}`
 }
 
 function serverUrl(ip: string, port: number): string {
@@ -60,4 +67,12 @@ function syncJoinOption(syncJoin: string | null): string {
         throw new Error(`Invalid join option: ${syncJoin}`)
     }
     return `?SyncJoin=${syncJoin}`
+}
+
+function followOption(follow: string | null): string {
+    if (follow === null) return ''
+    if (!FOLLOW_VALUE.test(follow)) {
+        throw new Error(`Invalid follow option: ${follow}`)
+    }
+    return `?UTBTFollow=${follow}`
 }

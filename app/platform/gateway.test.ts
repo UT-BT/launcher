@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { serverInfoFixture } from '@/app/utils/fixtures/serverConfigFixtures'
+import type { Server } from '@/app/utils/server-utils'
 import { normaliseGatewayServers } from './gateway'
 
 describe('normaliseGatewayServers', () => {
@@ -59,6 +60,13 @@ describe('normaliseGatewayServers', () => {
         expect(server.region).toBeNull()
         expect(server.tournament).toBeNull()
         expect(server.password_protected).toBeNull()
+        expect(server.sync_ready).toBe(false)
+    })
+
+    it('reads sync_ready as true only when the row says exactly true', () => {
+        const flags = [true, false, null, undefined, 'true', 1, {}]
+        const servers = normaliseGatewayServers(flags.map((flag, id) => ({ id, sync_ready: flag })))
+        expect(servers.map(server => server.sync_ready)).toEqual([true, false, false, false, false, false, false])
     })
 
     it('keeps the known rulesets and reads anything else as casual', () => {
@@ -85,8 +93,10 @@ describe('normaliseGatewayServers', () => {
 
     it('reads the pinned /server-info rows field for field', () => {
         const servers = normaliseGatewayServers(serverInfoFixture())
-        expect(servers.map(({ ruleset, region, tournament, password_protected }) => ({ ruleset, region, tournament, password_protected }))).toEqual(
-            serverInfoFixture().map(({ ruleset, region, tournament, password_protected }) => ({ ruleset, region, tournament, password_protected })),
-        )
+        const fields = ({ ruleset, region, tournament, password_protected, sync_ready }: Pick<Server, 'ruleset' | 'region' | 'tournament' | 'password_protected' | 'sync_ready'>) =>
+            ({ ruleset, region, tournament, password_protected, sync_ready })
+        expect(servers.map(fields)).toEqual(serverInfoFixture().map(fields))
+        expect(servers.map(server => server.sync_ready)).toContain(true)
+        expect(servers.map(server => server.sync_ready)).toContain(false)
     })
 })

@@ -8,11 +8,14 @@ const DATA: SyncMe = {
     mode: 2,
     max_list: 100,
     friends: [
-        { id: '11', name: 'Ann', playing: playingAt('CTF-BT-A') },
-        { id: '12', name: 'Bob', playing: { server_id: 'srv', map_name: 'CTF-BT-B', spectator: true } },
-        { id: '13', name: 'Cat', playing: null },
-        { id: '14', name: 'Dan', playing: playingAt('CTF-BT-C') },
-        { id: '15', name: 'Eve', playing: playingAt('CTF-BT-D') },
+        { id: '11', name: 'Ann', playing: playingAt('CTF-BT-A'), online: true },
+        { id: '12', name: 'Bob', playing: { server_id: 'srv', map_name: 'CTF-BT-B', spectator: true }, online: false },
+        { id: '13', name: 'Cat', playing: null, online: false },
+        { id: '14', name: 'Dan', playing: playingAt('CTF-BT-C'), online: false },
+        { id: '15', name: 'Eve', playing: playingAt('CTF-BT-D'), online: true },
+        { id: '16', name: 'Fox', playing: null, online: true },
+        { id: '17', name: 'Gil', playing: null, online: false },
+        { id: '18', name: 'Hue', playing: null, online: true },
     ],
     requests: {
         received: [{ id: '21', name: 'Fay' }, { id: '22', name: 'Gus' }],
@@ -64,23 +67,29 @@ describe('block from the search', () => {
 })
 
 describe('the pill counts', () => {
-    it('counts friends playing, all friends and received requests, with up to three playing avatars', () => {
+    it('counts friends playing, friends only online, all friends and received requests, with up to three playing avatars', () => {
         const counts = dockCounts(DATA)
         expect(counts.playing).toBe(4)
-        expect(counts.friends).toBe(5)
+        expect(counts.online).toBe(2)
+        expect(counts.friends).toBe(8)
         expect(counts.received).toBe(2)
         expect(counts.avatars.map(friend => friend.name)).toEqual(['Ann', 'Bob', 'Dan'])
     })
 
     it('reads nothing as zero', () => {
-        expect(dockCounts(null)).toEqual({ playing: 0, friends: 0, received: 0, avatars: [] })
+        expect(dockCounts(null)).toEqual({ playing: 0, online: 0, friends: 0, received: 0, avatars: [] })
     })
 })
 
 describe('splitFriends', () => {
-    it('puts friends on a server under Playing now and the rest under Not playing, in order', () => {
-        const { playing, notPlaying } = splitFriends(DATA.friends)
+    it('puts friends on a server under playing whatever online says, then online, then offline, in order', () => {
+        const { playing, online, offline } = splitFriends(DATA.friends)
         expect(playing.map(friend => friend.name)).toEqual(['Ann', 'Bob', 'Dan', 'Eve'])
-        expect(notPlaying.map(friend => friend.name)).toEqual(['Cat'])
+        expect(online.map(friend => friend.name)).toEqual(['Fox', 'Hue'])
+        expect(offline.map(friend => friend.name)).toEqual(['Cat', 'Gil'])
+    })
+
+    it('reads no friends as three empty groups', () => {
+        expect(splitFriends([])).toEqual({ playing: [], online: [], offline: [] })
     })
 })

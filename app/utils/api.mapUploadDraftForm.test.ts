@@ -124,6 +124,47 @@ describe('patchMapUploadDraft', () => {
         expect(mapUploadErrorMessage(error)).toMatch(/no longer exists/)
     })
 
+    it('sends the Admin-only dangerous code acknowledgement on its own', async () => {
+        const fetchMock = stubFetch(mapUploadFixtureResponse('draftPatch'))
+
+        await patchMapUploadDraft('staff-token', 12, { acknowledgements: { dangerous_code: true } })
+
+        expect(JSON.parse(sentRequest(fetchMock).init.body as string)).toEqual({ acknowledgements: { dangerous_code: true } })
+    })
+
+    it("shows the server's reason when a Moderator tries the Admin-only acknowledgement", async () => {
+        stubFetch(jsonResponse(403, { error: "Only an Admin can acknowledge dangerous map code. Ask an Admin to read the map's code.", success: false }))
+
+        const error = await rejectionOf(patchMapUploadDraft('staff-token', 12, { acknowledgements: { dangerous_code: true } }))
+
+        expect((error as ApiError).status).toBe(403)
+        expect(mapUploadErrorMessage(error)).toBe("Only an Admin can acknowledge dangerous map code. Ask an Admin to read the map's code.")
+    })
+
+    it('sends the AI review tick and the override reason, and reads the override back', async () => {
+        const fetchMock = stubFetch(mapUploadFixtureResponse('draftPatch'))
+        const reason = "The broadcast is the map's own end-of-run scoreboard. I read the code with the author."
+
+        const draft = await patchMapUploadDraft('staff-token', 12, { acknowledgements: { code_review_override: reason } })
+
+        expect(JSON.parse(sentRequest(fetchMock).init.body as string)).toEqual({ acknowledgements: { code_review_override: reason } })
+        expect(draft.acknowledgements.code_review_override).toBe(reason)
+        expect(draft.report.code_review?.override_reason).toBe(reason)
+        expect(draft.blocks).toEqual([])
+    })
+
+    it.each([
+        ['code_review', true, 'Only an Admin can acknowledge the AI review. Ask an Admin to read the review.'],
+        ['code_review_override', 'I read the code with the author.', "Only an Admin can override the AI review's decision. Ask an Admin to read the review."],
+    ] as const)("shows the server's reason when a Moderator sends %s", async (key, value, message) => {
+        stubFetch(jsonResponse(403, { error: message, success: false }))
+
+        const error = await rejectionOf(patchMapUploadDraft('staff-token', 12, { acknowledgements: { [key]: value } }))
+
+        expect((error as ApiError).status).toBe(403)
+        expect(mapUploadErrorMessage(error)).toBe(message)
+    })
+
     it('keeps the server message for a refused value', async () => {
         stubFetch(jsonResponse(400, { error: 'difficulty must be between 1 and 10', success: false }))
 

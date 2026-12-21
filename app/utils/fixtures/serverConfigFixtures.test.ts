@@ -563,6 +563,7 @@ const serverInfoRow = object<ServerInfoRow>({
     tournament: nullable(bool),
     password_protected: nullable(bool),
     sync_group: nullable(object<ServerSyncGroup>({ id: int, map_name: str, member_count: int })),
+    sync_ready: bool,
 })
 
 function maybeReverting<T>(schema: Schema<T>): Check<T | Reverting<T>> {

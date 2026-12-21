@@ -126,14 +126,24 @@ is `'Unsupported'`.
   `^[a-zA-Z0-9.-]+$`, and spawns the exe with `unreal://<ip>:<port>` as its only argument.
   The schema requires a positive integer port, so a server whose `hostport` normalised to
   `0` fails before main runs. Join passes no password or URL options except the hold and join
-  options (below), which only Play together sends; the stream cams are the only launch that sends a
-  server password (lib/main/README.md).
+  options (below), which only Play together sends, and the follow option, which only a Watch on a
+  person sends; the stream cams are the only launch that sends a server password
+  (lib/main/README.md).
 - **The hold and join options.** `joinServer(port, server, asSpectator, { syncJoin, syncHold })`
   passes `syncJoin` (`<account id>-<nonce>`) and `syncHold` (the hold id, 16 lowercase hex
   characters), each `null` when absent, to both `launchGame` and `joinRunningGame`, so they reach
   the game whether it runs or not. Main appends `?SyncHold=<id>` then `?SyncJoin=<value>` after any
   class option, so the join option stays last, and refuses any other shape. Play together sends
   both ([friends.md](friends.md#play-together)); Watch sends neither.
+- **The follow option.** `joinServer(…, true, { follow })` passes `follow` (a player's account id,
+  digits only, up to 25) as the last argument of `launchGame` and `joinRunningGame`, or `null`; a
+  Join as a player always passes `null`. Main appends `?UTBTFollow=<id>` last, and refuses any other
+  shape. The game then views that player as a spectator and finds them again when they come back,
+  also on another server of their sync group, until the spectator picks another view. A Watch that
+  starts from a person sends it: the Friends dock, "Watch <name> instead" and a synced group's
+  server picker on a one-player server ([friends.md](friends.md#watch)). The Servers page row's
+  Watch sends none. The closed-game path still writes the spectator class to `User.ini`, and no
+  Watch sends `UTBTSpectator=True`, which marks a stream cam.
 - **Play together always lands you in the game.** With the game closed it starts Unreal Tournament
   on the held server as a player; with it open it switches the running game to that server with no
   ini write and never closes it. Both carry the hold and the link request. Its third step reads
@@ -335,10 +345,10 @@ is `'Unsupported'`.
   `favorites:game-closed` on a running → stopped edge; map favorites re-read the ini then
   ([api.md](../api.md)).
 - Join and Spec check it first. While the game runs, they write no ini and call
-  `game.joinRunningGame(ip, hostport, asSpectator, syncJoin, syncHold)`, which hands the running game the link
+  `game.joinRunningGame(ip, hostport, asSpectator, syncJoin, syncHold, follow)`, which hands the running game the link
   and starts no second client (lib/main/README.md). The link carries the class: Spec joins
   as a spectator, Join as a player, even in a game that started as a spectator.
-- Limit: the link sends only `OverrideClass` (and `SyncHold` and `SyncJoin` for Play together). A game that holds `Class=Botpack.CHSpectator`
+- Limit: the link sends only `OverrideClass` (and `SyncHold` and `SyncJoin` for Play together, `UTBTFollow` for a Watch on a person). A game that holds `Class=Botpack.CHSpectator`
   keeps it on a running-game Join; only the closed-game path resets `Class`.
 - The channel refuses while stream cams run, since the link could reach a cam instead of
   the player's game; its error shows as the "Launch Error" notice.

@@ -15,6 +15,7 @@ export interface SyncPerson {
 
 export interface SyncFriend extends SyncPerson {
     playing: SyncPlaying | null
+    online: boolean
 }
 
 export interface SyncRequests {
@@ -130,7 +131,7 @@ function playing(raw: unknown): SyncPlaying | null {
 function friend(raw: unknown): SyncFriend | null {
     const base = person(raw)
     if (!base || !isRecord(raw)) return null
-    return { ...base, playing: playing(raw.playing) }
+    return { ...base, playing: playing(raw.playing), online: raw.online === true }
 }
 
 function joinable(raw: unknown): SyncJoinable | null {
@@ -218,4 +219,21 @@ export async function blockPlayer(accessToken: string, id: string): Promise<Sync
 
 export async function unblockPlayer(accessToken: string, id: string): Promise<SyncMe> {
     return syncMeBody(await apiRequest(targetPath('blocks', id), { token: accessToken, method: 'DELETE' }))
+}
+
+async function sendPresence(accessToken: string, method: 'PUT' | 'DELETE', signal?: AbortSignal, keepalive?: boolean): Promise<boolean> {
+    try {
+        const res = await apiRequest('/sync/me/online', { token: accessToken, method, signal, keepalive })
+        return res.ok
+    } catch {
+        return false
+    }
+}
+
+export function markOnline(accessToken: string, signal?: AbortSignal): Promise<boolean> {
+    return sendPresence(accessToken, 'PUT', signal)
+}
+
+export function markOffline(accessToken: string): Promise<boolean> {
+    return sendPresence(accessToken, 'DELETE', undefined, true)
 }

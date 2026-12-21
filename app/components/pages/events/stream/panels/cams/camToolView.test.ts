@@ -48,6 +48,7 @@ function server(id: string, ip: string, hostport: number, playerIds: string[], e
         region: null,
         tournament: null,
         password_protected: null,
+        sync_ready: false,
         players: playerIds.map(playerId => ({ id: playerId, name: playerId, ping: 0, time: 0, team: 0, deaths: 0, is_spectator: false })),
         ...extra,
     }

@@ -39,23 +39,32 @@ export const PILL_AVATARS = 3
 
 export interface DockCounts {
     playing: number
+    online: number
     friends: number
     received: number
     avatars: SyncFriend[]
 }
 
-export function splitFriends(friends: readonly SyncFriend[]): { playing: SyncFriend[]; notPlaying: SyncFriend[] } {
+export interface FriendGroups {
+    playing: SyncFriend[]
+    online: SyncFriend[]
+    offline: SyncFriend[]
+}
+
+export function splitFriends(friends: readonly SyncFriend[]): FriendGroups {
     return {
         playing: friends.filter(friend => friend.playing !== null),
-        notPlaying: friends.filter(friend => friend.playing === null),
+        online: friends.filter(friend => friend.playing === null && friend.online),
+        offline: friends.filter(friend => friend.playing === null && !friend.online),
     }
 }
 
 export function dockCounts(data: SyncMe | null): DockCounts {
-    if (!data) return { playing: 0, friends: 0, received: 0, avatars: [] }
-    const { playing } = splitFriends(data.friends)
+    if (!data) return { playing: 0, online: 0, friends: 0, received: 0, avatars: [] }
+    const { playing, online } = splitFriends(data.friends)
     return {
         playing: playing.length,
+        online: online.length,
         friends: data.friends.length,
         received: data.requests.received.length,
         avatars: playing.slice(0, PILL_AVATARS),

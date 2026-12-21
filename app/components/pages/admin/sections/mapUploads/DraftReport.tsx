@@ -11,6 +11,8 @@ import { DiscardDraftDialog } from './DiscardDraftDialog'
 import { DraftExpiry } from './DraftExpiry'
 import { DraftWorkspace } from './DraftForm'
 import { DraftChecks } from './DraftChecks'
+import { AiReviewPanel } from './AiReviewPanel'
+import { shouldPollDraft } from './draftFormState'
 import { DraftFiles } from './DraftFiles'
 import { ScreenshotTile, useStagedScreenshot } from './DraftScreenshot'
 import { usePollWhile } from './usePollWhile'
@@ -63,8 +65,9 @@ function LoadingDraft() {
   )
 }
 
-export function DraftReport({ token, draftId, onBack, onDiscarded, onOpenPublish }: {
+export function DraftReport({ token, isAdmin, draftId, onBack, onDiscarded, onOpenPublish }: {
   token: string
+  isAdmin: boolean
   draftId: number
   onBack: () => void
   onDiscarded: (draftId: number) => void
@@ -94,7 +97,7 @@ export function DraftReport({ token, draftId, onBack, onDiscarded, onOpenPublish
     return () => controller.abort()
   }, [load])
 
-  usePollWhile(draft?.status === 'analyzing', load)
+  usePollWhile(shouldPollDraft(draft), load)
 
   return (
     <div className="@container/draft space-y-4">
@@ -109,6 +112,7 @@ export function DraftReport({ token, draftId, onBack, onDiscarded, onOpenPublish
           <DraftHero draft={draft} screenshotUrl={screenshotUrl} onDiscard={() => setDiscarding(true)} onOpenPublish={onOpenPublish} />
           <DraftWorkspace
             token={token}
+            isAdmin={isAdmin}
             draft={draft}
             onDraftChange={setDraft}
             onPublished={onOpenPublish}
@@ -116,6 +120,7 @@ export function DraftReport({ token, draftId, onBack, onDiscarded, onOpenPublish
             screenshotUrl={screenshotUrl}
             onScreenshotChanged={() => setScreenshotRevision((revision) => revision + 1)}
           >
+            {draft.report.code_review && <AiReviewPanel draft={draft} review={draft.report.code_review} />}
             <div id={draftFieldId(draft.id, 'checks')} className="scroll-mt-4">
               <DraftChecks draft={draft} onJump={(field) => scrollToDraftField(draft.id, field)} />
             </div>

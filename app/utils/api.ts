@@ -5355,6 +5355,7 @@ export interface ServerListingFields {
     region: string | null
     tournament: boolean | null
     password_protected: boolean | null
+    sync_ready: boolean
 }
 
 export interface ServerRulesetAuditDetails {

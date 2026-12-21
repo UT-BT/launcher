@@ -27,8 +27,9 @@ loads on first paint. Build commands are in [build.md](build.md).
   defaults on partial rows and drops rows with no `id`, `ip` or `hostname`, so pages always
   get a typed `Server[]`. It coerces the listing fields: `ruleset` keeps `certified` or
   `casual` and reads anything else as `casual`; `region` keeps a non-empty string, else
-  `null`; `tournament` and `password_protected` keep a boolean, else `null`. A row from a
-  gateway without them reads as casual, no region, no lock. Desktop's IPC handler passes rows
+  `null`; `tournament` and `password_protected` keep a boolean, else `null`; `sync_ready` is
+  `true` only for a literal `true`, else `false`. A row from a gateway without them reads as
+  casual, no region, no lock, not ready for Play together. Desktop's IPC handler passes rows
   through untouched, so the normaliser is the one place they are typed.
 - `external.ts`: `openExternal(url)`. Desktop calls the `web-open-url` channel (main's
   `openExternalSafe`); web calls `window.open` with `noopener,noreferrer`.

@@ -51,6 +51,7 @@ function server(id: string, overrides: Partial<Server> = {}): Server {
         region: null,
         tournament: false,
         password_protected: false,
+        sync_ready: false,
         players: [],
         ...overrides,
     }

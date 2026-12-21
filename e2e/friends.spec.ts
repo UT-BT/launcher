@@ -1,3 +1,4 @@
+import path from 'path'
 import { devices, expect, test, type Page } from '@playwright/test'
 import type { SyncMe, SyncPerson } from '../app/utils/syncMe'
 import { mockApi } from './sidebarRail'
@@ -11,7 +12,8 @@ const EVE = { id: '900000000000000005', name: 'EmberFox' }
 const FAY = { id: '900000000000000006', name: 'FableFox' }
 const GIL = { id: '900000000000000007', name: 'GlacierFox' }
 const HAL = { id: '900000000000000008', name: 'HarborFox' }
-const PEOPLE = [ANN, BOB, CAT, DAN, EVE, FAY, GIL, HAL]
+const IVY = { id: '900000000000000009', name: 'IvoryFox' }
+const PEOPLE = [ANN, BOB, CAT, DAN, EVE, FAY, GIL, HAL, IVY]
 
 const SERVER_ID = '00000000-0000-4000-c000-000000000001'
 
@@ -28,9 +30,10 @@ const START: SyncMe = {
     mode: 2,
     max_list: 100,
     friends: [
-        { ...ANN, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: false } },
-        { ...BOB, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: true } },
-        { ...CAT, playing: null },
+        { ...ANN, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: false }, online: true },
+        { ...BOB, playing: { server_id: SERVER_ID, map_name: 'CTF-BT-TestSkyline', spectator: true }, online: false },
+        { ...IVY, playing: null, online: true },
+        { ...CAT, playing: null, online: false },
     ],
     requests: { received: [DAN, HAL], sent: [GIL] },
     blocked: [EVE],
@@ -46,6 +49,7 @@ interface Write {
 interface SyncServer {
     state: SyncMe
     writes: Write[]
+    heartbeats: string[]
     failNext: { status: number; message: string } | null
 }
 
@@ -67,13 +71,13 @@ function applied(state: SyncMe, write: Write): SyncMe {
     }
     if (write.method === 'DELETE') return dropped
     if (state.requests.received.some(entry => entry.id === id)) {
-        return { ...dropped, friends: [...dropped.friends, { ...named, playing: null }] }
+        return { ...dropped, friends: [...dropped.friends, { ...named, playing: null, online: false }] }
     }
     return { ...dropped, requests: { ...dropped.requests, sent: [...dropped.requests.sent, named] } }
 }
 
 async function serve(page: Page, { signedIn = true }: { signedIn?: boolean } = {}): Promise<SyncServer> {
-    const sync: SyncServer = { state: START, writes: [], failNext: null }
+    const sync: SyncServer = { state: START, writes: [], heartbeats: [], failNext: null }
     await page.addInitScript(({ signedIn, viewer }) => {
         localStorage.setItem('utbt:analyticsConsent:v1', 'denied')
         localStorage.setItem('utbt:serversPageTutorial:v1', JSON.stringify({ seen: true, version: 1 }))
@@ -94,6 +98,11 @@ async function serve(page: Page, { signedIn = true }: { signedIn?: boolean } = {
         const path = url.pathname.replace(/\/$/, '')
         if (url.hostname === 'gateway.utbt.net') {
             await route.fulfill({ json: path === '/server-info' ? SERVERS : [] })
+            return
+        }
+        if (path === '/sync/me/online') {
+            sync.heartbeats.push(request.method())
+            await route.fulfill({ status: 204, headers: { 'Cache-Control': 'no-store' } })
             return
         }
         if (path === '/sync/me' || path.startsWith('/sync/me/')) {
@@ -168,12 +177,12 @@ test.describe('desktop', () => {
         expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
     })
 
-    test('the card lists friends playing and not, and each row acts', async ({ page }) => {
+    test('the card lists friends playing, online and offline, and each row acts', async ({ page }) => {
         const sync = await serve(page)
         await page.goto('/servers')
         await pill(page).click()
         await expect(card(page)).toBeVisible()
-        await expect(card(page).locator('[data-dock-summary]')).toHaveText('2 playing · 3 friends')
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('2 playing · 1 online · 4 friends')
 
         const box = await card(page).boundingBox()
         expect(box!.y).toBeGreaterThanOrEqual(0)
@@ -183,7 +192,9 @@ test.describe('desktop', () => {
         await expect(playing.locator(`[data-person="${ANN.id}"]`)).toContainText('TestSkyline')
         await expect(playing.locator(`[data-person="${ANN.id}"]`)).not.toContainText('Certified')
         await expect(playing.locator(`[data-person="${BOB.id}"]`)).toContainText('TestSkyline')
-        await expect(card(page).getByRole('list', { name: 'Not playing' })).toContainText(CAT.name)
+        await expect(card(page).getByRole('list', { name: 'Online' }).locator(`[data-person="${IVY.id}"]`)).toContainText('In the launcher')
+        await expect(card(page).getByRole('list', { name: 'Offline' })).toContainText(CAT.name)
+        await expect(card(page).getByRole('list', { name: 'Offline' })).not.toContainText('In the launcher')
 
         await card(page).getByRole('button', { name: `More actions for ${CAT.name}` }).click()
         await page.getByRole('menuitem', { name: 'Remove friend' }).click()
@@ -194,7 +205,7 @@ test.describe('desktop', () => {
         await card(page).getByRole('button', { name: `More actions for ${BOB.name}` }).click()
         await page.getByRole('menuitem', { name: 'Block' }).click()
         await card(page).locator(`[data-person="${BOB.id}"]`).getByRole('button', { name: 'Block', exact: true }).click()
-        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 1 friend')
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 1 online · 2 friends')
 
         expect(writesOf(sync)).toEqual([`DELETE /sync/me/friends/${CAT.id}`, `PUT /sync/me/blocks/${BOB.id}`])
 
@@ -224,7 +235,7 @@ test.describe('desktop', () => {
         await expect(card(page).getByRole('list', { name: 'Blocked' })).not.toContainText(EVE.name)
 
         await tab(page, 'Friends').click()
-        await expect(card(page).getByRole('list', { name: 'Not playing' })).toContainText(DAN.name)
+        await expect(card(page).getByRole('list', { name: 'Offline' })).toContainText(DAN.name)
 
         expect(writesOf(sync)).toEqual([
             `PUT /sync/me/friends/${DAN.id}`,
@@ -313,7 +324,7 @@ test.describe('desktop', () => {
             `PUT /sync/me/blocks/${FAY.id}`, `PUT /sync/me/blocks/${DAN.id}`, `PUT /sync/me/blocks/${ANN.id}`,
             `DELETE /sync/me/blocks/${EVE.id}`, `PUT /sync/me/blocks/${GIL.id}`,
         ])
-        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 2 friends')
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('1 playing · 1 online · 3 friends')
         await tab(page, 'Requests').click()
         await expect(card(page).getByRole('list', { name: 'Received' })).not.toContainText(DAN.name)
         await tab(page, 'Blocked').click()
@@ -380,6 +391,28 @@ test.describe('desktop', () => {
         await expect(card(page).getByRole('list', { name: 'Blocked' })).toContainText(EVE.name)
     })
 
+    test('a friend in the launcher sits between playing and offline, moves to Offline once the service says so, and the website sends no heartbeat', async ({ page }) => {
+        const sync = await serve(page)
+        await page.goto('/servers')
+        await pill(page).click()
+        const sections = card(page).getByRole('tabpanel').locator('h3')
+        await expect(sections).toHaveText(['Playing now', 'Online', 'Offline'])
+        await expect(card(page).getByRole('list', { name: 'Online' }).locator('[data-person]')).toHaveCount(1)
+        await expect(card(page).locator(`[data-person="${IVY.id}"] [data-person-line]`)).toHaveText('In the launcher')
+
+        sync.state = { ...sync.state, friends: sync.state.friends.map(friend => friend.id === IVY.id ? { ...friend, online: false } : friend) }
+        await card(page).getByRole('button', { name: `More actions for ${CAT.name}` }).click()
+        await page.getByRole('menuitem', { name: 'Remove friend' }).click()
+        await card(page).locator(`[data-person="${CAT.id}"]`).getByRole('button', { name: 'Remove', exact: true }).click()
+
+        await expect(card(page).getByRole('list', { name: 'Online' })).toHaveCount(0)
+        await expect(card(page).getByRole('list', { name: 'Offline' })).toContainText(IVY.name)
+        await expect(card(page).locator(`[data-person="${IVY.id}"] [data-person-line]`)).toHaveCount(0)
+        await expect(card(page).locator('[data-dock-summary]')).toHaveText('2 playing · 3 friends')
+        expect(writesOf(sync)).toEqual([`DELETE /sync/me/friends/${CAT.id}`])
+        expect(sync.heartbeats).toEqual([])
+    })
+
     test('the old /friends link lands on Home with the dock open', async ({ page }) => {
         await serve(page)
         await page.goto('/friends')
@@ -433,6 +466,76 @@ test.describe('desktop', () => {
     })
 })
 
+const FRIEND_ROWS_HARNESS = `/@fs/${path.resolve(__dirname, 'friendRowsHarness.html').replace(/\\/g, '/').replace(/^\/+/, '')}`
+
+interface FriendRowsCalls {
+    played: string[]
+    watched: string[]
+    launches: { kind: 'launch' | 'switch'; ip: string; port: number; asSpectator: boolean; follow: string | null }[]
+    ini: string[]
+}
+
+const friendRowsCalls = (page: Page) =>
+    page.evaluate(() => (window as unknown as { friendRowsHarness: FriendRowsCalls }).friendRowsHarness)
+
+const GATEWAY_SERVERS = [
+    { id: 's1', ip: '192.0.2.1', hostport: 7777, hostname: 'Server 1', map_name: 'CTF-BT-TestSkyline', players: [{ id: ANN.id, name: ANN.name, is_spectator: false }] },
+    { id: 's2', ip: '192.0.2.2', hostport: 7777, hostname: 'Server 2', map_name: 'CTF-BT-TestHarbor', players: [{ id: BOB.id, name: BOB.name, is_spectator: false }] },
+]
+
+async function openFriendRows(page: Page, game: 'open' | 'closed' = 'closed') {
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, async route => {
+        const url = new URL(route.request().url())
+        if (url.hostname === 'gateway.utbt.net' && url.pathname.replace(/\/$/, '') === '/server-info') {
+            await route.fulfill({ json: GATEWAY_SERVERS })
+            return
+        }
+        await route.abort()
+    })
+    await page.goto(`${FRIEND_ROWS_HARNESS}?game=${game}`)
+}
+
+test.describe('dock rows on the desktop app', () => {
+    test.skip(({ isMobile }) => isMobile, 'the desktop app only')
+
+    test('a friend you can join gets Play, and one you cannot gets Not joinable, disabled with its reason, behind Watch', async ({ page }) => {
+        await openFriendRows(page)
+        const playing = page.getByRole('list', { name: 'Playing now' })
+        await expect(playing).toBeVisible()
+
+        const amber = playing.locator(`[data-person="${ANN.id}"]`)
+        await expect(amber.getByRole('button', { name: `Play with ${ANN.name}` })).toBeEnabled()
+        await amber.getByRole('button', { name: `Play with ${ANN.name}` }).click()
+        expect((await friendRowsCalls(page)).played).toEqual([ANN.id])
+
+        const basalt = playing.locator(`[data-person="${BOB.id}"]`)
+        await expect(basalt.locator('[data-split-action]')).toHaveAttribute('data-split-action', 'watch')
+        await expect(basalt.getByRole('button', { name: `Watch ${BOB.name}` })).toBeEnabled()
+        await expect(basalt.getByRole('button', { name: /^(Play|Not joinable)/ })).toHaveCount(0)
+        await basalt.getByRole('button', { name: `Join options for ${BOB.name}` }).click()
+        const notJoinable = page.getByRole('menuitem', { name: /^Not joinable/ })
+        await expect(notJoinable).toHaveAttribute('aria-disabled', 'true')
+        await expect(notJoinable).toContainText('Nobody here can be joined right now.')
+        await notJoinable.click({ force: true })
+        await expect(page.getByRole('menuitem', { name: `Watch ${BOB.name}` })).toBeEnabled()
+        await page.getByRole('menuitem', { name: `Watch ${BOB.name}` }).click()
+        await expect.poll(async () => (await friendRowsCalls(page)).launches).toEqual([
+            { kind: 'launch', ip: '192.0.2.2', port: 7777, asSpectator: false, follow: BOB.id },
+        ])
+        expect(await friendRowsCalls(page)).toMatchObject({ played: [ANN.id], watched: [BOB.id], ini: ['User.ini [DefaultPlayer] OverrideClass=Botpack.CHSpectator'] })
+    })
+
+    test('Watch on a friend moves the open game to their server as a spectator that views them', async ({ page }) => {
+        await openFriendRows(page, 'open')
+        const basalt = page.getByRole('list', { name: 'Playing now' }).locator(`[data-person="${BOB.id}"]`)
+        await basalt.getByRole('button', { name: `Watch ${BOB.name}` }).click()
+        await expect.poll(async () => (await friendRowsCalls(page)).launches).toEqual([
+            { kind: 'switch', ip: '192.0.2.2', port: 7777, asSpectator: true, follow: BOB.id },
+        ])
+        expect((await friendRowsCalls(page)).ini).toEqual([])
+    })
+})
+
 test.describe('on a phone', () => {
     const { defaultBrowserType: _browser, ...pixel } = devices['Pixel 7']
     test.use(pixel)
@@ -450,7 +553,8 @@ test.describe('on a phone', () => {
         await pill(page).click()
         const sheet = page.locator('[data-modal-backdrop]').filter({ has: page.locator('[data-friends-dock-panel]') })
         await expect(sheet).toBeVisible()
-        await expect(sheet.locator('[data-dock-summary]')).toHaveText('2 playing · 3 friends')
+        await expect(sheet.locator('[data-dock-summary]')).toHaveText('2 playing · 1 online · 4 friends')
+        await expect(sheet.getByRole('list', { name: 'Online' })).toContainText('In the launcher')
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         expect(overflow).toBeLessThanOrEqual(1)
 

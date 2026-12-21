@@ -56,6 +56,12 @@ goes after any class option as `?SyncHold=<hold id>`, and the join option goes l
 hold (`SYNC_HOLD_VALUE`, both in `game-schema.ts`), so neither can add another option or change
 the address; the address keeps its own hostname check.
 
+Both channels take a last argument for a Watch on a person, the follow option: that player's
+account id, or `null`. It goes last as `?UTBTFollow=<id>`, after any class, hold and join option.
+The schema and the URL builder both require `^\d{1,25}$` (`FOLLOW_VALUE` in `game-schema.ts`).
+The game views that player as a spectator until the spectator picks another view. The player's
+launch never sends `UTBTSpectator=True`; that marks a stream cam, whose follow stays sticky.
+
 `joinRunningGame` hands a server to a game that already runs. UT99 469 forwards a link
 itself: a second `UnrealTournament.exe <url>` started without `-NewWindow` finds the open
 game window, sends it the URL as `WM_COPYDATA` (the game logs `WM_COPYDATA: <url>`, then

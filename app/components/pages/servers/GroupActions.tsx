@@ -16,7 +16,7 @@ export const GROUP_MENU = 'Join options for the synced group'
 
 export interface GroupWatch {
     disabledReason: string | null
-    onWatch: (server: Server) => void
+    onWatch: (server: Server, follow: string | null) => void
 }
 
 export function groupActions(together: TogetherButton | null, watch: GroupWatch | null, onPlay: () => void, onWatch: () => void): SplitAction[] {
@@ -66,9 +66,9 @@ export function GroupActions({ group, together, watch, selfId, answers, servers,
         playWith.open(target, servers, { ask })
     }
 
-    const spectate = (server: Server) => {
+    const spectate = (server: Server, follow: string | null) => {
         setPicker(null)
-        watch?.onWatch(server)
+        watch?.onWatch(server, follow)
     }
 
     const actions = groupActions(together, watchable ? watch : null, play, () => setPicker('watch'))

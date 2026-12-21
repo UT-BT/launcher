@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AlertTriangle, ArrowDownRight, Check, CheckCircle2, ChevronRight, Copy, Loader2, OctagonX, Package, Server, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Draft, DraftBlock, DraftWarning } from '@/app/utils/mapUploadTypes'
-import { BLOCK_TITLE, WARNING_TITLE, countLabel } from './reportLabels'
+import { CAPABILITY_LABEL, blockMessage, blockTitle, countLabel, warningTitle } from './reportLabels'
 import { blockField, groupObjects, warningField, type DraftField } from './reportView'
 import { IconTile, MonoChip, Panel } from './Panel'
 import { ToneChip } from './ToneChip'
@@ -36,15 +36,29 @@ function ObjectChip({ group, name }: { group: string | null; name: string }) {
   )
 }
 
-function ObjectList({ objects }: { objects: string[] }) {
+type ObjectKind = 'map' | 'code' | 'forbidden'
+
+const OBJECT_KIND_TEXT: Record<ObjectKind, { noun: string; uses: string; group: string; show: (noun: string) => string }> = {
+  map: { noun: 'object', uses: 'Uses', group: 'Package', show: (noun) => `Show the ${noun} the map uses` },
+  code: { noun: 'object', uses: 'Uses', group: 'Code', show: (noun) => `Show the ${noun} the code uses` },
+  forbidden: { noun: 'finding', uses: 'Found', group: 'Found', show: (noun) => `Show the ${noun}` },
+}
+
+function objectKind(block: DraftBlock): ObjectKind {
+  if (block.code === 'forbidden_code') return 'forbidden'
+  return block.capabilities.length > 0 ? 'code' : 'map'
+}
+
+function ObjectList({ objects, kind }: { objects: string[]; kind: ObjectKind }) {
   const [open, setOpen] = useState(false)
-  const groups = groupObjects(objects)
-  const noun = countLabel(objects.length, 'object')
+  const text = OBJECT_KIND_TEXT[kind]
+  const groups = kind === 'map' ? groupObjects(objects) : [{ group: null, names: objects }]
+  const noun = countLabel(objects.length, text.noun)
 
   if (objects.length <= INLINE_OBJECT_LIMIT) {
     return (
       <div className="flex flex-wrap items-center gap-1">
-        <span className="mr-0.5 text-[11px] text-muted-foreground">Uses</span>
+        <span className="mr-0.5 text-[11px] text-muted-foreground">{text.uses}</span>
         {groups.flatMap(({ group, names }) => names.map((name, i) => <ObjectChip key={`${group}-${name}-${i}`} group={group} name={name} />))}
       </div>
     )
@@ -59,7 +73,7 @@ function ObjectList({ objects }: { objects: string[] }) {
         className="inline-flex items-center gap-1 text-xs font-medium text-accent-300 hover:text-accent-200 cursor-pointer"
       >
         <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
-        {open ? `Hide the ${noun}` : `Show the ${noun} the map uses`}
+        {open ? `Hide the ${noun}` : text.show(noun)}
       </button>
       {open && (
         <div className="rounded-lg border border-hairline/5 bg-background/40">
@@ -71,7 +85,7 @@ function ObjectList({ objects }: { objects: string[] }) {
             {groups.map(({ group, names }) => (
               <div key={group ?? ''} className="contents">
                 <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {group ?? 'Package'} <span className="tabular-nums text-muted-foreground/60">{names.length}</span>
+                  {group ?? text.group} <span className="tabular-nums text-muted-foreground/60">{names.length}</span>
                 </dt>
                 <dd className="flex flex-wrap gap-1">
                   {names.map((name, i) => <MonoChip key={`${name}-${i}`}>{name}</MonoChip>)}
@@ -132,7 +146,13 @@ function IssueRow({ kind, title, message, block, field, onJump }: {
             ))}
           </div>
         )}
-        {block && block.objects.length > 0 && <ObjectList objects={block.objects} />}
+        {block && block.capabilities.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="mr-0.5 text-[11px] text-muted-foreground">Can reach</span>
+            {block.capabilities.map((capability) => <ToneChip key={capability} tone="red">{CAPABILITY_LABEL[capability]}</ToneChip>)}
+          </div>
+        )}
+        {block && block.objects.length > 0 && <ObjectList objects={block.objects} kind={objectKind(block)} />}
       </div>
     </li>
   )
@@ -186,11 +206,11 @@ export function DraftChecks({ draft, onJump }: { draft: Draft; onJump: (field: D
       ) : (
         <ul className="divide-y divide-hairline/5">
           {draft.blocks.map((block, i) => (
-            <IssueRow key={`b-${block.code}-${i}`} kind="block" title={BLOCK_TITLE[block.code]} message={block.message}
+            <IssueRow key={`b-${block.code}-${i}`} kind="block" title={blockTitle(draft, block)} message={blockMessage(block)}
               block={block} field={blockField(block.code)} onJump={onJump} />
           ))}
           {draft.warnings.map((warning: DraftWarning, i) => (
-            <IssueRow key={`w-${warning.code}-${i}`} kind="warning" title={WARNING_TITLE[warning.code]} message={warning.message}
+            <IssueRow key={`w-${warning.code}-${i}`} kind="warning" title={warningTitle(draft, warning)} message={warning.message}
               field={warningField(warning.code)} onJump={onJump} />
           ))}
         </ul>

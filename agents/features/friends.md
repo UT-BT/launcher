@@ -15,13 +15,14 @@ game's own changes show here on the next read.
 
 | Path | Holds |
 |---|---|
-| `app/utils/syncMe.ts` | the `/sync/me` types, `parseSyncMe`, the six fetchers, `SyncMeError` and the plain messages (`syncMe.test.ts`) |
+| `app/utils/syncMe.ts` | the `/sync/me` types, `parseSyncMe`, the six fetchers, the silent heartbeat pair `markOnline` and `markOffline`, `SyncMeError` and the plain messages (`syncMe.test.ts`) |
 | `app/utils/syncMeStore.ts` | the one shared store: reads, the live poll at its owners' shortest cadence, writes that answer the fresh body (`syncMeStore.test.ts`) |
 | `app/hooks/useSyncMe.ts` | `useSyncMe(accessToken, { refreshMs })`: the store as `{ data, loaded, error, refresh, write }` |
-| `app/utils/friendRelations.ts` | your relation to a player, the add-by-name and Block/Unblock labels, the pill's counts and the playing / not playing split (`friendRelations.test.ts`) |
+| `app/hooks/useOnlineHeartbeat.ts` | `useOnlineHeartbeat(accessToken)`, mounted by the dock, over `createOnlineHeartbeat`: the desktop app's heartbeat that shows you online to your friends ([below](#online-in-the-launcher)) (`useOnlineHeartbeat.test.ts`) |
+| `app/utils/friendRelations.ts` | your relation to a player, the add-by-name and Block/Unblock labels, the pill's counts and the playing / online / offline split (`friendRelations.test.ts`) |
 | `app/components/friends/friendsDockState.ts` | the dock's open state and tab, shared by the shell, the dock and Settings (`friendsDockState.test.ts`) |
 | `app/components/friends/FriendsDock.tsx` | the pill, the desktop card and the phone sheet; opens from an old `/friends` link |
-| `app/components/friends/FriendsDockPanel.tsx` | the card's content: header, add by name, the three tabs and their rows (lazy, loaded on the first open) |
+| `app/components/friends/FriendsDockPanel.tsx` | the card's content: header, add by name, the three tabs and their rows (lazy, loaded on the first open) (`FriendsDockPanel.test.tsx`: the summary and the Friends tab's sections) |
 | `app/components/friends/FriendSearch.tsx` | the players search: add by name with Block beside it, and the Blocked tab's "Block a player" |
 | `app/components/friends/FriendBits.tsx` | the shared button styles, the ask-once line (`ConfirmLine`, `blockQuestion`) and the relation chip |
 | `app/components/friends/ProfileFriendActions.tsx` | the profile buttons (`ProfileFriendActions.test.tsx`) |
@@ -56,7 +57,7 @@ Every call sends the signed-in user's bearer and acts on that account only; the 
 |---|---|
 | `mode` | Sync Privacy: 1 Open, 2 Ask, 3 Friends only, 4 Off; missing or unknown reads as Ask |
 | `max_list` | the cap on each list; `null` when absent |
-| `friends` | `{ id, name, playing }`: mutual friends, playing first, then by name |
+| `friends` | `{ id, name, playing, online }`: mutual friends, playing first, then online, then the rest, each by name |
 | `requests.received` | `{ id, name }`: requests sent to you, minus anyone you block |
 | `requests.sent` | `{ id, name }`: your requests still waiting |
 | `blocked` | `{ id, name }`: your blocks |
@@ -65,11 +66,16 @@ Every call sends the signed-in user's bearer and acts on that account only; the 
 - `playing` is `null` or `{ server_id, map_name, spectator }`, with `server_id` the id of a row of
   the public server list. It is `null` when the friend isn't on a listed server, their setting is
   Off, or either of you blocks the other.
+- `online` is `true` while the friend's desktop app is open and signed in (its heartbeat reached
+  the service in the last three minutes), whether it is in front, hidden in the tray or minimised.
+  The website never counts. It is `false` under the same rules that null `playing` (their setting
+  is Off, or a block either way); anything but `true`, or a missing field, reads as `false`. A
+  friend playing shows under Playing now whatever it says.
 - `parseSyncMe` bounds what it reads: ids must be 1 to 20 digits with no leading zero, names are
   trimmed and cut to 64 characters (an empty name shows the id), lists stop at 1000 rows and
   repeat ids are dropped. `requests` that isn't an object reads as two empty lists. Fields of the
   first version of the body (`trusts_you`, `join`, `added_you`) are ignored.
-- `joinable` covers the players on listed servers you could play together with: `answer` is
+- `joinable` covers the players on listed, `sync_ready` servers you could play together with: `answer` is
   `play` (link up without asking) or `ask` (ask first). A row with any other answer, or with a bad
   id, is dropped like the others; a missing list reads as nobody. Anyone not in it reads as not
   joinable, and the list never says why.
@@ -88,6 +94,27 @@ A target id that isn't a player id is refused before any request.
 
 `friendRelation(data, id)` reads one player as `blocked` (you block them), `friends`, `received`,
 `sent` or `none`, in that order.
+
+### Online in the launcher
+
+The desktop app tells the service it is open, so your friends see you under Online, "In the
+launcher", while you aren't in game:
+
+| Call | When | Answer |
+|---|---|---|
+| `markOnline(token, signal)`: `PUT /sync/me/online`, no body | at once, then every 60 s (`ONLINE_HEARTBEAT_MS`) | `204` |
+| `markOffline(token)`: `DELETE /sync/me/online`, no body, `keepalive` | sign-out, and the window going away | `204` |
+
+- `useOnlineHeartbeat(accessToken)` runs it, mounted by `FriendsDock` (so only while signed in).
+  It runs on the desktop app only (`IS_WEB` from `app/platform`): the website sends neither call
+  (`e2e/friends.spec.ts` checks it never does).
+- The beat is a `createPoller` with `alwaysPoll`, so a window hidden in the tray or minimised keeps
+  beating. A new access token restarts it at once with the new token, and sends no `markOffline`;
+  so does React mounting it again straight away in development.
+- `markOffline` goes when the dock unmounts (the token is gone) and on `pagehide`: signing out
+  reloads the window, so its cleanups never run, and quitting the app closes it. Otherwise
+  friends see you offline within three minutes of the last beat.
+- Both calls never throw and their answers are never shown: they resolve `true` or `false`.
 
 ### Errors
 
@@ -139,7 +166,8 @@ and collapsed). Signed out there is no dock.
   height inside a 720p window and never reaches the window's own controls. It takes focus when it
   opens; Escape or the collapse button closes it and gives focus back to the pill. It stays open
   while you move between pages.
-- **Header**: "Friends", "N playing · M friends", a gear named "Sync Privacy" (its label and
+- **Header**: "Friends", the summary (`dockSummary`, "2 playing · 1 online · 9 friends": the
+  playing and online parts are left out at zero, the friends count always shows), a gear named "Sync Privacy" (its label and
   tooltip) that closes the dock and opens Settings on Friends, and the collapse button.
 - **Add by name**: a players search (2 characters, 300 ms, six results, you left out). Each
   result has two visible buttons:
@@ -150,8 +178,9 @@ and collapsed). Signed out there is no dock.
 
   Both buttons follow the write at once; a failed write shows its message under the search.
 - **Tabs** (`role="tablist"`, arrow keys move between them; Requests carries the received count):
-  - **Friends**: "Playing now" rows (avatar and name through `PlayerInfo`, the map under it) and
-    "Not playing" rows (name only). No server: the map is all a row says. Each row has a ⋯ menu
+  - **Friends**: "Playing now" rows (avatar and name through `PlayerInfo`, the map under it),
+    "Online" rows ("In the launcher" under the name) and "Offline" rows (name only), in that
+    order, each section only when someone is in it (`splitFriends`). No server: the map is all a row says. Each row has a ⋯ menu
     with Remove friend and Block, and each asks once in the row ("Remove Ann from Friends?",
     "Block Ann? They aren't told."). On the desktop app a playing friend's row has Play and
     Watch before ⋯ ([Play together](#play-together)); a spectating friend has Watch only.
@@ -185,7 +214,7 @@ Appearance), shown only while signed in. The gear in the dock opens Settings on 
   - Open: "Anyone in your synced group joins you straight away."
   - Ask: "Friends join you straight away. Anyone else asks, and you see it between runs."
   - Friends only: "Only your friends see you in the group, and they join you straight away."
-  - Off: "Nobody in the group sees you or joins you."
+  - Off: "Nobody in the group sees you or joins you, and friends don't see you online or in game."
   A click saves at once ("Saves at once and applies in game right away."); a failed save keeps the
   old choice and shows its message under the setting.
 - **Blocked players**: the count ("You block 2 players.") and Manage in Friends, which closes
@@ -247,8 +276,8 @@ group ([below](#the-buttons)).
 `joinable` answers, for each player on a listed server you could play together with, whether you
 link up without asking (`play`: they are Open, or a friend who isn't Off) or ask first (`ask`:
 they are Ask and not your friend). Anyone else (Off, Friends only without friendship, a block
-either way, a spectator, a server that doesn't group) is left out, so the launcher reads them as
-not joinable and never learns why. `playAnswers(data)` turns the list into a map by id; it is
+either way, a spectator, a server that doesn't group, a server that isn't `sync_ready`) is left
+out, so the launcher reads them as not joinable and never learns why. `playAnswers(data)` turns the list into a map by id; it is
 `null` until the first read lands.
 
 ## Play together
@@ -261,7 +290,7 @@ none of its buttons.
 
 | Where | Buttons | Aimed at |
 |---|---|---|
-| Dock, a friend playing | Play, with Watch in its menu | that friend |
+| Dock, a friend playing | Play, or Not joinable when they aren't in `joinable`, with Watch in its menu | that friend |
 | Dock, a friend spectating | Watch | that friend |
 | Servers page, an occupied row outside a synced group | Play together, Ask to play or Not joinable, with Watch in its menu | its best player (`rowPick`) |
 | Servers page, a synced group header | Play together, Ask to play or Not joinable, with Watch in its menu | the best player in the group (`groupPick`); [A synced group](#a-synced-group) |
@@ -294,8 +323,11 @@ own Sync Privacy Off) leads with Watch. One action alone is a plain button.
 - A missing or unsupported install disables them all with the row Play's reason
   (`gameDisabledReason`); Play together and Ask to play keep their label. Signed out, the
   Servers page's button reads Play together and says "Sign in to play together.".
-- The dock keeps its rules: its friend rows show Play (Watch in its menu) for friends playing,
-  and a friend who is Off already shows as not playing.
+- The dock's friend rows show Play (Watch in its menu) for a friend playing who is in `joinable`.
+  A friend playing who isn't gets **Not joinable**, disabled with "Nobody here can be joined right
+  now." under it in the menu, and Watch leads, as on the Servers page (`friendPlayActions`). Your
+  own Off comes first (Play, disabled with its reason); a missing install comes last. A friend who
+  is Off already shows as not playing.
 
 ### A synced group
 
@@ -326,7 +358,8 @@ buttons.
   every player in the group from whichever server you pick.", then each occupied server of the
   group (also those the filters hide) with its player, map and flag, and a Watch. Picking one
   closes the picker and spectates that server through the page's own Watch path
-  (`useServerJoin`), with the game open or not. A group with no occupied server has no Watch; a
+  (`useServerJoin`), with the game open or not, following its player when it lists exactly one
+  ([Watch](#watch)). A group with no occupied server has no Watch; a
   missing install disables it with the install reason.
 - Both pickers use `ui/modal.tsx` and load on the first open (`LazyModalGate`); they read the
   group live, so a refresh updates them. Desktop app only, like every Play button.
@@ -357,8 +390,11 @@ fresh, keeps known pings and pings the rest (`useFreshServers`, also used by Joi
     group";
   - then empty servers in no group, by ping (an unknown ping last), marked "Already on <map>" or
     "Switches to <map>".
-  - A choice has no players (spectators are fine), no password, isn't in tournament mode and is
-    the same type as their server.
+  - A choice is `sync_ready` (it can take a hold right now), has no players (spectators are
+    fine), no password, isn't in tournament mode and is the same type as their server. A server
+    that isn't `sync_ready` is never offered, not even in their group or on their map, so a region
+    whose servers are none of them ready doesn't show at all, and a mixed region holds only its
+    ready ones.
   - With none: "No free server right now. Watch them instead, or try again in a minute."
 - **Pick a region** (`RegionPicker`, `regionGroups`): the choices grouped by `server.region`
   (trimmed, case-insensitive), a server with no region under "Other". Radio rows under the legend
@@ -422,16 +458,23 @@ with their flag and count, the group's server taken in the preselected region) t
 on the held server with `SyncHold` and `SyncJoin` and ends linked once the list shows you on the
 server, the same run with the game open switching the running game instead (no ini write), a run
 through a specific server (only the selected region's servers, both ways between the views), a
-taken hold that tries the other server in the region and then drops the region with the error, a
-Close during step 4 that stops the list reads, and an ask that waits with the spinner and is
-withdrawn on Cancel.
+taken hold that tries the other server in the region and then drops the region with the error,
+servers that aren't `sync_ready` (a region of only such servers gone, a mixed region holding its
+ready one), a refused hold whose error names the server, a Close during step 4 that stops the list
+reads, and an ask that waits with the spinner and is withdrawn on Cancel.
+
+The dock's Play buttons are desktop-only too, so `e2e/friends.spec.ts` checks them on
+`e2e/friendRowsHarness.html`, which mounts `FriendsTab` with a stand-in Play and a Watch that runs
+`watchFriend` against a stand-in game: a friend in `joinable` gets Play, which runs; one who isn't
+gets Not joinable, disabled with its reason in the menu, behind Watch. Watch starts the closed game,
+or moves the open one, on the friend's server as a spectator that follows them.
 
 Errors stay in the dialog, above the pick shown again:
 
 | Cause | Says |
 |---|---|
 | 409, or the hold failed `taken` | "That server was just taken. Pick another one." |
-| 404, or the hold failed `offline` | "That server isn't available right now." |
+| 404, or the hold failed `offline` | "<server> isn't available right now.", the server by its label (`serverLabel`, e.g. "NO 1 isn't available right now."); "That server isn't available right now." for a row with no name (`offlineMessage`) |
 | the hold failed `unknown_map` | "That server can't load <map>. Pick another one." |
 | `expired` | "The hold ran out before the game started. Try again." |
 | still switching at 60 s | "That server didn't get ready in time. Pick another one." |
@@ -496,11 +539,21 @@ before any request.
 ### Watch
 
 Watch spectates through the existing Spec path (`joinServer(…, asSpectator: true)`), with no hold
-and no option. In the dock it reads the server list for the friend's `server_id` first ("That
-server isn't listed right now." when it is gone); its error shows in the Friends tab. "Watch
-<name> instead" in the dialog spectates their server and closes the dialog. On the Servers page,
-Watch is the row's own, or for a synced group the header's server picker
-([A synced group](#a-synced-group)).
+and no join option. A Watch that starts from a person also sends that person's account id as the
+follow option (`{ follow: id }`, [game.md](game.md#launching-and-joining)), so the game views them
+and keeps finding them again, also on another server of their sync group, until you pick another
+view yourself. The id is the one the server list shows for them (a friend's `id` is a
+`ServerPlayer.id`, as in `friendServerOf`); `playWithGame.test.ts` locks that.
+
+- **The dock** (`watchFriend` in `playWithGame.ts`) reads the server list for the friend's
+  `server_id` first ("That server isn't listed right now." when it is gone) and follows the friend;
+  its error shows in the Friends tab.
+- **"Watch <name> instead"** in the dialog spectates their server, follows them and closes the
+  dialog.
+- **A synced group's server picker** follows the row's player when the server lists exactly one
+  (`personToWatch` in `GroupPickers.tsx`); a server with more players is watched with no follow
+  ([A synced group](#a-synced-group)).
+- **A Servers page row's** Watch is the server's own and sends no follow.
 
 ## Phones and the web
 
@@ -516,4 +569,5 @@ Watch is the row's own, or for a synced group the header's server picker
   the synthetic `/sync/me` body in `e2e/mobile/fixtures/synthetic/friends.ts`. Settings › Friends
   is a section of the Settings modal the crawl already opens, like Privacy; `e2e/friends.spec.ts`
   checks it on a phone (fits, 44 px controls), along with the dock, the profile buttons, the old
-  link and the phone sheet.
+  link and the phone sheet. The synthetic body has a friend online, so the sheet shows all three
+  sections.

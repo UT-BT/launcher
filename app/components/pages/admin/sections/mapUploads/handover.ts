@@ -5,6 +5,7 @@ export type MapUploadsTab = 'drafts' | 'publishing' | 'drift'
 
 export interface DraftFormProps {
   token: string
+  isAdmin: boolean
   draft: Draft
   onDraftChange: (draft: Draft) => void
   onPublished: (publishId: number) => void

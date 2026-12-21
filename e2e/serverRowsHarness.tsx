@@ -32,7 +32,7 @@ const server = (n: number, extra: Partial<Server>): Server => ({
     id: `s${n}`, ip: `192.0.2.${n}`, hostport: 7777, hostname: `[UTBT.NET] - BunnyTrack Certified Server #${n} (United States, Miami)`,
     map_name: `CTF-BT-ALongMapNameNumber${n}`, max_players: 1, player_count: 0, spectators: 0, time_limit_minutes: 0,
     remaining_time_seconds: 0, goal_team_score: 0, red_team_score: 0, blue_team_score: 0, certified_records: true,
-    ruleset: 'certified', region: 'United States, Miami', tournament: false, password_protected: false, players: [], ping: 998,
+    ruleset: 'certified', region: 'United States, Miami', tournament: false, password_protected: false, sync_ready: true, players: [], ping: 998,
     sync_group: null, ...extra,
 })
 

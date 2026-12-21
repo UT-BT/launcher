@@ -10,7 +10,7 @@ export interface GroupPickerModalProps {
     answers: PlayAnswers
     friendIds: ReadonlySet<string> | null
     onChoose: (target: PlayTarget, ask: boolean) => void
-    onWatch: (server: Server) => void
+    onWatch: (server: Server, follow: string | null) => void
     onClose: () => void
 }
 

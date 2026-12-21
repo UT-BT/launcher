@@ -762,6 +762,7 @@
     "app/components/pages/admin/components/TagEditor.tsx",
     "app/components/pages/admin/registry.tsx",
     "app/components/pages/admin/sections/MapsManagementSection.tsx",
+    "app/components/pages/admin/sections/mapUploads/AiReviewPanel.tsx",
     "app/components/pages/admin/sections/mapUploads/DiscardDraftDialog.tsx",
     "app/components/pages/admin/sections/mapUploads/DraftChecks.tsx",
     "app/components/pages/admin/sections/mapUploads/DraftForm.tsx",
@@ -787,7 +788,10 @@
     "app/components/pages/admin/sections/mapUploads/usePollWhile.ts",
     "app/utils/api.ts",
     "app/utils/fixtures/mapUploadFixtures.ts",
-    "app/utils/mapUploadTypes.ts"
+    "app/utils/mapUploadTypes.ts",
+    "app/utils/roles.ts",
+    "e2e/admin-map-upload-ai-review.spec.ts",
+    "e2e/admin-map-upload-code.spec.ts"
   ],
   "agents/features/pick-ban-api.md": [
     "app/components/pages/EventDetailPage.tsx",
@@ -1295,6 +1299,7 @@
     "app/components/shared/RegionPicker.tsx",
     "app/components/shared/SplitActionButton.tsx",
     "app/hooks/useFreshServers.ts",
+    "app/hooks/useOnlineHeartbeat.ts",
     "app/hooks/useRegionPicker.ts",
     "app/hooks/useSyncMe.ts",
     "app/utils/askToPlayFlow.ts",
@@ -1308,6 +1313,7 @@
     "app/utils/syncMe.ts",
     "app/utils/syncMeStore.ts",
     "e2e/mobile/fixtures/synthetic/friends.ts",
+    "e2e/friendRowsHarness.tsx",
     "e2e/mobile/manifest/home-signed-in.ts",
     "e2e/playWithHarness.tsx"
   ]

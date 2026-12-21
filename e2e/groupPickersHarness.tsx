@@ -21,7 +21,7 @@ const server = (n: number, region: string, extra: Partial<Server>): Server => ({
     id: `s${n}`, ip: `192.0.2.${n}`, hostport: 7777, hostname: `[UTBT.NET] - BunnyTrack Certified Server #${n} (${region})`,
     map_name: 'CTF-BT-Together', max_players: 1, player_count: 0, spectators: 0, time_limit_minutes: 0,
     remaining_time_seconds: 0, goal_team_score: 0, red_team_score: 0, blue_team_score: 0, certified_records: true,
-    ruleset: 'certified', region, tournament: false, password_protected: false, players: [], ping: 40, sync_group: SYNC, ...extra,
+    ruleset: 'certified', region, tournament: false, password_protected: false, sync_ready: true, players: [], ping: 40, sync_group: SYNC, ...extra,
 })
 
 const AMBER = '900000000000000001'
@@ -49,7 +49,7 @@ const group = buildServerSections(SERVERS, DEFAULT_FILTERS).playing.flatMap(entr
 
 const harness = {
     opened: [] as { target: string; serverId: string; ask: boolean }[],
-    watched: [] as string[],
+    watched: [] as { serverId: string; follow: string | null }[],
 }
 
 Object.assign(window, { groupHarness: harness })
@@ -84,7 +84,7 @@ function GroupPickersHarness() {
             <GroupActions
                 group={group}
                 together={pick && groupButton(pick, { signedIn: true, ownOff: false, loaded: true, gameReason: null })}
-                watch={{ disabledReason: null, onWatch: server => harness.watched.push(server.id) }}
+                watch={{ disabledReason: null, onWatch: (server, follow) => harness.watched.push({ serverId: server.id, follow }) }}
                 selfId={null}
                 answers={answers}
                 servers={SERVERS}

@@ -1,5 +1,11 @@
-import type { BlockCode, Draft, DraftFile, FileDisposition, WarningCode } from '@/app/utils/mapUploadTypes'
-import { hasCodePackage, type DraftFormValues } from './draftFormState'
+import {
+  CODE_REVIEW_SEVERITIES, type BlockCode, type CodeReview, type CodeReviewFinding, type CodeReviewSeverity, type Draft, type DraftFile, type FileDisposition,
+  type WarningCode,
+} from '@/app/utils/mapUploadTypes'
+import type { Tone } from '../../types'
+import {
+  hasCodePackage, hasDangerousCode, hasForbiddenCode, isCodeReviewDenied, isCodeReviewFlagged, isCodeReviewPending, type DraftFormValues,
+} from './draftFormState'
 
 export interface ObjectGroup {
   group: string | null
@@ -40,7 +46,7 @@ export function shippedBytes(files: DraftFile[]): number {
   return files.filter((file) => file.disposition === 'install').reduce((total, file) => total + file.size, 0)
 }
 
-export type DraftField = 'checks' | 'name' | 'author' | 'gameplay' | 'screenshot' | 'version' | 'code'
+export type DraftField = 'review' | 'checks' | 'name' | 'author' | 'gameplay' | 'screenshot' | 'version' | 'code'
 
 const BLOCK_FIELD: Partial<Record<BlockCode, DraftField>> = {
   bad_prefix: 'name',
@@ -53,6 +59,10 @@ const BLOCK_FIELD: Partial<Record<BlockCode, DraftField>> = {
   code_package_unacknowledged: 'code',
   version_target_invalid: 'version',
   version_target_has_successor: 'version',
+  dangerous_code: 'code',
+  forbidden_code: 'code',
+  code_review_flagged: 'code',
+  code_review_denied: 'code',
 }
 
 const WARNING_FIELD: Partial<Record<WarningCode, DraftField>> = {
@@ -60,6 +70,8 @@ const WARNING_FIELD: Partial<Record<WarningCode, DraftField>> = {
   no_screenshot: 'screenshot',
   code_package: 'code',
   event_pool: 'version',
+  code_hooks: 'code',
+  dangerous_code: 'code',
 }
 
 export function blockField(code: BlockCode): DraftField | null {
@@ -75,7 +87,7 @@ export function draftFieldId(draftId: number, field: DraftField): string {
 }
 
 export function scrollToDraftField(draftId: number, field: DraftField): void {
-  document.getElementById(draftFieldId(draftId, field))?.scrollIntoView({ behavior: 'smooth', block: field === 'checks' ? 'start' : 'center' })
+  document.getElementById(draftFieldId(draftId, field))?.scrollIntoView({ behavior: 'smooth', block: field === 'checks' || field === 'review' ? 'start' : 'center' })
 }
 
 export type ReadinessState = 'ok' | 'todo' | 'warn' | 'optional'
@@ -118,10 +130,29 @@ export function readinessItems(draft: Draft, values: DraftFormValues): Readiness
       ? { id: 'warnings', state: 'ok', label: 'No warnings', field: 'checks' }
       : { id: 'warnings', state: 'warn', label: `${plural(draft.warnings.length, 'warning')} to read`, field: 'checks' },
   ]
+  if (hasForbiddenCode(draft)) {
+    items.push({ id: 'forbidden-code', state: 'todo', label: 'Remove the forbidden code', field: 'code' })
+  }
   if (hasCodePackage(draft)) {
     items.push(values.codePackageAcknowledged
       ? { id: 'code', state: 'ok', label: 'Code package reviewed', field: 'code' }
       : { id: 'code', state: 'todo', label: 'Review the code package', field: 'code' })
+  }
+  if (hasDangerousCode(draft)) {
+    items.push(values.dangerousCodeAcknowledged
+      ? { id: 'dangerous-code', state: 'ok', label: "An Admin read the map's code", field: 'code' }
+      : { id: 'dangerous-code', state: 'todo', label: "An Admin must read the map's code", field: 'code' })
+  }
+  if (isCodeReviewPending(draft)) {
+    items.push({ id: 'code-review', state: 'todo', label: 'The AI review is still running', field: 'review' })
+  } else if (isCodeReviewDenied(draft)) {
+    items.push(values.codeReviewOverride !== null
+      ? { id: 'code-review', state: 'ok', label: "An Admin overrode the AI's decision", field: 'code' }
+      : { id: 'code-review', state: 'todo', label: "An Admin must override the AI's decision", field: 'code' })
+  } else if (isCodeReviewFlagged(draft)) {
+    items.push(values.codeReviewAcknowledged
+      ? { id: 'code-review', state: 'ok', label: 'An Admin read the AI review', field: 'code' }
+      : { id: 'code-review', state: 'todo', label: 'An Admin must read the AI review', field: 'code' })
   }
   if (values.versionTarget === null) {
     items.push({ id: 'version', state: 'ok', label: 'A new map', field: 'version' })
@@ -135,4 +166,37 @@ export function readinessItems(draft: Draft, values: DraftFormValues): Readiness
     ? { id: 'screenshot', state: 'optional', label: 'No screenshot (optional)', field: 'screenshot' }
     : { id: 'screenshot', state: 'ok', label: 'Screenshot set', field: 'screenshot' })
   return items
+}
+
+export type CodeReviewState = 'pending' | 'allow' | 'review' | 'deny' | 'overridden' | 'failed'
+
+export function codeReviewState(review: CodeReview): CodeReviewState {
+  if (review.status === 'pending' || review.status === 'running') return 'pending'
+  if (review.status === 'failed') return 'failed'
+  if (review.verdict === 'deny') return review.override_reason !== null ? 'overridden' : 'deny'
+  if (review.verdict === 'allow') return 'allow'
+  return 'review'
+}
+
+const VERDICT_CHIP: Record<Exclude<CodeReviewState, 'pending'>, { label: string; tone: Tone }> = {
+  allow: { label: 'Allowed', tone: 'emerald' },
+  review: { label: 'Needs a review', tone: 'amber' },
+  failed: { label: 'Needs a review', tone: 'amber' },
+  deny: { label: 'Denied', tone: 'red' },
+  overridden: { label: 'Denied', tone: 'red' },
+}
+
+export function codeReviewChip(state: CodeReviewState): { label: string; tone: Tone } | null {
+  return state === 'pending' ? null : VERDICT_CHIP[state]
+}
+
+export function findingsBySeverity(findings: CodeReviewFinding[]): { severity: CodeReviewSeverity; findings: CodeReviewFinding[] }[] {
+  return [...CODE_REVIEW_SEVERITIES]
+    .reverse()
+    .map((severity) => ({ severity, findings: findings.filter((finding) => finding.severity === severity) }))
+    .filter((group) => group.findings.length > 0)
+}
+
+export function findingLocation(finding: CodeReviewFinding): string {
+  return finding.function ? `${finding.class}.${finding.function}` : finding.class
 }

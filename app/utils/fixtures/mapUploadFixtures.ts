@@ -1,5 +1,8 @@
 import discard from './mapUploads/discard.json'
 import draft from './mapUploads/draft.json'
+import draftCodeReviewDenied from './mapUploads/draft_code_review_denied.json'
+import draftCodeReviewFlagged from './mapUploads/draft_code_review_flagged.json'
+import draftCodeReviewPending from './mapUploads/draft_code_review_pending.json'
 import draftPatch from './mapUploads/draft_patch.json'
 import draftScreenshotDelete from './mapUploads/draft_screenshot_delete.json'
 import draftScreenshotEmbedded from './mapUploads/draft_screenshot_embedded.json'
@@ -37,6 +40,9 @@ export interface MapUploadSuccessFixtures {
     draftScreenshotPut: Draft
     draftScreenshotEmbedded: Draft
     draftScreenshotDelete: Draft
+    draftCodeReviewPending: Draft
+    draftCodeReviewFlagged: Draft
+    draftCodeReviewDenied: Draft
     discard: DraftDeleted
     publishStart: PublishStarted
     publishes: PublishSummary[]
@@ -91,6 +97,24 @@ export const MAP_UPLOAD_FIXTURES: Record<MapUploadFixtureName, FixtureEntry> = {
         route: 'DELETE /admin/map-uploads/drafts/:id/screenshot',
         status: 200,
         body: draftScreenshotDelete,
+    },
+    draftCodeReviewPending: {
+        file: 'draft_code_review_pending.json',
+        route: 'GET /admin/map-uploads/drafts/:id',
+        status: 200,
+        body: draftCodeReviewPending,
+    },
+    draftCodeReviewFlagged: {
+        file: 'draft_code_review_flagged.json',
+        route: 'GET /admin/map-uploads/drafts/:id',
+        status: 200,
+        body: draftCodeReviewFlagged,
+    },
+    draftCodeReviewDenied: {
+        file: 'draft_code_review_denied.json',
+        route: 'GET /admin/map-uploads/drafts/:id',
+        status: 200,
+        body: draftCodeReviewDenied,
     },
     discard: { file: 'discard.json', route: 'DELETE /admin/map-uploads/drafts/:id', status: 200, body: discard },
     publishStart: {

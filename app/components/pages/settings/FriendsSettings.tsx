@@ -30,7 +30,7 @@ export const SYNC_MODE_OPTIONS: readonly { mode: SyncMode; label: string; line: 
         mode: 4,
         label: 'Off',
         line: 'Nobody can see you or join you.',
-        detail: 'Nobody in the group sees you or joins you.',
+        detail: "Nobody in the group sees you or joins you, and friends don't see you online or in game.",
     },
 ]
 
@@ -44,7 +44,7 @@ interface SyncPrivacySettingProps {
 }
 
 export function SyncPrivacySetting({ mode, saving, error, onChange }: SyncPrivacySettingProps) {
-    const current = SYNC_MODE_OPTIONS.find(option => option.mode === mode) ?? SYNC_MODE_OPTIONS[1]
+    const current = SYNC_MODE_OPTIONS.find(option => option.mode === mode) ?? SYNC_MODE_OPTIONS[0]
     return (
         <SettingsSection title={SYNC_PRIVACY} description={SAVES_AT_ONCE} icon={UserCheck}>
             <div className="space-y-3 p-4">

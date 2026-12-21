@@ -10,7 +10,7 @@ function server(n: number, overrides: Partial<Server> = {}): Server {
         id: `srv-${n}`, ip: `192.0.2.${n}`, hostname: `[UTBT.NET] - BunnyTrack Certified Server #${n} (Germany)`, hostport: 7700 + n,
         map_name: 'CTF-BT-Quiet', player_count: 0, max_players: 1, spectators: 0, time_limit_minutes: 0, remaining_time_seconds: 0,
         goal_team_score: 0, red_team_score: 0, blue_team_score: 0, certified_records: true, ruleset: 'certified', region: 'Germany',
-        tournament: false, password_protected: false, players: [], sync_group: null, ...overrides,
+        tournament: false, password_protected: false, sync_ready: false, players: [], sync_group: null, ...overrides,
     }
 }
 

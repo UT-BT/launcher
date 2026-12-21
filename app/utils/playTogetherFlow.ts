@@ -1,6 +1,6 @@
 import { displayMapName } from '@/app/utils/format'
 import { syncJoinValue, type PlayTarget } from '@/app/utils/playTogether'
-import type { Server } from '@/app/utils/server-utils'
+import { serverLabel, type Server } from '@/app/utils/server-utils'
 import type { JoinOptions, JoinResult } from '@/app/utils/serverJoin'
 import { SyncMeError } from '@/app/utils/syncMe'
 import { HOLD_MESSAGES, type HoldStart, type HoldStatus } from '@/app/utils/syncHolds'
@@ -55,24 +55,29 @@ export function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
 
 const failed = (kind: FlowErrorKind, message: string): FlowOutcome => ({ status: 'failed', error: { kind, message } })
 
-function refused(error: unknown): FlowOutcome {
+export function offlineMessage(server: Pick<Server, 'hostname' | 'region'>): string {
+    const name = server.hostname ? serverLabel(server) : ''
+    return name ? `${name} isn't available right now.` : HOLD_MESSAGES.offline
+}
+
+function refused(error: unknown, server: Server): FlowOutcome {
     if (!(error instanceof SyncMeError)) return failed('other', FLOW_MESSAGES.unreachable)
     if (error.status === 409) return failed('taken', HOLD_MESSAGES.taken)
-    if (error.status === 404) return failed('offline', HOLD_MESSAGES.offline)
+    if (error.status === 404) return failed('offline', offlineMessage(server))
     return failed('other', error.message)
 }
 
-function ended(status: HoldStatus, mapName: string): FlowOutcome {
+function ended(status: HoldStatus, server: Server, mapName: string): FlowOutcome {
     if (status.state === 'expired') return failed('expired', FLOW_MESSAGES.expired)
     if (status.reason === 'taken') return failed('taken', HOLD_MESSAGES.taken)
-    if (status.reason === 'offline') return failed('offline', HOLD_MESSAGES.offline)
+    if (status.reason === 'offline') return failed('offline', offlineMessage(server))
     if (status.reason === 'unknown_map') return failed('unknown_map', `That server can't load ${displayMapName(mapName)}. Pick another one.`)
     return failed('other', FLOW_MESSAGES.failed)
 }
 
 const CANCELLED: FlowOutcome = { status: 'cancelled' }
 
-async function waitUntilReady(deps: FlowDeps, hold: string, mapName: string, signal: AbortSignal): Promise<FlowOutcome | null> {
+async function waitUntilReady(deps: FlowDeps, hold: string, server: Server, mapName: string, signal: AbortSignal): Promise<FlowOutcome | null> {
     const started = deps.now()
     while (deps.now() - started < HOLD_WAIT_MS) {
         await deps.sleep(HOLD_POLL_MS, signal)
@@ -82,12 +87,12 @@ async function waitUntilReady(deps: FlowDeps, hold: string, mapName: string, sig
             status = await deps.readHold(hold, signal)
         } catch (error) {
             if (signal.aborted) return CANCELLED
-            if (error instanceof SyncMeError) return refused(error)
+            if (error instanceof SyncMeError) return refused(error, server)
             continue
         }
         if (signal.aborted) return CANCELLED
         if (status.state === 'ready') return null
-        if (status.state !== 'switching') return ended(status, mapName)
+        if (status.state !== 'switching') return ended(status, server, mapName)
     }
     return failed('timeout', FLOW_MESSAGES.timeout)
 }
@@ -102,13 +107,13 @@ export async function runPlayTogether(
     try {
         start = await deps.createHold({ serverId: server.id, mapName: target.mapName }, signal)
     } catch (error) {
-        return signal.aborted ? CANCELLED : refused(error)
+        return signal.aborted ? CANCELLED : refused(error, server)
     }
     if (signal.aborted) return CANCELLED
     onStep(1)
 
     if (start.state !== 'ready') {
-        const stopped = await waitUntilReady(deps, start.hold, target.mapName, signal)
+        const stopped = await waitUntilReady(deps, start.hold, server, target.mapName, signal)
         if (stopped) return stopped
     }
     onStep(2)

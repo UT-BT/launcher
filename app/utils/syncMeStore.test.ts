@@ -6,7 +6,7 @@ import { SYNC_ME_IDLE_REFRESH_MS, SYNC_ME_OPEN_REFRESH_MS, createSyncMeStore } f
 const body = (name: string): SyncMe => ({
     mode: 2,
     max_list: 100,
-    friends: [{ id: '42', name, playing: null }],
+    friends: [{ id: '42', name, playing: null, online: false }],
     requests: { received: [], sent: [] },
     blocked: [],
     joinable: [],

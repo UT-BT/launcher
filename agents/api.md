@@ -24,10 +24,13 @@ the address, map, scores and players, each row carries the server's listing fiel
 - `region`: the server's region, or `null`;
 - `tournament`: whether tournament mode is on, `null` when the server has not reported lately;
 - `password_protected`: whether joining needs a password, `null` when the server has not
-  reported lately. The password itself is never public.
+  reported lately. The password itself is never public;
+- `sync_ready`: whether the server can take a Play together hold right now. Only `true` counts:
+  a missing field or any other value reads as `false`, and Play together never offers a server
+  that isn't ready ([friends.md](features/friends.md#the-play-with--dialog)).
 
 `certified_records` stays on the row for older readers; the server browser reads `ruleset`.
-The normaliser coerces the four fields ([web-target.md](web-target.md)).
+The normaliser coerces the five fields ([web-target.md](web-target.md)).
 
 Each row also carries `sync_group` (on `Server`, not a listing field): `null`, or
 `{ id, map_name, member_count }` when the server is linked with others in a synced group.

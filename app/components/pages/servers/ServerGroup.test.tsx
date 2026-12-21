@@ -23,6 +23,7 @@ function server(id: string, mapName: string): Server {
         region: null,
         tournament: false,
         password_protected: false,
+        sync_ready: false,
         players: [],
     }
 }

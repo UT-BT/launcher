@@ -7,6 +7,7 @@ import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
 import { useNavigation, type NavParams } from '@/app/components/navigation/NavigationContext'
 import { useDeviceEnvironment } from '@/app/device/useDeviceEnvironment'
 import type { DeviceEnvironment } from '@/app/device/deviceEnvironment'
+import { useOnlineHeartbeat } from '@/app/hooks/useOnlineHeartbeat'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
 import { dockCounts } from '@/app/utils/friendRelations'
 import { SYNC_ME_IDLE_REFRESH_MS } from '@/app/utils/syncMeStore'
@@ -76,6 +77,7 @@ export function FriendsDock({ accessToken, selfId, installationStatus }: {
     installationStatus?: InstallationStatus
 }) {
     const sync = useSyncMe(accessToken, { refreshMs: SYNC_ME_IDLE_REFRESH_MS })
+    useOnlineHeartbeat(accessToken)
     const playRequest = usePlayWith()
     const { open } = useFriendsDock()
     const sheet = useDeviceEnvironment(usesSheet)

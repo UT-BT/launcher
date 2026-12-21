@@ -10,10 +10,11 @@ export const FRIENDS_SYNC_ME: SyncMe = {
     mode: 2,
     max_list: 100,
     friends: [
-        { ...named(1), playing: { server_id: SERVER_IDS[0], map_name: syntheticMap(0), spectator: false } },
-        { ...named(2), playing: { server_id: SERVER_IDS[1], map_name: syntheticMap(1), spectator: false } },
-        { ...named(3), playing: null },
-        { ...named(4), playing: null },
+        { ...named(1), playing: { server_id: SERVER_IDS[0], map_name: syntheticMap(0), spectator: false }, online: true },
+        { ...named(2), playing: { server_id: SERVER_IDS[1], map_name: syntheticMap(1), spectator: false }, online: false },
+        { ...named(9), playing: null, online: true },
+        { ...named(3), playing: null, online: false },
+        { ...named(4), playing: null, online: false },
     ],
     requests: {
         received: [named(6), named(7)],
