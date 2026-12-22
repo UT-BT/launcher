@@ -12466,10 +12466,10 @@
       "query": "",
       "status": 200,
       "body": {
-        "source": "democonverter",
-        "mp4_url": "https://democonverter-com-ut99.s3.nl-ams.scw.cloud/ut99/capture_files/5/8/9/3/589323ecb4ac66a7baac0e77449c5a40f83882b4c25b3ea5e99d412925703ecb/first_person.mp4",
-        "view_url": null,
-        "fps": null
+        "source": "utrecorder",
+        "mp4_url": "https://recorder.utbt.net/mp4/ddd1da61-e892-4df1-aab6-f36143082350",
+        "view_url": "https://recorder.utbt.net/view/ddd1da61-e892-4df1-aab6-f36143082350",
+        "fps": 60
       }
     }
   ]

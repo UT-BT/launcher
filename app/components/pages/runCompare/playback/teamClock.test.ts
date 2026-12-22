@@ -14,7 +14,7 @@ function setup(model: CompareModel) {
     const time = createFakeTime()
     const controller = createPlaybackController({ time })
     const media = new Map<string, FakeMedia>(model.race.runs.map(raceRun => [raceRun.run.capId, time.media({ duration: 90 })]))
-    const runs = model.race.runs.map(({ run, cap, offset, fps, group }): PlaybackRun => ({ id: run.capId, group, cap, offset, fps, media: media.get(run.capId)! }))
+    const runs = model.race.runs.map(({ run, cap, fps, group }): PlaybackRun => ({ id: run.capId, group, cap, fps, media: media.get(run.capId)! }))
     controller.setRuns(runs)
     return { time, controller, media }
 }

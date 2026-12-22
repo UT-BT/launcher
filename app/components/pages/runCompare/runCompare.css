@@ -378,11 +378,6 @@
   white-space: nowrap;
 }
 
-.run-compare-note.is-older {
-  border-color: color-mix(in srgb, var(--color-amber-300) 30%, transparent);
-  color: var(--color-amber-300);
-}
-
 .run-compare-icon-button {
   display: inline-flex;
   flex: none;

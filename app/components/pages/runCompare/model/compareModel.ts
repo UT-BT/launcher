@@ -63,7 +63,6 @@ const NOUNS: Record<CompareParam, [string, string]> = {
     runs: ['run', 'runs'],
     ref: ['reference', 'references'],
     data: ['data-only entry', 'data-only entries'],
-    off: ['offset', 'offsets'],
     pair: ['pairing', 'pairings'],
     drive: ['driving pair', 'driving pairs'],
     sync: ['sync mode', 'sync modes'],

@@ -26,7 +26,7 @@ function run(capId: string, timeSeconds: number, side = RED): SoloRun {
 }
 
 function video(capId: string): ReplayVideo {
-    return { source: 'democonverter', mp4_url: `https://media.test/${capId}.mp4`, view_url: null, fps: 60 }
+    return { source: 'utrecorder', mp4_url: `https://media.test/${capId}.mp4`, view_url: null, fps: 60 }
 }
 
 const RUNS = [run(A, 80), run(B, 79), run(C, 82, BLUE), run(D, 81, BLUE)]
@@ -64,9 +64,9 @@ describe('adding a run', () => {
 
 describe('removing a run', () => {
     it('drops the run and every entry that points at it', () => {
-        const query = `${FOUR}&ref=${A},${C}&data=${A},${B}&off=${A}:120,${D}:-40`
+        const query = `${FOUR}&ref=${A},${C}&data=${A},${B}`
 
-        expect(edit(query, { kind: 'remove', capId: A }).query).toBe(`runs=${B},${C},${D}&ref=${C}&data=${B}&off=${D}:-40`)
+        expect(edit(query, { kind: 'remove', capId: A }).query).toBe(`runs=${B},${C},${D}&ref=${C}&data=${B}`)
     })
 
     it('never removes the last run', () => {
@@ -113,20 +113,6 @@ describe('turning a video on and off', () => {
         const query = `runs=${IDS.slice(0, 9).join(',')}&data=${IDS[0]},${IDS[8]}`
 
         expect(edit(query, { kind: 'video', capId: IDS[8], on: true }, nine).query).toBe(`runs=${IDS.slice(0, 9).join(',')}&data=${IDS[0]}`)
-    })
-})
-
-describe('offsets', () => {
-    it('stores a whole-millisecond offset for the run', () => {
-        expect(edit(FOUR, { kind: 'offset', capId: C, ms: 33.4 }).query).toBe(`${FOUR}&off=${C}:33`)
-    })
-
-    it('replaces the run’s offset in place', () => {
-        expect(edit(`${FOUR}&off=${A}:10,${C}:20`, { kind: 'offset', capId: A, ms: -50 }).query).toBe(`${FOUR}&off=${A}:-50,${C}:20`)
-    })
-
-    it('drops an offset set back to zero', () => {
-        expect(edit(`${FOUR}&off=${A}:10`, { kind: 'offset', capId: A, ms: 0 }).query).toBe(FOUR)
     })
 })
 

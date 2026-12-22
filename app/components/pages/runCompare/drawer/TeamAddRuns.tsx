@@ -8,7 +8,7 @@ import { SIDE_TAGS } from '../model/laneModel'
 import type { LoadedVideos } from '../model/raceModel'
 import { addTeamRunsEdit, listedTeamEntries, teamAddRunsModel, toggleTeamRunEdit, type TeamAddRow } from '../model/teamAddRuns'
 import { TEAM_JOIN } from '../model/teamModel'
-import { NoteTags, OlderVideoTag, SideTag } from '../stage/Tags'
+import { NoteTags, SideTag } from '../stage/Tags'
 import { ADD_RUNS_PAGE, AddRunsControls, selectionEdits, ToggleRun, VideoMark, type AddRunsProps } from './AddRuns'
 import { useRowVideoReads } from './rowVideos'
 import { useTeamMapRuns } from './teamMapRuns'
@@ -27,13 +27,12 @@ function TeamLeaderboardRow({ row, mixed, onToggle, selecting, full }: TeamLeade
         <li className={cn('run-compare-add-row is-team', row.inComparison && 'is-in')}>
             <span className="run-compare-rank font-mono tabular-nums">#{row.rank}</span>
             <ul aria-label="Members" className="run-compare-add-members">
-                {row.members.map(({ capId, member, video, older, side, badges }) => (
+                {row.members.map(({ capId, member, video, side, badges }) => (
                     <li key={capId} className="run-compare-add-member">
                         <div className="run-compare-roster-who is-inline">
                             <RunIdentity run={{ user: String(member.user), alias: member.alias, title: member.active_title ?? null }} withTitle={false} />
                             <span className="run-compare-roster-tags">
                                 <SideTag side={side} label={mixed && side !== null ? SIDE_TAGS[side] : null} />
-                                <OlderVideoTag shown={older} />
                                 <NoteTags notes={badges} />
                             </span>
                         </div>

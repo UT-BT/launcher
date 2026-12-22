@@ -21,7 +21,6 @@ export interface PlaybackRun {
     id: string
     cap: number
     group?: string
-    offset?: number
     fps?: number | null
     media: PlaybackMedia | null
     hidden?: boolean
@@ -114,13 +113,8 @@ function groupOf(run: PlaybackRun): string {
     return run.group ?? run.id
 }
 
-function offsetOf(run: PlaybackRun): number {
-    return run.offset ?? 0
-}
-
 function placedDifferently(before: PlaybackRun, after: PlaybackRun): boolean {
     return before.cap !== after.cap
-        || offsetOf(before) !== offsetOf(after)
         || groupOf(before) !== groupOf(after)
         || (before.hidden === true && after.hidden !== true)
 }
@@ -176,13 +170,13 @@ export function createPlaybackController({ time }: PlaybackControllerOptions): P
     }
 
     function mediaEnd(track: Track): number {
-        const capFrame = track.run.cap + offsetOf(track.run)
+        const capFrame = track.run.cap
         const duration = track.run.media?.duration() ?? Number.NaN
         return Number.isFinite(duration) && duration > 0 ? Math.min(capFrame, duration) : capFrame
     }
 
     function placement(track: Track): Placement {
-        const raw = targetOf(track.run).runTime(t) + offsetOf(track.run)
+        const raw = targetOf(track.run).runTime(t)
         const end = mediaEnd(track)
         if (raw >= end) return { position: end, active: false }
         if (raw < 0) return { position: 0, active: false }
