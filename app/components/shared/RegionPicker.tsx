@@ -122,7 +122,7 @@ export function RegionPicker<T extends RegionChoice>(props: RegionPickerProps<T>
                 data-region-mode={nextMode}
                 disabled={picker.region === null}
                 onClick={() => picker.setMode(nextMode)}
-                className="min-h-11 cursor-pointer px-1 text-xs font-semibold text-accent-300 hover:text-accent-200 disabled:cursor-default disabled:opacity-50"
+                className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-accent-500/40 bg-accent-500/15 px-3 py-2 text-sm font-semibold text-accent-200 transition-colors hover:border-accent-500/60 hover:bg-accent-500/25 disabled:cursor-not-allowed disabled:opacity-40"
             >
                 {specific ? REGION_PICKER_LINES.back : REGION_PICKER_LINES.specific}
             </button>
