@@ -201,7 +201,7 @@ describe('sync by position', () => {
         expect(follower.seeks()[0]).toBeCloseTo(controller.getState().t * 1.5, 6)
     })
 
-    it('gives every member of a group one target, each with its own offset', () => {
+    it('gives every member of a group one target', () => {
         const { time, controller } = setup()
         const reference = time.media()
         const first = time.media()
@@ -209,7 +209,7 @@ describe('sync by position', () => {
         controller.setRuns([
             video('reference', reference),
             video('first', first, { group: 'team' }),
-            video('second', second, { group: 'team', offset: 0.25 }),
+            video('second', second, { group: 'team' }),
         ])
         controller.setTargets(positionTargets([{ capId: 'team', reference: 'reference', knots: STEADY }]))
 
@@ -219,7 +219,7 @@ describe('sync by position', () => {
         const { t, runTimes } = controller.getState()
         expect(runTimes.first).toBeCloseTo(t * 1.5, 9)
         expect(runTimes.second).toBe(runTimes.first)
-        expect(second.position - first.position).toBeCloseTo(0.25, 6)
+        expect(second.position - first.position).toBeCloseTo(0, 6)
         expect(second.rate).toBe(first.rate)
         expect(first.rate).toBeCloseTo(1.5, 2)
     })

@@ -12,7 +12,6 @@ export type SetEdit =
     | { kind: 'pin'; capId: string }
     | { kind: 'unpin'; capId: string }
     | { kind: 'video'; capId: string; on: boolean }
-    | { kind: 'offset'; capId: string; ms: number }
     | { kind: 'sync'; mode: CompareSync }
     | { kind: 'pair'; capId: string; partner: string }
     | { kind: 'drive'; capId: string }
@@ -56,7 +55,6 @@ function withoutTeam(state: CompareUrlState, teamCapId: string, members: readonl
         runs: without(state.runs, teamCapId),
         refs: without(state.refs, teamCapId),
         data: state.data.filter(id => !gone.has(id)),
-        offsets: state.offsets.filter(offset => !gone.has(offset.capId)),
         pairs: state.pairs.filter(pair => !gone.has(pair.runner) && !gone.has(pair.reference)),
         drive: state.drive !== null && gone.has(state.drive) ? null : state.drive,
     }
@@ -100,13 +98,6 @@ function pinned(set: EditableSet, capId: string): string[] {
     return [...others, capId]
 }
 
-function withOffset(state: CompareUrlState, capId: string, ms: number): CompareUrlState['offsets'] {
-    const rounded = Math.round(ms)
-    if (rounded === 0) return state.offsets.filter(offset => offset.capId !== capId)
-    if (!state.offsets.some(offset => offset.capId === capId)) return [...state.offsets, { capId, ms: rounded }]
-    return state.offsets.map(offset => (offset.capId === capId ? { capId, ms: rounded } : offset))
-}
-
 function nextState(set: EditableSet, edit: SetEdit): CompareUrlState | string {
     const { state } = set
     if (edit.kind === 'sync') return { ...state, sync: edit.mode }
@@ -124,7 +115,6 @@ function nextState(set: EditableSet, edit: SetEdit): CompareUrlState | string {
                 runs: without(state.runs, capId),
                 refs: without(state.refs, capId),
                 data: without(state.data, capId),
-                offsets: state.offsets.filter(offset => offset.capId !== capId),
             }
         case 'pin':
             return state.refs.includes(capId) ? state : { ...state, refs: pinned(set, capId) }
@@ -134,8 +124,6 @@ function nextState(set: EditableSet, edit: SetEdit): CompareUrlState | string {
             if (!edit.on) return state.data.includes(capId) ? state : { ...state, data: [...state.data, capId] }
             if (!set.videoTiles.includes(capId) && set.videoTiles.length >= MAX_VIDEO_TILES) return VIDEO_LIMIT_REACHED
             return { ...state, data: without(state.data, capId) }
-        case 'offset':
-            return { ...state, offsets: withOffset(state, capId, edit.ms) }
         case 'pair':
         case 'drive':
             return state

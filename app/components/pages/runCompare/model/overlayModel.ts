@@ -1,6 +1,5 @@
 import { signedGap, type SignedGap } from '@/app/components/pages/capDetail/runDelta/deltaCurve'
 import type { SoloRun } from '../loading/soloRuns'
-import { FALLBACK_FPS } from '../playback/playbackConstants'
 import { parseCompareQuery } from '../url/compareUrl'
 import type { CompareModel } from './compareModel'
 import { liveDelta, type Lane } from './laneModel'
@@ -19,9 +18,6 @@ export interface TileOverlay {
     versus: SoloRun | null
     badges: string[]
     sideLabel: string | null
-    olderVideo: boolean
-    offsetMs: number
-    fps: number
     colour: string | null
     teamColour: string | null
     teamIndex: number | null
@@ -51,10 +47,9 @@ export interface ReadoutClock {
 }
 
 export function tileOverlays(model: CompareModel): ReadonlyMap<string, TileOverlay> {
-    const { refs, offsets } = parseCompareQuery(model.query).state
+    const { refs } = parseCompareQuery(model.query).state
     const pins = new Set(refs)
     const lanes = new Map(model.lanes.lanes.map(lane => [lane.capId, lane]))
-    const raceRuns = new Map(model.race.runs.map(raceRun => [raceRun.run.capId, raceRun]))
     const runs = new Map(model.runs.map(run => [run.capId, run]))
     const colours = new Map(model.analysis.runs.map(run => [run.capId, run.colour]))
     const { seats, rows } = model.teams
@@ -63,8 +58,6 @@ export function tileOverlays(model: CompareModel): ReadonlyMap<string, TileOverl
     return new Map(model.race.tiles.map(tile => {
         const onSide = onFocusSide(model.race.sides, tile.run)
         const lane = onSide ? lanes.get(tile.id) ?? null : null
-        const raceRun = raceRuns.get(tile.id)
-        const source = raceRun?.source ?? null
         const seat = seats.get(tile.id) ?? null
         const pairMenu = model.teams.pairing.menus.get(tile.id) ?? null
         const partner = runs.get(model.race.references.partners.get(tile.id) ?? '') ?? null
@@ -78,9 +71,6 @@ export function tileOverlays(model: CompareModel): ReadonlyMap<string, TileOverl
             versus: seat ? pairedWith(pairMenu) : reference || !onSide || partner?.capId === tile.id ? null : partner,
             badges: tile.badges,
             sideLabel: lanes.get(tile.id)?.sideLabel ?? null,
-            olderVideo: source !== null && source !== 'utrecorder',
-            offsetMs: offsets.find(offset => offset.capId === tile.id)?.ms ?? 0,
-            fps: raceRun?.fps ?? FALLBACK_FPS,
             colour: colours.get(tile.id) ?? null,
             teamColour: seat?.colour ?? null,
             teamIndex: seat?.index ?? null,

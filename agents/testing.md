@@ -238,8 +238,7 @@ The compare page ([run-compare.md](features/run-compare.md#tests)) has these sha
   `replayVideoUrl`, `REPLAY_VIDEO` and `REPLAY_VIDEO_STRETCH`.
 - **`e2e/run-compare.spec.ts`'s `mockApi(options)`** answers cap details, the pairwise read from
   the `runCompare` fixtures (recording which pairs were asked for), and replay videos. It gives every
-  mocked cap zone checkpoints scaled to its time, and `converted` names caps whose video is not from
-  UTRecorder. `mockLeaderboard`, registered after it, serves the drawer's leaderboard. A file-level
+  mocked cap zone checkpoints scaled to its time. `mockLeaderboard`, registered after it, serves the drawer's leaderboard. A file-level
   `beforeEach` runs the phone project on a 1280×800 touch screen (`TOUCH_GRID`), because these cases
   test the grid; the phone layout is `e2e/run-compare-responsive.spec.ts`'s.
 - **`e2e/teamRuns.ts`**: `mockTeamRuns` (team cap details, the team leaderboard, member replays),

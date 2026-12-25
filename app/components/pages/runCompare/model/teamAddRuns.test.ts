@@ -103,8 +103,6 @@ describe('the team leaderboard in the drawer', () => {
         expect(viewOf(`runs=${A}`, { filters: { ...NO_FILTERS, colour: 'blue' } }).rows.map(row => row.teamCapId)).toEqual([SLOWER.teamCapId])
         const withVideo = viewOf(`runs=${A}`, { videos: new Map([[FASTER.members[1].capId, VIDEO]]), filters: { ...NO_FILTERS, video: 'video' } })
         expect(withVideo.rows.map(row => row.teamCapId)).toEqual([FASTER.teamCapId])
-        const recorded = viewOf(`runs=${A}`, { videos: new Map([[FASTER.members[1].capId, VIDEO]]), filters: { ...NO_FILTERS, video: 'utrecorder' } })
-        expect(recorded.rows.map(row => row.teamCapId)).toEqual([FASTER.teamCapId])
         expect(viewOf(`runs=${A}`, { picked: [SLOWER.teamCapId] }).rows.filter(row => row.inComparison).map(row => row.teamCapId)).toEqual([SLOWER.teamCapId])
     })
 })

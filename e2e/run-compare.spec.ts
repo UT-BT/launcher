@@ -50,10 +50,9 @@ interface MockOptions {
     missingVideos?: readonly string[]
     comparisons?: Readonly<Record<string, 'short' | 'conflict'>>
     compared?: string[]
-    converted?: readonly string[]
 }
 
-async function mockApi(page: Page, { gate = Promise.resolve(), videos = [], missingVideos = [], comparisons = {}, compared = [], converted = [] }: MockOptions = {}) {
+async function mockApi(page: Page, { gate = Promise.resolve(), videos = [], missingVideos = [], comparisons = {}, compared = [] }: MockOptions = {}) {
     await page.addInitScript(() => { localStorage.setItem('utbt:analyticsConsent:v1', 'denied') })
     await serveReplayVideos(page, missingVideos)
     await page.route(/https:\/\/cdn\.discordapp\.com\/.*/, route => route.fulfill({ contentType: 'image/png', body: AVATAR }))
@@ -64,8 +63,7 @@ async function mockApi(page: Page, { gate = Promise.resolve(), videos = [], miss
             if (/^\/users\/[^/]+\/avatar$/.test(path)) return route.fulfill({ contentType: 'image/png', body: AVATAR })
             const replay = /^\/replays\/([^/]+)$/.exec(path)
             if (replay && videos.includes(replay[1])) {
-                const source = converted.includes(replay[1]) ? 'democonverter' : 'utrecorder'
-                return route.fulfill({ json: { source, mp4_url: replayVideoUrl(replay[1]), view_url: null, fps: 60 } })
+                return route.fulfill({ json: { source: 'utrecorder', mp4_url: replayVideoUrl(replay[1]), view_url: null, fps: 60 } })
             }
             return route.fulfill({ json: [] })
         }
@@ -477,40 +475,6 @@ test.describe('the runs drawer', () => {
         await expect(menu.getByRole('menuitem', { name: 'Show Video' })).toBeVisible()
         await page.keyboard.press('Escape')
         await expect.poll(() => new URL(page.url()).search).toBe(`?runs=${DECL},${SHX}&data=${SHX}`)
-    })
-
-    test('an older video is flagged and its sync is adjusted from the row menu', async ({ page }) => {
-        await mockApi(page, { videos: [DECL, SHX], converted: [SHX] })
-        await page.goto(`/compare?runs=${DECL},${SHX}`)
-        await expect(tile(page, 'ShX').locator('video')).toHaveCount(1)
-        await expect(tile(page, 'ShX')).toContainText('Older video')
-        await expect(tile(page, 'Decl')).not.toContainText('Older video')
-        await runsButton(page).click()
-        await expect(rosterRow(page, 'ShX')).toContainText('Older video')
-        await expect(rosterRow(page, 'Decl')).not.toContainText('Older video')
-        const declMenu = await openMenu(rosterRow(page, 'Decl'), 'Decl')
-        await expect(declMenu.getByRole('menuitem', { name: /^Adjust Sync/ })).toHaveCount(0)
-        await page.keyboard.press('Escape')
-        const lengthBefore = await historyLength(page)
-
-        const menu = await openMenu(rosterRow(page, 'ShX'), 'ShX')
-        await menu.getByRole('menuitem', { name: 'Adjust Sync · 0 ms' }).focus()
-        await page.keyboard.press('ArrowRight')
-        await expect(page.getByRole('menuitem', { name: '−100 ms' })).toBeFocused()
-        await page.getByRole('menuitem', { name: '+1 frame' }).focus()
-        await page.keyboard.press('Enter')
-        await expect.poll(() => new URL(page.url()).search).toBe(`?runs=${DECL},${SHX}&off=${SHX}:17`)
-        await page.getByRole('menuitem', { name: '+100 ms' }).focus()
-        await page.keyboard.press('Enter')
-
-        await expect.poll(() => new URL(page.url()).search).toBe(`?runs=${DECL},${SHX}&off=${SHX}:117`)
-        expect(await historyLength(page)).toBe(lengthBefore)
-
-        await page.keyboard.press('Escape')
-        await expect(page.getByRole('menu')).toHaveCount(0)
-        await expect(drawer(page)).toBeVisible()
-        const again = await openMenu(rosterRow(page, 'ShX'), 'ShX')
-        await expect(again.getByRole('menuitem', { name: 'Adjust Sync · +117 ms' })).toBeVisible()
     })
 
     test('a link with one run opens with the drawer open', async ({ page }) => {

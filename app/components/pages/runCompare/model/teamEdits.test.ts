@@ -4,7 +4,7 @@ import { editableSet, editSet, LAST_RUN, TEAM_LIMIT_REACHED, type SetEdit } from
 import { composeTeams, INDUSTRY, testTeam } from './teamTestRuns'
 
 const A = INDUSTRY.teamCapId
-const [GIORGIO, KRAD, PATRIK] = INDUSTRY.members.map(run => run.capId)
+const [GIORGIO, KRAD] = INDUSTRY.members.map(run => run.capId)
 const OTHERS = [testTeam(1, 70), testTeam(2, 71), testTeam(3, 72), testTeam(4, 73)]
 const [B, C, D, E] = OTHERS.map(team => team.teamCapId)
 const TEAMS = [INDUSTRY, ...OTHERS]
@@ -20,11 +20,11 @@ describe('editing a set of team runs', () => {
         expect(TEAM_LIMIT_REACHED).toBe('A comparison holds at most 4 team runs. Remove one before adding another.')
     })
 
-    it('removes the whole team run from a member, with its members\' data-only, offset, pairing and driving entries', () => {
+    it('removes the whole team run from a member, with its members\' data-only, pairing and driving entries', () => {
         const [b1, b2] = OTHERS[0].members.map(run => run.capId)
-        const query = `runs=${A},${B}&ref=${B}&data=${GIORGIO},${b1}&off=${b2}:120,${PATRIK}:40&pair=${b1}:${KRAD}&drive=${b1}`
-        expect(edit(query, { kind: 'remove', capId: b2 }).query).toBe(`runs=${A}&data=${GIORGIO}&off=${PATRIK}:40`)
-        expect(edit(query, { kind: 'remove', capId: B }).query).toBe(`runs=${A}&data=${GIORGIO}&off=${PATRIK}:40`)
+        const query = `runs=${A},${B}&ref=${B}&data=${GIORGIO},${b1}&pair=${b1}:${KRAD}&drive=${b1}`
+        expect(edit(query, { kind: 'remove', capId: b2 }).query).toBe(`runs=${A}&data=${GIORGIO}`)
+        expect(edit(query, { kind: 'remove', capId: B }).query).toBe(`runs=${A}&data=${GIORGIO}`)
     })
 
     it('never removes the last team run', () => {

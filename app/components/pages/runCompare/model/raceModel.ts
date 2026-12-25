@@ -1,6 +1,6 @@
 import { formatSignedDelta } from '@/app/components/pages/capDetail/capStats'
 import { formatCapTime } from '@/app/utils/format'
-import type { ReplaySource, ReplayVideo } from '@/app/utils/api'
+import type { ReplayVideo } from '@/app/utils/api'
 import type { SoloRun } from '../loading/soloRuns'
 import { EMPTY_COMPARE_STATE, type CompareUrlState } from '../url/compareUrl'
 import { resolveReferences, sideChoice, type References, type SideChoice } from './referenceModel'
@@ -28,8 +28,6 @@ export type TileSlot = VideoSlot
 export interface RaceRun {
     run: SoloRun
     cap: number
-    offset: number
-    source: ReplaySource | null
     fps: number | null
     tile: boolean
     badges: string[]
@@ -85,12 +83,6 @@ function resultLine(run: SoloRun, runs: readonly SoloRun[], reference: SoloRun):
     return `CAP ${formatRaceTime(run.timeSeconds)} · ${formatSignedDelta(gapMs / 1000)} · ${ordinal(rank)}`
 }
 
-function offsetOf(state: CompareUrlState, capId: string, video: ReplayVideo | null | undefined): number {
-    if (!video || video.source === 'utrecorder') return 0
-    const entry = state.offsets.find(offset => offset.capId === capId)
-    return entry ? entry.ms / 1000 : 0
-}
-
 export function composeRace({ runs, state, videos, failedVideos, stageBox, focus = null, side = null, environment = null, pov = null }: RaceInput): RaceModel {
     const references = resolveReferences(runs, state.refs, side)
     const byId = new Map(runs.map(run => [run.capId, run]))
@@ -106,8 +98,6 @@ export function composeRace({ runs, state, videos, failedVideos, stageBox, focus
         return {
             run,
             cap: run.timeSeconds,
-            offset: offsetOf(state, run.capId, video),
-            source: video?.source ?? null,
             fps: video?.fps ?? null,
             tile,
             badges: tile ? [] : [failed ? VIDEO_FAILED : GRAPH_ONLY],

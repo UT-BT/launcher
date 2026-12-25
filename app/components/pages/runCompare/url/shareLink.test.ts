@@ -35,8 +35,8 @@ describe('the share link', () => {
         expect(pathOf(compareShareLink(state, 5))).toBe(`/compare?runs=${A},${B}&t=5.000`)
     })
 
-    it('keeps the team pairings, offsets and hidden videos', () => {
-        const query = `runs=${A},${B}&data=${M2}&off=${M1}:-120&pair=${M1}:${M2}&drive=${M1}`
+    it('keeps the team pairings and hidden videos', () => {
+        const query = `runs=${A},${B}&data=${M2}&pair=${M1}:${M2}&drive=${M1}`
         const { state } = parseCompareQuery(query, new Set([M1, M2]))
 
         expect(pathOf(compareShareLink(state, null))).toBe(`/compare?${query}`)

@@ -8,7 +8,7 @@ import { editableSet, editSet, type EditOutcome } from './setEdits'
 
 export type TeamColour = 'any' | 'red' | 'blue'
 
-export type VideoFilter = 'any' | 'video' | 'utrecorder' | 'democonverter' | 'none'
+export type VideoFilter = 'any' | 'video' | 'none'
 
 export type RunData = 'replay' | 'zones' | 'time'
 
@@ -26,8 +26,6 @@ export const NO_FILTERS: AddRunsFilters = { search: '', video: 'any', data: 'any
 export const VIDEO_FILTERS: { value: VideoFilter; label: string }[] = [
     { value: 'any', label: 'Any' },
     { value: 'video', label: 'Has Video' },
-    { value: 'utrecorder', label: 'UTRecorder' },
-    { value: 'democonverter', label: 'DemoConverter' },
     { value: 'none', label: 'No Video' },
 ]
 
@@ -46,8 +44,6 @@ export function videoMatches(filter: VideoFilter, video: ReplayVideo | null | un
     switch (filter) {
         case 'any': return true
         case 'video': return Boolean(video)
-        case 'utrecorder': return video?.source === 'utrecorder'
-        case 'democonverter': return video?.source === 'democonverter'
         case 'none': return video === null
     }
 }
@@ -59,10 +55,6 @@ export function runDataOf(hasGhost: boolean | null | undefined, zones: boolean):
 
 export function dataMatches(filter: DataFilter, data: RunData): boolean {
     return filter === 'any' || filter === data
-}
-
-export function isOlderVideo(video: ReplayVideo | null | undefined): boolean {
-    return video?.source === 'democonverter'
 }
 
 export type ChipId = 'wr' | 'pb' | 'faster' | 'slower' | 'top3'
@@ -82,7 +74,6 @@ export interface AddRow {
     rank: number
     time: string
     video: RowVideo
-    older: boolean
     side: number | null
     badges: string[]
     inComparison: boolean
@@ -201,7 +192,6 @@ export function addRunsModel({ entries, model, videos, userId, filters, picked }
             rank: ranks.get(entry.id) ?? 0,
             time: formatRaceTime(entry.cap_time_seconds),
             video,
-            older: isOlderVideo(loaded),
             side: sideOf(entry),
             badges: badgesOf(entry, video),
             inComparison: inSet.has(entry.id),

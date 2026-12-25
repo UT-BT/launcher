@@ -9,7 +9,7 @@ const M2 = '2d2d2d2d-0000-4000-8000-0000000000d2'
 
 describe('the compare url round trip', () => {
     it('reads every parameter and writes it back in grammar order', () => {
-        const query = `runs=${A},${B},${C}&ref=${B}&data=${C}&off=${A}:-250&pair=${M1}:${M2}&drive=${M1}&sync=position&t=12.500`
+        const query = `runs=${A},${B},${C}&ref=${B}&data=${C}&pair=${M1}:${M2}&drive=${M1}&sync=position&t=12.500`
         const { state, notices } = parseCompareQuery(query, new Set([M1, M2]))
 
         expect(notices).toEqual([])
@@ -18,7 +18,6 @@ describe('the compare url round trip', () => {
             runs: [A, B, C],
             refs: [B],
             data: [C],
-            offsets: [{ capId: A, ms: -250 }],
             pairs: [{ runner: M1, reference: M2 }],
             drive: M1,
             sync: 'position',
@@ -108,14 +107,10 @@ describe('entries pointing outside the set', () => {
         expect(notices).toEqual([{ param: 'data', reason: 'outside-set', value: C }])
     })
 
-    it('drops an offset outside the set, a non-integer offset and a second offset for one run', () => {
-        const { state, notices } = parseCompareQuery(`runs=${A}&off=${A}:120,${C}:40,${A}:12.5,${A}:80`)
-        expect(state.offsets).toEqual([{ capId: A, ms: 120 }])
-        expect(notices).toEqual([
-            { param: 'off', reason: 'outside-set', value: C },
-            { param: 'off', reason: 'malformed', value: `${A}:12.5` },
-            { param: 'off', reason: 'duplicate', value: A },
-        ])
+    it('ignores the video offsets an older link carries', () => {
+        const { state, notices } = parseCompareQuery(`runs=${A}&off=${A}:120`)
+        expect(notices).toEqual([])
+        expect(serializeCompareQuery(state)).toBe(`runs=${A}`)
     })
 
     it('drops a pairing whose members are not in the set, a runner paired twice and a repeated pair', () => {

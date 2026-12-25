@@ -156,22 +156,15 @@ describe('the default reference and the result at the cap', () => {
     })
 })
 
-describe('offsets for videos that are not frame-synced', () => {
-    it('applies an offset only to a video that is not from UTRecorder', () => {
+describe('the frame rate of a run', () => {
+    it('comes from its video, and is unknown while the video is', () => {
         const runs = [run(A, 81.234), run(B, 79.5)]
-        const race = compose(`runs=${A},${B}&off=${A}:-1500,${B}:250`, runs, {
-            videos: new Map([[A, video(A, { source: 'democonverter', fps: null })], [B, video(B)]]),
+        const race = compose(`runs=${A},${B}`, runs, {
+            videos: new Map([[A, video(A, { fps: null })], [B, video(B)]]),
         })
 
-        expect(race.runs.map(r => r.offset)).toEqual([-1.5, 0])
-        expect(race.runs.map(r => [r.source, r.fps])).toEqual([['democonverter', null], ['utrecorder', 60]])
-    })
-
-    it('has no offset while the video is unknown', () => {
-        const race = compose(`runs=${A}&off=${A}:400`, [run(A, 81.234)], { videos: new Map() })
-
-        expect(race.runs[0].offset).toBe(0)
-        expect(race.runs[0].source).toBeNull()
+        expect(race.runs.map(r => r.fps)).toEqual([null, 60])
+        expect(compose(`runs=${A}`, [run(A, 81.234)], { videos: new Map() }).runs[0].fps).toBeNull()
     })
 })
 

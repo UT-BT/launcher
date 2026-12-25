@@ -205,20 +205,17 @@ describe('leaderboard rows', () => {
         expect(ids(addRuns(`runs=${IDS[0]}`, { filters: { search: 'player 2' } }).rows)).toEqual([IDS[1]])
     })
 
-    it('filter by video source, by run data and by side', () => {
+    it('filter by video, by run data and by side', () => {
         const entries = [
             entry(IDS[0], 70),
             entry(IDS[1], 72, { has_ghost: false, zone_checkpoints: 'Door;Hall', team: BLUE }),
             entry(IDS[2], 74, { has_ghost: false, zone_checkpoints: '', team: BLUE }),
             entry(IDS[3], 76),
         ]
-        const older: ReplayVideo = { ...video(IDS[1]), source: 'democonverter' }
-        const videos = new Map<string, ReplayVideo | null>([[IDS[0], video(IDS[0])], [IDS[1], older], [IDS[2], null]])
+        const videos = new Map<string, ReplayVideo | null>([[IDS[0], video(IDS[0])], [IDS[1], video(IDS[1])], [IDS[2], null]])
         const rowsWith = (filters: Partial<AddRunsFilters>) => ids(addRuns(`runs=${IDS[0]}`, { entries, videos, filters }).rows)
 
         expect(rowsWith({ video: 'video' })).toEqual([IDS[0], IDS[1]])
-        expect(rowsWith({ video: 'utrecorder' })).toEqual([IDS[0]])
-        expect(rowsWith({ video: 'democonverter' })).toEqual([IDS[1]])
         expect(rowsWith({ video: 'none' })).toEqual([IDS[2]])
         expect(rowsWith({ data: 'replay' })).toEqual([IDS[0], IDS[3]])
         expect(rowsWith({ data: 'zones' })).toEqual([IDS[1]])
@@ -227,12 +224,6 @@ describe('leaderboard rows', () => {
         expect(rowsWith({ colour: 'red', video: 'video' })).toEqual([IDS[0]])
         expect(activeFilters({ ...NO_FILTERS, video: 'none', data: 'zones' })).toBe(2)
         expect(activeFilters(NO_FILTERS)).toBe(0)
-    })
-
-    it('tags a DemoConverter video as an older video', () => {
-        const older: ReplayVideo = { ...video(IDS[1]), source: 'democonverter' }
-        const rows = addRuns(`runs=${IDS[0]}`, { videos: new Map([[IDS[0], video(IDS[0])], [IDS[1], older]]) }).rows
-        expect(rows.filter(row => row.older).map(row => row.capId)).toEqual([IDS[1]])
     })
 
     it('marks a picked selection instead of the set when the start view picks runs', () => {
