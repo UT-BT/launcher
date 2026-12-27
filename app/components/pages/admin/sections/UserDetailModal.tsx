@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Ban, Check, Tag, Trash2, Pencil } from 'lucide-react'
 import {
   fetchAdminUser, fetchAdminTitles, setUserAlias, warnUser, banUser, unbanUser,
-  assignTitleToUser, unassignTitleFromUser, toActiveTitle,
-  type AdminUserDetail, type AdminTitleSummary,
+  assignTitleToUser, unassignTitleFromUser, toActiveTitle, updateBanCategory,
+  type AdminUserDetail, type AdminTitleSummary, type BanCategory,
 } from '@/app/utils/api'
 import { ROLE_LABELS, canActOn } from '@/app/utils/roles'
 import { cn } from '@/lib/utils'
@@ -22,6 +22,11 @@ const BAN_UNITS: { value: string; label: string; minutes: number }[] = [
   { value: 'years', label: 'Years', minutes: 525600 },
   { value: 'permanent', label: 'Permanent', minutes: 0 },
 ]
+const BAN_CATEGORIES: { value: BanCategory; label: string }[] = [
+  { value: 'cheating', label: 'Cheating' },
+  { value: 'other', label: 'Other' },
+]
+const CHEATING_WARNING = 'The player loses every Rush title and trophy they have won, and lifting the ban does not give them back.'
 const PERMANENT_MINUTES = 52560000
 const FIFTY_YEARS_MS = 50 * 365.25 * 24 * 60 * 60 * 1000
 
@@ -50,6 +55,35 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   )
 }
 
+function categoryLabel(category: BanCategory): string {
+  return BAN_CATEGORIES.find((c) => c.value === category)?.label ?? category
+}
+
+function CheatingWarning() {
+  return <p className="text-xs text-amber-300">{CHEATING_WARNING}</p>
+}
+
+function BanCategoryChoice({ name, value, disabled, onChange }: {
+  name: string
+  value: BanCategory | null
+  disabled: boolean
+  onChange: (category: BanCategory) => void
+}) {
+  return (
+    <fieldset disabled={disabled} className="space-y-0.5">
+      <legend className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Category</legend>
+      <div className="flex gap-4 text-xs text-muted-foreground">
+        {BAN_CATEGORIES.map((c) => (
+          <label key={c.value} className={cn('flex items-center gap-1.5 touch:min-h-11', disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer')}>
+            <input type="radio" name={name} value={c.value} checked={value === c.value} onChange={() => onChange(c.value)} style={{ colorScheme: 'dark' }} />
+            {c.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 export function UserDetailModal({ open, onClose, token, userId, actorRole, onChanged }: {
   open: boolean
   onClose: () => void
@@ -68,6 +102,7 @@ export function UserDetailModal({ open, onClose, token, userId, actorRole, onCha
   const [alias, setAlias] = useState('')
   const [warnReason, setWarnReason] = useState('')
   const [banReason, setBanReason] = useState('')
+  const [banCategory, setBanCategory] = useState<BanCategory | null>(null)
   const [banAmount, setBanAmount] = useState('1')
   const [banUnit, setBanUnit] = useState('days')
   const [banTargets, setBanTargets] = useState({ user: true, hwid: true, ip: true })
@@ -88,6 +123,8 @@ export function UserDetailModal({ open, onClose, token, userId, actorRole, onCha
     fetchAdminTitles(token, ctrl.signal).then(setTitles).catch(() => {})
     return () => ctrl.abort()
   }, [open, reload, token])
+
+  useEffect(() => { setDetail(null); setBanCategory(null) }, [open, userId])
 
   const execute = async () => {
     if (!pending) return
@@ -117,12 +154,25 @@ export function UserDetailModal({ open, onClose, token, userId, actorRole, onCha
   const unitMinutes = BAN_UNITS.find((u) => u.value === banUnit) ?? BAN_UNITS[2]
   const isPermanent = banUnit === 'permanent'
   const banLengthMinutes = isPermanent ? PERMANENT_MINUTES : Math.max(0, parseInt(banAmount, 10) || 0) * unitMinutes.minutes
-  const banDisabled = !canManage || !banReason.trim() || (!isPermanent && banLengthMinutes <= 0)
+  const banDisabled = !canManage || !banReason.trim() || !banCategory || (!isPermanent && banLengthMinutes <= 0)
   const banDescription = isPermanent ? 'permanently' : `for ${banAmount} ${unitMinutes.label.toLowerCase()}`
 
   const userName = detail ? (detail.alias || detail.id) : 'this user'
 
   const confirm = (a: PendingAction) => setPending(a)
+
+  const confirmCategoryChange = (banId: string, category: BanCategory) => confirm({
+    title: 'Change Ban Category',
+    message: (
+      <div className="space-y-2">
+        <p>Change the category of the ban on <span className="text-foreground font-medium">{userName}</span> to <span className="text-foreground font-medium">{categoryLabel(category)}</span>?</p>
+        {category === 'cheating' && <CheatingWarning />}
+      </div>
+    ),
+    tone: category === 'cheating' ? 'red' : 'accent',
+    confirmLabel: 'Change Category',
+    run: () => updateBanCategory(token, banId, category),
+  })
 
   return (
     <>
@@ -245,15 +295,13 @@ export function UserDetailModal({ open, onClose, token, userId, actorRole, onCha
                   <Panel title="Ban">
                     {detail.active_bans.length > 0 ? (
                       <>
-                        {(() => {
-                          const ban = detail.active_bans[0]
-                          const permanent = isPermanentBan(ban.end)
-                          return (
-                            <div className="bg-red-500/5 border border-red-500/20 rounded-lg p-3 space-y-2.5">
+                        <ul className="space-y-3">
+                          {detail.active_bans.map((ban) => (
+                            <li key={ban.id} className="bg-red-500/5 border border-red-500/20 rounded-lg p-3 space-y-2.5">
                               <div className="flex items-center gap-2 flex-wrap text-sm">
                                 <span className="text-foreground font-medium tabular-nums">{formatDateTime(ban.start)}</span>
                                 <span className="text-muted-foreground/60">→</span>
-                                {permanent ? (
+                                {isPermanentBan(ban.end) ? (
                                   <span className="text-red-300 font-medium">Permanent</span>
                                 ) : (
                                   <>
@@ -266,13 +314,19 @@ export function UserDetailModal({ open, onClose, token, userId, actorRole, onCha
                                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Reason</p>
                                 <p className="text-sm italic text-muted-foreground">{ban.reason ? `“${ban.reason}”` : 'No reason provided.'}</p>
                               </div>
-                            </div>
-                          )
-                        })()}
+                              <BanCategoryChoice
+                                name={`ban-category-${ban.id}`}
+                                value={ban.category ?? 'other'}
+                                disabled={!canManage}
+                                onChange={(category) => confirmCategoryChange(ban.id, category)}
+                              />
+                            </li>
+                          ))}
+                        </ul>
                         <ActionButton tone="emerald" icon={Check} disabled={!canManage}
                           onClick={() => confirm({
                             title: 'Remove Ban',
-                            message: <>Remove the active ban on <span className="text-foreground font-medium">{userName}</span>?</>,
+                            message: <>Remove {detail.active_bans.length > 1 ? `all ${detail.active_bans.length} active bans` : 'the active ban'} on <span className="text-foreground font-medium">{userName}</span>?</>,
                             tone: 'accent',
                             confirmLabel: 'Remove Ban',
                             run: () => unbanUser(token, detail.id),
@@ -299,6 +353,8 @@ export function UserDetailModal({ open, onClose, token, userId, actorRole, onCha
                             className="flex-1"
                           />
                         </div>
+                        <BanCategoryChoice name="ban-category" value={banCategory} disabled={!canManage} onChange={setBanCategory} />
+                        {banCategory === 'cheating' && <CheatingWarning />}
                         <div className="flex gap-3 text-xs text-muted-foreground">
                           {(['user', 'hwid', 'ip'] as const).map((k) => (
                             <label key={k} className={cn('flex items-center gap-1.5', canManage ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed')}>
@@ -308,16 +364,25 @@ export function UserDetailModal({ open, onClose, token, userId, actorRole, onCha
                           ))}
                         </div>
                         <ActionButton tone="red" icon={Ban} disabled={banDisabled}
-                          onClick={() => confirm({
-                            title: 'Ban Player',
-                            message: <>Ban <span className="text-foreground font-medium">{userName}</span> {banDescription}?<br /><span className="text-muted-foreground/70">Reason: {banReason.trim()}</span></>,
-                            tone: 'red',
-                            confirmLabel: 'Ban Player',
-                            run: async () => {
-                              await banUser(token, detail.id, { lengthMinutes: banLengthMinutes, reason: banReason.trim(), banUser: banTargets.user, banHwid: banTargets.hwid, banIp: banTargets.ip })
-                              setBanReason('')
-                            },
-                          })}>Ban</ActionButton>
+                          onClick={() => {
+                            if (!banCategory) return
+                            confirm({
+                              title: 'Ban Player',
+                              message: (
+                                <div className="space-y-2">
+                                  <p>Ban <span className="text-foreground font-medium">{userName}</span> {banDescription}?<br /><span className="text-muted-foreground/70">Reason: {banReason.trim()}</span></p>
+                                  {banCategory === 'cheating' && <CheatingWarning />}
+                                </div>
+                              ),
+                              tone: 'red',
+                              confirmLabel: 'Ban Player',
+                              run: async () => {
+                                await banUser(token, detail.id, { lengthMinutes: banLengthMinutes, reason: banReason.trim(), category: banCategory, banUser: banTargets.user, banHwid: banTargets.hwid, banIp: banTargets.ip })
+                                setBanReason('')
+                                setBanCategory(null)
+                              },
+                            })
+                          }}>Ban</ActionButton>
                       </>
                     )}
                   </Panel>

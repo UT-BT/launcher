@@ -119,6 +119,16 @@ describe('the System actor', () => {
     expect(isSystemActor(e)).toBe(false)
     expect(auditActorName(e)).toBe('AdminUser')
   })
+
+  it('labels a row the server signed as System the same way', () => {
+    const e = { actor_id: null, actor_alias: 'System' }
+    expect(isSystemActor(e)).toBe(true)
+    expect(auditActorName(e)).toBe('System')
+  })
+
+  it('does not mistake a player called System for the system', () => {
+    expect(isSystemActor({ actor_id: '101', actor_alias: 'System' })).toBe(false)
+  })
 })
 
 describe('rollback', () => {
