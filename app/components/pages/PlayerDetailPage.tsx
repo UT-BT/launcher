@@ -27,6 +27,8 @@ import { FavoriteMapsCard } from './playerDetail/FavoriteMapsCard'
 import { UncappedMapsCard } from './playerDetail/UncappedMapsCard'
 import { PlayerAchievementsCard } from './playerDetail/PlayerAchievementsCard'
 import { AuthoredMapsCard } from './playerDetail/AuthoredMapsCard'
+import { RushTab } from './playerDetail/RushTab'
+import { useHasRushResults } from './playerDetail/rushVisibility'
 import { MainSectionTabs, type PlayerDetailTab } from './playerDetail/MainSectionTabs'
 import { DEFAULT_PLAYER_DETAIL_TAB, playerDetailTabs } from './playerDetail/playerDetailTabs'
 
@@ -102,9 +104,11 @@ export function PlayerDetailPage({
         return () => { cancelled = true }
     }, [accessToken, userId, summary, refreshKey])
 
+    const hasRushResults = useHasRushResults(accessToken, userId, summary, refreshKey)
+
     const counts = summary?.counts ?? null
     const medals = summary?.medals ?? null
-    const { tabs, activeTab } = playerDetailTabs(storedTab, counts, authoredMapCount)
+    const { tabs, activeTab } = playerDetailTabs(storedTab, counts, authoredMapCount, hasRushResults)
 
     return (
         <div className="space-y-4 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-0 duration-500">
@@ -163,6 +167,15 @@ export function PlayerDetailPage({
                                 favoriteMapNames={favoriteMapNames}
                                 onToggleFavorite={isSelf ? onToggleFavorite : undefined}
                                 canEditFavorites={isSelf}
+                                onMapSelect={onMapSelect}
+                                tabsSlot={<MainSectionTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />}
+                            />
+                        )}
+
+                        {activeTab === 'rush' && (
+                            <RushTab
+                                accessToken={accessToken}
+                                userId={userId}
                                 onMapSelect={onMapSelect}
                                 tabsSlot={<MainSectionTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />}
                             />

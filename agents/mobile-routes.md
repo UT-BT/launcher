@@ -17,7 +17,7 @@ doesn't run on the surfaces it names.
 | `maps` | `maps` | public | `/maps` | `maps` | 1 | 3 |
 | `maps-detail` | `maps-detail` | public | `/maps/CTF-BT-HumanResources` | `maps-detail` | 4 | 7 |
 | `players` | `players` | public | `/players` | `players` | 0 | 1 |
-| `player-detail` | `player-detail` | public | `/players/778035658224697377` | `player-detail` | 7 | 5 |
+| `player-detail` | `player-detail` | public | `/players/778035658224697377` | `player-detail` | 8 | 5 |
 | `teams` | `teams` | public | `/teams` | `teams` | 0 | 0 |
 | `team-detail` | `team-detail` | public | `/teams/9ca5c141-f968-4bf1-b05f-2bd2af0611b3` | `team-detail` | 0 | 0 |
 | `events` | `events` | public | `/events` | `events` | 0 | 0 |
@@ -188,6 +188,7 @@ No skipped rules.
 
 | Surface | Label | Reached by | Stress variant (PR subset) |
 |---|---|---|---|
+| `player-detail/rush` | Rush | a step on `/players/778035658224697377` | none |
 | `player-detail/disallowed` | Disallowed | a step on `/players/778035658224697377` | none |
 | `player-detail/personal-bests` | Personal Bests | a step on `/players/778035658224697377` | `long-text` |
 | `player-detail/world-records` | World Records | a step on `/players/778035658224697377` | `most-columns` |

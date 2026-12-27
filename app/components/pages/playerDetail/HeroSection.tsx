@@ -1,6 +1,7 @@
 import { Calendar, ExternalLink, ShieldAlert, Trophy, Activity, MapIcon, Clock, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatAddedDate } from '@/app/utils/format'
+import { formatRush } from '@/app/utils/rush'
 import { getAvatarBorderStyle, getTitleTextStyle } from '@/app/utils/titleStyles'
 import { avatarSizeFor, getAvatarUrl, type UserSummary } from '@/app/utils/api'
 import { MetaPill } from '@/app/components/shared/MetaPill'
@@ -39,43 +40,17 @@ function banUntilLabel(end: string | null | undefined): string | null {
     return formatAddedDate(end)
 }
 
-const POINTS_EXPLAINER = (
+const RUSH_EXPLAINER = (
     <div className="space-y-2 max-w-[260px]">
         <div className="text-[10px] uppercase tracking-wider font-bold text-blue-200">
-            How points are calculated
+            How Rush Rating works
         </div>
-        <p className="text-xs text-foreground/85 leading-relaxed">
-            Points are awarded per map for your best verified cap. Higher medal tiers earn more.
-        </p>
-        <div className="space-y-1 mt-2 text-xs">
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-blue-300">World Record</span>
-                <span className="font-mono text-foreground/70">10 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-red-300">Champion</span>
-                <span className="font-mono text-foreground/70">8 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-yellow-300">Gold</span>
-                <span className="font-mono text-foreground/70">6 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-slate-200">Silver</span>
-                <span className="font-mono text-foreground/70">4 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-amber-500">Bronze</span>
-                <span className="font-mono text-foreground/70">2 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-emerald-300">Certified</span>
-                <span className="font-mono text-foreground/70">1 pt</span>
-            </div>
-        </div>
-        <p className="text-[10px] text-muted-foreground leading-relaxed pt-1 border-t border-hairline/5">
-            Rank is global, sorted by total points.
-        </p>
+        <ul className="space-y-1 text-xs text-foreground/85 leading-relaxed">
+            <li>Each certified time earns points for its place.</li>
+            <li>Maps with more players pay more.</li>
+            <li>Points halve every year. A faster time restarts the clock.</li>
+            <li>Your best 250 maps count.</li>
+        </ul>
     </div>
 )
 
@@ -92,9 +67,7 @@ export function HeroSection({ userId, summary, loading, isSelf, chart, actions, 
     const banUntil = banUntilLabel(ban?.end)
 
     const counts = summary?.counts
-    const medals = summary?.medals
-    const rank = medals?.rank ?? 0
-    const points = medals?.points ?? 0
+    const rush = summary?.rush ?? null
 
     return (
         <div className="bg-card/30 border border-hairline/5 rounded-xl p-5 space-y-4 shrink-0">
@@ -177,27 +150,21 @@ export function HeroSection({ userId, summary, loading, isSelf, chart, actions, 
                                 value={formatAddedDate(profile.registered_at)}
                             />
                         )}
-                        {(rank > 0 || points > 0) && (
+                        {rush && rush.rating > 0 && (
                             <MetaPill
                                 icon={Trophy}
                                 tone="blue"
-                                tooltip={POINTS_EXPLAINER}
+                                tooltip={RUSH_EXPLAINER}
                             >
-                                {rank > 0 && (
+                                {rush.rank !== null && (
                                     <>
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">Rank</span>
-                                        <span className="font-mono tabular-nums font-semibold">#{rank.toLocaleString()}</span>
+                                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">Rush rank</span>
+                                        <span className="font-mono tabular-nums font-semibold">#{formatRush(rush.rank)}</span>
+                                        <span className="text-blue-300/40">·</span>
                                     </>
                                 )}
-                                {rank > 0 && points > 0 && (
-                                    <span className="text-blue-300/40">·</span>
-                                )}
-                                {points > 0 && (
-                                    <>
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">Points</span>
-                                        <span className="font-mono tabular-nums font-semibold">{points.toLocaleString()}</span>
-                                    </>
-                                )}
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">Rush Rating</span>
+                                <span className="font-mono tabular-nums font-semibold">{formatRush(rush.rating)}</span>
                             </MetaPill>
                         )}
                         {profile?.twitch_url && (

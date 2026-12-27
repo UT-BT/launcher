@@ -14,7 +14,7 @@ import { settleLayout } from './settle'
 
 const MY_ID = '100000000000000001'
 const OTHER_TEAM_ID = '00000000-0000-4000-8000-000000000001'
-const POINTS_TIP = 'How points are calculated'
+const RUSH_TIP = 'How Rush Rating works'
 
 async function openEntry(page: Page, entry: MobileRouteEntry, setup?: () => Promise<void>) {
     await page.addInitScript(() => localStorage.setItem('utbt:analyticsConsent:v1', 'denied'))
@@ -39,8 +39,8 @@ async function tapOn(page: Page, target: Locator) {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
 }
 
-function rankPill(page: Page): Locator {
-    return page.locator('main span').filter({ hasText: /^Rank#/ }).first()
+function rushPill(page: Page): Locator {
+    return page.locator('main span').filter({ hasText: /^Rush rank#/ }).first()
 }
 
 type TeamRecord = Record<string, unknown> & { members: unknown[] }
@@ -80,8 +80,8 @@ async function signInWithATeam(page: Page, teams: (recorded: TeamRecord) => Team
 test.describe('tooltips on a touch phone', () => {
     test('a tap opens a tooltip, and a tap elsewhere or a scroll closes it', async ({ page }) => {
         await openEntry(page, playerDetail)
-        const pill = rankPill(page)
-        const tooltip = floatingTooltip(page, POINTS_TIP)
+        const pill = rushPill(page)
+        const tooltip = floatingTooltip(page, RUSH_TIP)
         await expect(pill).toBeVisible()
         await expect(tooltip).toHaveCount(0)
 
