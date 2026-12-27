@@ -47,7 +47,8 @@ there.
 
 Every HTTP fetcher lives in `app/utils/api.ts`, roughly grouped by domain with each
 domain's types beside its fetchers; grep the endpoint path or the type name. The
-exceptions: stream-kit reads and writes sit beside their UI on the shared `apiRequest`, the
+exceptions: the map-upload and rush fetchers sit in `app/utils/mapUploadsApi.ts` and
+`app/utils/rushApi.ts`, which load lazily and which `api.ts` re-exports, stream-kit reads and writes sit beside their UI on the shared `apiRequest`, the
 Recap's lazy-only calls sit in their lazy chunks on `apiGet` / `apiRequest` ([Recap](#recap)),
 the gateway server list and Patreon list go through `app/platform/gateway.ts` (IPC on
 desktop, direct fetch on web, same shape), and the Server Operations calls
