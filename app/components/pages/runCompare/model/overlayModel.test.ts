@@ -80,9 +80,6 @@ describe('the tile overlay', () => {
             versus: reference,
             badges: [],
             sideLabel: null,
-            olderVideo: false,
-            offsetMs: 0,
-            fps: 60,
             removable: true,
         })
         expect(overlays.get(REFERENCE)).toMatchObject({ run: reference, time: '00:11.830', reference: true, pinned: false, versus: null, badges: [] })
@@ -118,20 +115,6 @@ describe('the tile overlay', () => {
         expect(overlayOf(model, BLUE).reference).toBe(true)
         expect(overlayOf(model, RUNNER)).toMatchObject({ versus: null, lane: null })
         expect(overlayOf(model, REFERENCE).reference).toBe(false)
-    })
-
-    it('flags a video not from UTRecorder as an older video, with its offset and frame rate', () => {
-        const videos = new Map([[RUNNER, { ...video(RUNNER, 'democonverter'), fps: 25 }], [REFERENCE, video(REFERENCE)]])
-        const model = compose([runner, reference], { query: `runs=${RUNNER},${REFERENCE}&off=${RUNNER}:-120`, comparisons: refused, videos })
-
-        expect(overlayOf(model, RUNNER)).toMatchObject({ olderVideo: true, offsetMs: -120, fps: 25, badges: ['Checkpoints only'] })
-        expect(overlayOf(model, REFERENCE)).toMatchObject({ olderVideo: false, offsetMs: 0 })
-    })
-
-    it('reads the frame rate as 30 for a video that does not report one', () => {
-        const videos = new Map([[RUNNER, { ...video(RUNNER, 'democonverter'), fps: null }], [REFERENCE, video(REFERENCE)]])
-
-        expect(overlayOf(compose([runner, reference], { videos }), RUNNER).fps).toBe(30)
     })
 
     it('has no overlay for a data-only run, and forbids removing the only run', () => {

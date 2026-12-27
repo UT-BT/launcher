@@ -31,10 +31,6 @@ const VIDEOS: HelpEntry[] = [
         term: 'UTRecorder',
         text: <>Recorded with <ExternalAnchor href="https://recorder.utbt.net">UTRecorder</ExternalAnchor>. Frame accurate from start to finish, allowing for exact sync.</>,
     },
-    {
-        term: 'DemoConverter',
-        text: <>Recorded with <ExternalAnchor href="https://democonverter.com">DemoConverter</ExternalAnchor>. Legacy recording technology that may require custom syncing.</>,
-    },
     { term: 'No video', text: 'The run still joins the comparison as a line in the graph and a row in the tables. Tagged “Graph only”.' },
 ]
 
@@ -72,7 +68,7 @@ export default function CompareHelpModal({ isOpen, onClose }: CompareHelpModalPr
         <Modal isOpen={isOpen} onClose={onClose} title={COMPARE_HELP_TITLE} maxWidth="38rem" footer={null}>
             <div role="document" tabIndex={0} aria-label={COMPARE_HELP_TITLE} className="run-compare-help">
                 <HelpList title="Comparing runs" entries={STEPS} />
-                <HelpList title="Videos" lead="Runs can have a video from one of two sources, or none." entries={VIDEOS} />
+                <HelpList title="Videos" lead="Runs can have a UTRecorder video, or none." entries={VIDEOS} />
                 <HelpList title="Run data" lead="How much a run can be analysed depends on what was saved with it." entries={DATA} />
             </div>
         </Modal>

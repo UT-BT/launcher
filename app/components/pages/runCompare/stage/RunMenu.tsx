@@ -9,14 +9,10 @@ import {
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
     DropdownMenuSeparator,
-    DropdownMenuSub,
-    DropdownMenuSubContent,
-    DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/app/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { RunIdentity, runName } from '../analysis/RunIdentity'
-import { formatOffset, offsetNudges } from '../drawer/offsetNudge'
 import type { RosterVideo } from '../drawer/rosterRows'
 import type { SoloRun } from '../loading/soloRuns'
 import type { SetEdit } from '../model/setEdits'
@@ -29,47 +25,17 @@ export const HIDE_VIDEO = 'Hide Video, Keep the Graph'
 export const SHOW_VIDEO = 'Show Video'
 export const LEADS_SAME_SPOT = 'Leads Same Spot Sync'
 
-export interface RunMenuOffset {
-    offsetMs: number
-    fps: number
-}
-
 export interface RunMenuProps {
     capId: string
     run: SoloRun
     baseline: { pinned: boolean; reference: boolean } | null
     video: RosterVideo | null
-    offset: RunMenuOffset | null
     pairMenu: PairMenu | null
     driving: boolean | null
     removable: boolean | null
     onEdit: (edit: SetEdit) => void
     name?: string
     className?: string
-}
-
-function OffsetItems({ capId, offset, onEdit }: { capId: string; offset: RunMenuOffset; onEdit: (edit: SetEdit) => void }) {
-    return (
-        <DropdownMenuSub>
-            <DropdownMenuSubTrigger>Adjust Sync · {formatOffset(offset.offsetMs)}</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="run-compare-menu">
-                {offsetNudges(offset.fps).map(nudge => (
-                    <DropdownMenuItem
-                        key={nudge.label}
-                        onSelect={event => {
-                            event.preventDefault()
-                            onEdit({ kind: 'offset', capId, ms: offset.offsetMs + nudge.ms })
-                        }}
-                    >
-                        {nudge.label}
-                    </DropdownMenuItem>
-                ))}
-                <DropdownMenuItem disabled={offset.offsetMs === 0} onSelect={() => onEdit({ kind: 'offset', capId, ms: 0 })}>
-                    Reset
-                </DropdownMenuItem>
-            </DropdownMenuSubContent>
-        </DropdownMenuSub>
-    )
 }
 
 function PairItems({ run, menu, onEdit }: { run: SoloRun; menu: PairMenu; onEdit: (edit: SetEdit) => void }) {
@@ -107,10 +73,10 @@ function PairItems({ run, menu, onEdit }: { run: SoloRun; menu: PairMenu; onEdit
     )
 }
 
-export function RunMenu({ capId, run, baseline, video, offset, pairMenu, driving, removable, onEdit, name, className }: RunMenuProps) {
+export function RunMenu({ capId, run, baseline, video, pairMenu, driving, removable, onEdit, name, className }: RunMenuProps) {
     const showBaseline = baseline !== null && (baseline.pinned || !baseline.reference)
     const showVideo = video === 'on' || video === 'off'
-    const general = showBaseline || showVideo || offset !== null || driving !== null
+    const general = showBaseline || showVideo || driving !== null
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -129,7 +95,6 @@ export function RunMenu({ capId, run, baseline, video, offset, pairMenu, driving
                         {video === 'on' ? HIDE_VIDEO : SHOW_VIDEO}
                     </DropdownMenuItem>
                 )}
-                {offset && <OffsetItems capId={capId} offset={offset} onEdit={onEdit} />}
                 {driving !== null && (
                     <DropdownMenuCheckboxItem checked={driving} onSelect={() => onEdit({ kind: 'drive', capId })}>
                         {LEADS_SAME_SPOT}

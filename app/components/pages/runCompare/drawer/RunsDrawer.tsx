@@ -10,7 +10,7 @@ import { MAX_TEAM_RUNS } from '../model/teamModel'
 import type { SetEdit } from '../model/setEdits'
 import type { PairMenu } from '../model/teamPairing'
 import { RunMenu } from '../stage/RunMenu'
-import { BaselineTag, NoteTags, OlderVideoTag, SideTag } from '../stage/Tags'
+import { BaselineTag, NoteTags, SideTag } from '../stage/Tags'
 import { TeamIndex, TeamLabel } from '../stage/TeamLabel'
 import { useSwipe } from '../stage/useSwipe'
 import { MAX_COMPARE_RUNS } from '../url/compareUrl'
@@ -37,7 +37,6 @@ function RosterItem({ row, only, onEdit, audible, onAudio, seat, pairMenu = null
                 <span className="run-compare-roster-tags">
                     <span className="run-compare-roster-time font-mono tabular-nums">{row.time}</span>
                     <SideTag side={run.side} label={row.sideLabel} />
-                    <OlderVideoTag shown={!row.frameSynced} />
                     <NoteTags notes={row.badges} />
                 </span>
             </div>
@@ -59,7 +58,6 @@ function RosterItem({ row, only, onEdit, audible, onAudio, seat, pairMenu = null
                 run={run}
                 baseline={seat ? null : { pinned: row.pinned, reference: row.reference }}
                 video={row.video}
-                offset={row.frameSynced ? null : { offsetMs: row.offsetMs, fps: row.fps }}
                 pairMenu={pairMenu}
                 driving={driving}
                 removable={seat ? null : !only}
@@ -95,7 +93,6 @@ function TeamRosterItem({ group, only, onEdit, audible, onAudio }: TeamRosterIte
                     name={row.label}
                     baseline={{ pinned: row.pinned, reference: row.reference }}
                     video={null}
-                    offset={null}
                     pairMenu={null}
                     driving={null}
                     removable={!only}

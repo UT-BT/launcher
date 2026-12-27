@@ -2,11 +2,6 @@ export const MAX_COMPARE_RUNS = 10
 
 export type CompareSync = 'race' | 'position'
 
-export interface CompareOffset {
-    capId: string
-    ms: number
-}
-
 export interface ComparePair {
     runner: string
     reference: string
@@ -17,14 +12,13 @@ export interface CompareUrlState {
     runs: string[]
     refs: string[]
     data: string[]
-    offsets: CompareOffset[]
     pairs: ComparePair[]
     drive: string | null
     sync: CompareSync
     t: number | null
 }
 
-export type CompareParam = 'map' | 'runs' | 'ref' | 'data' | 'off' | 'pair' | 'drive' | 'sync' | 't'
+export type CompareParam = 'map' | 'runs' | 'ref' | 'data' | 'pair' | 'drive' | 'sync' | 't'
 
 export type CompareNoticeReason = 'malformed' | 'duplicate' | 'over-cap' | 'outside-set'
 
@@ -44,7 +38,6 @@ export const EMPTY_COMPARE_STATE: CompareUrlState = {
     runs: [],
     refs: [],
     data: [],
-    offsets: [],
     pairs: [],
     drive: null,
     sync: 'race',
@@ -52,7 +45,6 @@ export const EMPTY_COMPARE_STATE: CompareUrlState = {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const INTEGER = /^-?\d+$/
 const SECONDS = /^\d+(\.\d+)?$/
 const MAP_NAME_MAX = 128
 
@@ -92,24 +84,6 @@ function parseIds(query: URLSearchParams, key: CompareParam, allowed: ReadonlySe
         else ids.push(id)
     }
     return ids
-}
-
-function parseOffsets(query: URLSearchParams, allowed: ReadonlySet<string>, notices: CompareNotice[]): CompareOffset[] {
-    const offsets: CompareOffset[] = []
-    for (const raw of listOf(query, 'off')) {
-        const [rawId, rawMs, ...rest] = raw.split(':')
-        const capId = idOf(rawId)
-        if (!capId || rawMs === undefined || rest.length > 0 || !INTEGER.test(rawMs.trim())) {
-            notices.push({ param: 'off', reason: 'malformed', value: raw })
-        } else if (offsets.some(offset => offset.capId === capId)) {
-            notices.push({ param: 'off', reason: 'duplicate', value: capId })
-        } else if (!allowed.has(capId)) {
-            notices.push({ param: 'off', reason: 'outside-set', value: capId })
-        } else {
-            offsets.push({ capId, ms: Number(rawMs.trim()) })
-        }
-    }
-    return offsets
 }
 
 function parsePairs(query: URLSearchParams, members: ReadonlySet<string>, notices: CompareNotice[]): ComparePair[] {
@@ -185,7 +159,6 @@ export function parseCompareQuery(query: string, members: ReadonlySet<string> = 
         runs,
         refs: parseIds(params, 'ref', new Set(runs), notices),
         data: parseIds(params, 'data', inSet, notices),
-        offsets: parseOffsets(params, inSet, notices),
         pairs: parsePairs(params, members, notices),
         drive: parseDrive(params, members, notices),
         sync: parseSync(params, notices),
@@ -200,7 +173,6 @@ export function serializeCompareQuery(state: CompareUrlState): string {
         ['runs', state.runs.join(',')],
         ['ref', state.refs.join(',')],
         ['data', state.data.join(',')],
-        ['off', state.offsets.map(offset => `${offset.capId}:${offset.ms}`).join(',')],
         ['pair', state.pairs.map(pair => `${pair.runner}:${pair.reference}`).join(',')],
         ['drive', state.drive ?? ''],
         ['sync', state.sync === 'position' ? 'position' : ''],

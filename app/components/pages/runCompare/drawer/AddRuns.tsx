@@ -36,7 +36,7 @@ import {
 } from '../model/addRuns'
 import type { CompareModel } from '../model/compareModel'
 import type { LoadedVideos } from '../model/raceModel'
-import { NoteTags, OlderVideoTag, SideTag } from '../stage/Tags'
+import { NoteTags, SideTag } from '../stage/Tags'
 import { addPicks, togglePick } from '../start/startModel'
 import { useMapRuns } from './mapRuns'
 import { useRowVideoReads } from './rowVideos'
@@ -227,7 +227,6 @@ function LeaderboardRow({ row, mixed, onToggle, selecting, full }: LeaderboardRo
                 <RunIdentity run={run} presentation="full" withTitle={false} />
                 <span className="run-compare-roster-tags">
                     <SideTag side={row.side} label={mixed && row.side !== null ? SIDE_TAGS[row.side] : null} />
-                    <OlderVideoTag shown={row.older} />
                     <NoteTags notes={row.badges} />
                 </span>
             </div>

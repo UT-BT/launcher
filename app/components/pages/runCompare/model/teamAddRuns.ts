@@ -1,6 +1,6 @@
 import type { TeamLeaderboardEntry, TeamRunMember } from '@/app/utils/api'
 import { serializeCompareQuery } from '../url/compareUrl'
-import { dataMatches, isOlderVideo, mixedEntrySides, runDataOf, videoMatches, type AddChip, type AddRunsFilters, type ChipId, type RowVideo, type SetChange, type TeamColour } from './addRuns'
+import { dataMatches, mixedEntrySides, runDataOf, videoMatches, type AddChip, type AddRunsFilters, type ChipId, type RowVideo, type SetChange, type TeamColour } from './addRuns'
 import { stateOf, type CompareModel } from './compareModel'
 import { CHECKPOINTS_ONLY, FINAL_TIME_ONLY } from './laneModel'
 import { formatRaceTime, GRAPH_ONLY, MAX_VIDEO_TILES, type LoadedVideos } from './raceModel'
@@ -10,7 +10,6 @@ export interface TeamAddMember {
     capId: string
     member: TeamRunMember
     video: RowVideo
-    older: boolean
     side: number | null
     badges: string[]
 }
@@ -107,7 +106,7 @@ export function teamAddRunsModel({ entries, model, videos, userId, filters, pick
     const rows = pinned.flatMap((entry): TeamAddRow[] => {
         const members = entry.members.map((member): TeamAddMember => {
             const video = rowVideo(videos, member.cap_id)
-            return { capId: member.cap_id, member, video, older: isOlderVideo(videos.get(member.cap_id)), side: sideOf(member), badges: memberBadges(member, video) }
+            return { capId: member.cap_id, member, video, side: sideOf(member), badges: memberBadges(member, video) }
         })
         if (!matches(entry, members, videos, filters)) return []
         return [{

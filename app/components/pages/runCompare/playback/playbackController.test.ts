@@ -380,57 +380,17 @@ describe('freeze at cap', () => {
     })
 })
 
-describe('the offset of a video that is not frame-synced', () => {
-    it('shifts that video\'s targets and its cap frame, and leaves its run time and the timeline alone', () => {
-        const { time, controller } = setup()
-        const a = time.media()
-        const late = time.media()
-        controller.setRuns([video('a', a, { cap: 3 }), video('late', late, { cap: 2, offset: 1.5 })])
-
-        expect(late.seeks()).toEqual([1.5])
-        controller.play()
-        time.seconds(1)
-        const { t, runTimes } = controller.getState()
-        expect(late.position).toBeCloseTo(t + 1.5, 6)
-        expect(runTimes.late).toBeCloseTo(t, 6)
-        expect(a.position).toBeCloseTo(t, 6)
-
-        time.seconds(1.5)
-        expect(late.playing).toBe(false)
-        expect(late.position).toBeCloseTo(3.5, 3)
-        expect(controller.getState().frozen).toEqual(['late'])
-        expect(controller.getState().end).toBe(3)
-    })
-
-    it('holds a video with a negative offset on its first frame until its run starts', () => {
-        const { time, controller } = setup()
-        const a = time.media()
-        const early = time.media()
-        controller.setRuns([video('a', a), video('early', early, { offset: -0.5 })])
-        controller.play()
-
-        time.seconds(0.25)
-        expect(early.playing).toBe(false)
-        expect(early.position).toBe(0)
-        expect(a.playing).toBe(true)
-
-        time.seconds(1)
-        expect(early.playing).toBe(true)
-        expect(early.position).toBeCloseTo(controller.getState().t - 0.5, 1)
-    })
-})
-
 describe('the transport', () => {
     it('seeks every visible video to its target, clamped to the timeline', () => {
         const { time, controller } = setup()
         const a = time.media()
         const b = time.media()
-        controller.setRuns([video('a', a, { cap: 20 }), video('b', b, { cap: 30, offset: 0.5 })])
+        controller.setRuns([video('a', a, { cap: 20 }), video('b', b, { cap: 30 })])
 
         controller.seek(12.5)
         expect(controller.getState().t).toBe(12.5)
         expect(a.seeks()).toEqual([12.5])
-        expect(b.seeks()).toEqual([0.5, 13])
+        expect(b.seeks()).toEqual([12.5])
 
         controller.seek(99)
         expect(controller.getState().t).toBe(30)
@@ -578,7 +538,7 @@ describe('clock groups', () => {
         masterTime: (runTime: number) => runTime - seconds,
     })
 
-    it('moves every member of a group as one on its group target, each with its own offset', () => {
+    it('moves every member of a group as one on its group target', () => {
         const { time, controller } = setup()
         const solo = time.media()
         const first = time.media()
@@ -586,21 +546,21 @@ describe('clock groups', () => {
         controller.setRuns([
             video('solo', solo),
             video('first', first, { group: 'team' }),
-            video('second', second, { group: 'team', offset: 0.25 }),
+            video('second', second, { group: 'team' }),
         ])
 
         controller.setGroupTarget('team', cueAhead(2))
 
         expect(solo.seeks()).toEqual([])
         expect(first.seeks()).toEqual([2])
-        expect(second.seeks()).toEqual([0.25, 2.25])
+        expect(second.seeks()).toEqual([2])
         controller.play()
         time.seconds(1)
         const { t, runTimes } = controller.getState()
         expect(runTimes.first).toBeCloseTo(t + 2, 9)
         expect(runTimes.second).toBe(runTimes.first)
         expect(first.position).toBeCloseTo(t + 2, 6)
-        expect(second.position).toBeCloseTo(t + 2.25, 6)
+        expect(second.position).toBeCloseTo(t + 2, 6)
         expect(solo.position).toBeCloseTo(t, 6)
     })
 

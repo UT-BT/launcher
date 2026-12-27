@@ -59,7 +59,6 @@ export function ReplayVideoPlayer({ url, className }: { url: string; className?:
 
 const REPLAY_SOURCE_CREDITS: Record<ReplaySource, { label: string; href: string }> = {
     utrecorder: { label: 'UTRecorder', href: 'https://recorder.utbt.net' },
-    democonverter: { label: 'democonverter.com', href: 'https://democonverter.com' },
 }
 
 export function ReplaySourceCredit({ sources }: { sources: ReplaySource[] }) {

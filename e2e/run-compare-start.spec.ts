@@ -24,7 +24,7 @@ const DETAILS = new Map<string, CapDetail>([
     [SHX, detailFor(SHX, '700000000000000005', 'ShX', 84.25, { has_ghost: false, zone_checkpoints: '' })],
 ])
 
-const VIDEO_SOURCES: Record<string, 'utrecorder' | 'democonverter'> = { [FIERD]: 'utrecorder', [BUN]: 'democonverter' }
+const WITH_VIDEO: readonly string[] = [FIERD, BUN]
 
 function entryOf({ cap }: CapDetail): LeaderboardEntry {
     return {
@@ -71,8 +71,9 @@ async function mockApi(page: Page) {
         if (url.hostname === 'gateway.utbt.net') {
             if (/^\/users\/[^/]+\/avatar$/.test(path)) return route.fulfill({ contentType: 'image/png', body: AVATAR })
             const replay = /^\/replays\/([^/]+)$/.exec(path)
-            const source = replay ? VIDEO_SOURCES[replay[1]] : undefined
-            if (replay && source) return route.fulfill({ json: { source, mp4_url: replayVideoUrl(replay[1]), view_url: null, fps: 60 } })
+            if (replay && WITH_VIDEO.includes(replay[1])) {
+                return route.fulfill({ json: { source: 'utrecorder', mp4_url: replayVideoUrl(replay[1]), view_url: null, fps: 60 } })
+            }
             return route.fulfill({ json: [] })
         }
         if (path === '/v2/world_records') return route.fulfill({ json: { success: true, data: RECORDS } })
@@ -136,7 +137,6 @@ test.describe('the compare start view', () => {
         await page.getByRole('button', { name: 'How it works' }).click()
         await expect(helpDialog(page)).toBeVisible()
         await expect(helpDialog(page)).toContainText('UTRecorder')
-        await expect(helpDialog(page)).toContainText('DemoConverter')
         await page.keyboard.press('Escape')
         await expect(helpDialog(page)).toHaveCount(0)
 
@@ -187,25 +187,21 @@ test.describe('the compare start view', () => {
         await expect(page.getByRole('button', { name: 'Select Bun`' })).toHaveAttribute('aria-pressed', 'false')
     })
 
-    test('the filters narrow the list by video source and run data, and the help says what each kind is', async ({ page }) => {
+    test('the filters narrow the list by video and run data, and the help says what each kind is', async ({ page }) => {
         await mockApi(page)
         await page.goto(`/compare?map=${MAP}`)
         await expect(leaderboard(page).getByRole('listitem')).toHaveCount(4)
         await expect(leaderboardRow(page, 'fierd_6').getByRole('img', { name: 'Has video' })).toBeVisible()
-        await expect(leaderboardRow(page, 'Bun`')).toContainText('Older video')
-        await expect(leaderboardRow(page, 'fierd_6')).not.toContainText('Older video')
+        await expect(leaderboardRow(page, 'Bun`').getByRole('img', { name: 'Has video' })).toBeVisible()
         await expect(leaderboardRow(page, 'Decl')).toContainText('Checkpoints only')
         await expect(leaderboardRow(page, 'ShX')).toContainText('Final time only')
         await expect(filtersButton(page)).toHaveText('Filters')
 
-        await chooseFilter(page, 'UTRecorder')
-        await expect(leaderboard(page).getByRole('listitem')).toHaveCount(1)
+        await chooseFilter(page, 'Has Video')
+        await expect(leaderboard(page).getByRole('listitem')).toHaveCount(2)
         await expect(leaderboardRow(page, 'fierd_6')).toBeVisible()
-        await expect(filtersButton(page)).toHaveText('Filters · 1')
-
-        await chooseFilter(page, 'DemoConverter')
-        await expect(leaderboard(page).getByRole('listitem')).toHaveCount(1)
         await expect(leaderboardRow(page, 'Bun`')).toBeVisible()
+        await expect(filtersButton(page)).toHaveText('Filters · 1')
 
         await chooseFilter(page, 'No Video')
         await expect(leaderboard(page).getByRole('listitem')).toHaveCount(2)
@@ -225,9 +221,8 @@ test.describe('the compare start view', () => {
         await page.getByRole('button', { name: 'About these runs' }).click()
         await expect(helpDialog(page)).toBeVisible()
         await expect(helpDialog(page)).toContainText('Checkpoints only')
-        await expect(helpDialog(page)).toContainText('Legacy recording technology that may require custom syncing')
+        await expect(helpDialog(page)).toContainText('Runs can have a UTRecorder video, or none.')
         await expect(helpDialog(page).getByRole('link', { name: 'UTRecorder' })).toHaveAttribute('href', 'https://recorder.utbt.net')
-        await expect(helpDialog(page).getByRole('link', { name: 'DemoConverter' })).toHaveAttribute('href', 'https://democonverter.com')
         await helpDialog(page).getByRole('button', { name: 'Close modal' }).click()
         await expect(helpDialog(page)).toHaveCount(0)
     })

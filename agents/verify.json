@@ -1010,7 +1010,6 @@
     "app/components/pages/runCompare/drawer/RunsDrawer.tsx",
     "app/components/pages/runCompare/drawer/TeamAddRuns.tsx",
     "app/components/pages/runCompare/drawer/mapRuns.ts",
-    "app/components/pages/runCompare/drawer/offsetNudge.ts",
     "app/components/pages/runCompare/drawer/rosterRows.ts",
     "app/components/pages/runCompare/drawer/rowVideos.ts",
     "app/components/pages/runCompare/drawer/teamMapRuns.ts",

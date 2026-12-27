@@ -358,9 +358,9 @@ hides when it is zero.
   run): the demo watcher marks it rejected instead of retrying.
 - `fetchReplayVideo(capId)` → gateway `GET /replays/<capId>` → `ReplayVideo`
   `{ source, mp4_url, view_url, fps }`, or `null` when there is no video yet (or the
-  read fails). The gateway picks the source: UTRecorder first, democonverter.com for
-  older caps. Play `mp4_url`; share `view_url ?? mp4_url` (`view_url` is a UTRecorder
-  page that previews in Discord). `view_url` and `fps` are `null` for democonverter.com.
+  read fails). `source` is always `utrecorder`; a cap UTRecorder never recorded has no
+  video. Play `mp4_url`; share `view_url ?? mp4_url` (`view_url` is a UTRecorder page
+  that previews in Discord).
   The compare page steps frames at the lowest `fps` of its visible runs, 30 when unknown,
   and resolves videos through `resolveCompareVideo` (`app/utils/replayVideoCache.ts`, a
   5-minute cache per cap).

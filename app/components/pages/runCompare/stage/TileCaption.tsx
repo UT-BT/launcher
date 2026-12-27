@@ -7,7 +7,7 @@ import { sameReadout, tileReadout, type TileOverlay, type TileReadout } from '..
 import type { SetEdit } from '../model/setEdits'
 import type { PlaybackController, PlaybackState } from '../playback/playbackController'
 import { RunMenu } from './RunMenu'
-import { BaselineTag, NoteTags, OlderVideoTag, SideTag } from './Tags'
+import { BaselineTag, NoteTags, SideTag } from './Tags'
 import { TeamIndex } from './TeamLabel'
 import { usePlaybackSelector } from './usePlaybackSelector'
 import type { VideoTags } from './videoTags'
@@ -76,7 +76,6 @@ function TileControls({ overlay, audio, onEdit }: TileControlsProps) {
                 run={run}
                 baseline={seat ? null : { pinned: overlay.pinned, reference: overlay.reference }}
                 video="on"
-                offset={overlay.olderVideo ? { offsetMs: overlay.offsetMs, fps: overlay.fps } : null}
                 pairMenu={overlay.pairMenu}
                 driving={null}
                 removable={seat ? null : overlay.removable}
@@ -97,7 +96,6 @@ function TileTagList({ overlay, className }: { overlay: TileOverlay; className: 
     return (
         <span className={className}>
             <SideTag side={overlay.run.side} label={overlay.sideLabel} />
-            <OlderVideoTag shown={overlay.olderVideo} />
             <NoteTags notes={overlay.badges} />
         </span>
     )

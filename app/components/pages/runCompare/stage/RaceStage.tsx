@@ -167,7 +167,6 @@ function TeamRowHeader({ row, rect, band, removable, controller, onFocusRow, onE
                     name={row.label}
                     baseline={{ pinned: row.pinned, reference: row.reference }}
                     video={null}
-                    offset={null}
                     pairMenu={null}
                     driving={null}
                     removable={removable}

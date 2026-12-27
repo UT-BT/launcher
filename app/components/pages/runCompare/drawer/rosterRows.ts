@@ -5,9 +5,6 @@ import { formatRaceTime, GRAPH_ONLY, type LoadedVideos } from '../model/raceMode
 import { focusRuns, isSideReference, onFocusSide } from '../model/referenceModel'
 import type { TeamRow } from '../model/teamModel'
 import type { PairMenu } from '../model/teamPairing'
-import { FALLBACK_FPS } from '../playback/playbackConstants'
-
-export const OLDER_VIDEO = 'Older video'
 
 export type RosterVideo = 'on' | 'off' | 'none'
 
@@ -21,9 +18,6 @@ export interface RosterRow {
     badges: string[]
     sideLabel: string | null
     video: RosterVideo
-    frameSynced: boolean
-    offsetMs: number
-    fps: number
 }
 
 export interface RosterInput {
@@ -63,9 +57,6 @@ export function rosterRows({ model, videos, failedVideos }: RosterInput): Roster
             badges: lane.badges.filter(badge => !(video === 'off' && badge === GRAPH_ONLY)),
             sideLabel: lane.sideLabel,
             video,
-            frameSynced: raceRun.source === null || raceRun.source === 'utrecorder',
-            offsetMs: state.offsets.find(offset => offset.capId === capId)?.ms ?? 0,
-            fps: raceRun.fps ?? FALLBACK_FPS,
         }]
     })
 }

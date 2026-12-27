@@ -89,9 +89,9 @@ describe('team cap ids as team runs', () => {
 
     it('keeps data-only and offset entries that name members, and drops those outside the set', () => {
         const outsider = id(70, 'ad')
-        const model = compose(`runs=${A}&data=${KRAD},${outsider}&off=${PATRIK}:120`, [INDUSTRY])
+        const model = compose(`runs=${A}&data=${KRAD},${outsider}`, [INDUSTRY])
 
-        expect(model.query).toBe(`runs=${A}&data=${KRAD}&off=${PATRIK}:120`)
+        expect(model.query).toBe(`runs=${A}&data=${KRAD}`)
         expect(model.noticeLine).toBe('Dropped 1 data-only entry outside the comparison.')
     })
 

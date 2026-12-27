@@ -30,9 +30,9 @@ helpers.
 | `model/compareModel.ts` | the composer: `composeCompareModel(input)` → `CompareModel`, everything the page renders |
 | `model/` parts | `raceModel` (tiles, badges, result line), `stageLayout` (packers), `referenceModel` (per-side references), `laneModel` (rungs, lanes, live Δ), `gapGraphModel` (the transport graph), `cueModel`, `positionModel`, `overlayModel`, `audioModel`, `focusModel`, `phoneStage`, `setEdits`, `addRuns`, `analysisModel`; team mode: `teamModel`, `teamVersus`, `teamPairing`, `teamAddRuns`, `teamAnalysisModel` |
 | `playback/` | the playback controller, its media interface, target functions (`clockTargets.ts`, `syncTargets.ts`), constants, the `<video>` adapter (`videoMedia.ts`) and the test fakes (`playbackFakes.ts`) |
-| `stage/` | `RaceStage` (tiles and team headers), `TileCaption` (the tags on the picture, the phone caption and the sector flash), `videoTags` (the Show on Videos choice), `RunMenu` (the ⋯ menu of a tile, a roster row or a team header), `Tags` (Baseline, Red/Blue, notes, Older video), `PovSwitcher`, `DeltaChips`, `TeamLabel`, and the hooks for playback, measuring, fullscreen, swipes and the stage environment |
+| `stage/` | `RaceStage` (tiles and team headers), `TileCaption` (the tags on the picture, the phone caption and the sector flash), `videoTags` (the Show on Videos choice), `RunMenu` (the ⋯ menu of a tile, a roster row or a team header), `Tags` (Baseline, Red/Blue, notes), `PovSwitcher`, `DeltaChips`, `TeamLabel`, and the hooks for playback, measuring, fullscreen, swipes and the stage environment |
 | `transport/` | `TransportBar`, `GapGraph` (the gap graph and its key), `CueTicks`, `useCueSync` |
-| `drawer/` | `RunsDrawer` (roster), `AddRuns` / `TeamAddRuns`, `rosterRows`, `offsetNudge`, the leaderboard reads (`mapRuns`, `teamMapRuns`) and the row video pool (`rowVideos`) |
+| `drawer/` | `RunsDrawer` (roster), `AddRuns` / `TeamAddRuns`, `rosterRows`, the leaderboard reads (`mapRuns`, `teamMapRuns`) and the row video pool (`rowVideos`) |
 | `keyboard/` | the key map (`shortcuts.ts`), `useCompareShortcuts`, `ShortcutSheetModal` |
 | `start/` | the lazy start view `CompareStart` (pick a map, then its runs), `startModel` (search term, map and record picks, the map link), `startData` (the map search and latest-records reads) and `recentCompares` (the recent sets on this device), with its own `compareStart.css` |
 | `analysis/` | the lazy below-the-fold chunks `RunAnalysis` and `TeamAnalysis`, their charts and tables, `useAfterPaint` |
@@ -113,10 +113,9 @@ chunk the page renders whenever the loaded set is empty.
   `/compare?runs=<picked>`; a set of one run opens with the Runs drawer, as any one-run link does.
 - **Help** (`drawer/CompareHelpModal.tsx`, lazy, a `Modal` titled "How Compare Works"), opened from
   the start view's ⓘ and from the ⓘ **About these runs** beside the filters wherever runs are
-  added: how comparing works and what the baseline is; the two video sources (**UTRecorder**,
-  frame accurate from start to finish, and **DemoConverter**, legacy recording that may need custom
-  syncing, each named as a link to its site that opens through `openExternal`; no video, `Graph
-  only`); and the run data
+  added: how comparing works and what the baseline is; the videos (**UTRecorder**, frame accurate
+  from start to finish, named as a link to its site that opens through `openExternal`; no video,
+  `Graph only`); and the run data
   (full replay, `Checkpoints only`, `Final time only`, and why red and blue get their own
   baselines).
 
@@ -128,7 +127,6 @@ chunk the page renders whenever the loaded set is empty.
   ?runs=<id>,...                        solo: cap ids · team map: team cap ids (≤ 10, ≤ 4 team runs)
   &ref=<id>,...                         pinned references: ≤ 1 per side (solo) or 1 team cap id (team)
   &data=<capId>,...                     runs or member POVs whose video is hidden (graph only)
-  &off=<capId>:<ms>,...                 offsets for videos that aren't from UTRecorder
   &pair=<runnerCapId>:<referenceCapId>,...   team pairing overrides (member cap ids)
   &drive=<runnerCapId>                  team Same Spot driving pair (runner member cap id)
   &sync=position                        Same Spot; omitted = Race
@@ -143,11 +141,11 @@ chunk the page renders whenever the loaded set is empty.
 - **Parse** (`parseCompareQuery(query, members)`) returns the state plus structured notices
   (`malformed`, `duplicate`, `over-cap`, `outside-set`). It lowercases ids, keeps dashed UUIDs
   only, drops duplicates and runs past 10, and concatenates repeated list keys (first value
-  wins for `drive`, `sync`, `t`). Unknown parameters drop silently. `ref` must name a listed
-  run; `data` and `off` a run or a member; `pair` and `drive` a member, so a solo set always
-  drops them. `members` is the loaded team members' cap ids, which is why the page parses once
-  before loading (to learn what to read) and again after. `off` values are integers; a
-  negative, non-decimal or infinite `t` is malformed. A pair is a duplicate when its runner is
+  wins for `drive`, `sync`, `t`). Unknown parameters drop silently, among them the retired
+  `off` (video offsets) older links carry. `ref` must name a listed run; `data` a run or a
+  member; `pair` and `drive` a member, so a solo set always drops them. `members` is the loaded
+  team members' cap ids, which is why the page parses once before loading (to learn what to
+  read) and again after. A negative, non-decimal or infinite `t` is malformed. A pair is a duplicate when its runner is
   already listed or it repeats a pair reversed.
 - **After load** the composer drops, in run order: runs that can't be loaded, disallowed runs,
   runs on another map than the first valid run, runs of the other kind (a team cap in a solo
@@ -196,9 +194,8 @@ chunk the page renders whenever the loaded set is empty.
   (`SIDE_TAGS`, in the pick/ban side colours); a one-side set shows none. No gap is ever drawn
   across sides.
 - **Video notes.** A run without a tile is a graph-only lane at its data rung: `Graph only` (no
-  video, hidden, or past the eighth tile) or `Video didn’t load` (the element failed). Videos not
-  from UTRecorder show `Older video` (amber). A run that can't follow position in Same Spot shows
-  `Plays in race time`.
+  video, hidden, or past the eighth tile) or `Video didn’t load` (the element failed). A run that
+  can't follow position in Same Spot shows `Plays in race time`.
 - **Failure is a lower rung.** A failed pairwise read drops the run to `Checkpoints only` or
   `Final time only`; a failed video read or element error drops it to a graph-only lane. Nothing
   blocks playback.
@@ -250,8 +247,8 @@ The tags sit in the picture's corners, clear of the game's own timer at the top 
 
 - **Name tag** (`overlayModel.ts` → `TileTags` in `TileCaption.tsx`), top left: the role index on
   team maps or the run's colour (the same colour as its line in the gap graph and its row in
-  Sector Times), `PlayerInfo`, the final time, then the tags (`Red`/`Blue`, `Older video`, the
-  notes) on a second line. Below 24 rem wide a tile hides the time, below 18 rem the tags.
+  Sector Times), `PlayerInfo`, the final time, then the tags (`Red`/`Blue`, the notes)
+  on a second line. Below 24 rem wide a tile hides the time, below 18 rem the tags.
 - **Live gap**, top right: the gap (green ahead, red behind) with "vs <name>", the run's side
   baseline or its paired member on team maps; a **Baseline** chip on a baseline. No live gap on
   pending lanes or on final-time-only lanes before the cap. Team members of the baseline team run
@@ -265,7 +262,6 @@ The tags sit in the picture's corners, clear of the game's own timer at the top 
   gap at each sector end (the zone label on zone lanes).
 - **Run menu** (`RunMenu`, "More for <name>"), shared by tiles, roster rows and team headers:
   **Set as Baseline** / **Unpin Baseline**, **Hide Video, Keep the Graph** / **Show Video**,
-  **Adjust Sync · <offset>** (−100 ms, −1 frame, +1 frame, +100 ms, Reset; older videos only),
   **Leads Same Spot Sync** (team member rows in Same Spot), **Compare <name> With** (team pairs)
   and **Remove**. On team maps a tile's baseline and remove act on the whole team run, so they
   live in the team header's menu.
@@ -315,8 +311,7 @@ What it guarantees:
 
 - **One master clock** `t` from 0 to the slowest run's cap, wall time × rate. Videos follow it.
 - **Targets.** Each clock group (a solo run, or every member of one team run) has one target
-  function `f(t)`. Race: `f(t) = t`. A video's media time is its group's target plus its offset
-  (only for videos not from UTRecorder, from `off`).
+  function `f(t)`. Race: `f(t) = t`. A video's media time is its group's target.
 - **Stall hold.** Any visible video waiting or seeking pauses every visible video; they resume
   together once all can play. Data-only, hidden, frozen and errored runs never block.
 - **Start gate.** On each start the clock waits until every started video has moved, up to 1 s.
@@ -325,7 +320,7 @@ What it guarantees:
   nudged by up to 10 % until it is back within 25 ms. Over 0.25 s it is re-seeked. Before a start,
   each video is lined up to one frame of its own fps (30 when unknown). Explicit seeks re-seek
   anything more than 1 ms off.
-- **Freeze.** A video stops at its cap time plus its offset, or at its media end.
+- **Freeze.** A video stops at its cap time, or at its media end.
 - **Errors** never throw: the run is listed in `errored` and keeps its run time as a graph-only
   run. Hidden videos are paused and re-seeked when revealed.
 - **Transport.** A frame step pauses first and uses the lowest fps among visible runs. `J`/`L`
@@ -365,20 +360,20 @@ portrait it is a bottom sheet (60 % high, swipe down on its header to close).
 - **In This Comparison** (the `Roster` list): one row per run with `PlayerInfo` (no title), its
   tags under the name, the time, the final gap (or **Baseline**), the speaker and the run menu.
   On team maps each team run is a row (colour, member names, time, Baseline, menu) with a
-  `Members` list whose rows carry the speaker and the run menu (hide the POV, Adjust Sync,
-  Compare With, Leads Same Spot Sync).
-- **Edits** (`setEdits.ts`: `add`, `remove`, `pin`, `unpin`, `video`, `offset`, `sync`, `pair`,
+  `Members` list whose rows carry the speaker and the run menu (hide the POV, Compare With,
+  Leads Same Spot Sync).
+- **Edits** (`setEdits.ts`: `add`, `remove`, `pin`, `unpin`, `video`, `sync`, `pair`,
   `drive`) return the next query or a blocked reason, shown in the drawer's live note: at most 10
   runs, at most 4 team runs, at most 8 videos, and a comparison needs one run.
 - **Add Runs** (solo maps): the map's solo leaderboard without disallowed caps. Quick Add chips
   (World Record, Your Best when signed in, Next Faster, Next Slower, Top 3; Top 3 is all or
-  nothing), a Search Players box, a **Filters** menu (Video: Any, Has Video, UTRecorder,
-  DemoConverter, No Video; Run Data: Any, Full Replay, Checkpoints Only, Final Time Only; the
+  nothing), a Search Players box, a **Filters** menu (Video: Any, Has Video, No
+  Video; Run Data: Any, Full Replay, Checkpoints Only, Final Time Only; the
   button reads "Filters · 2" while any is set, with Clear Filters), the ⓘ help, and a **Side**
   switch (Both, Red, Blue) shown only when the map has runs on both sides; the baseline pinned at
   the top, 25 rows per Show More. Video filters wait for a row's video read; until then the row is
   left out. A row shows the rank (`#3`), the player, its tags (`Red`/`Blue` when sides mix,
-  `Older video` for a DemoConverter video, `Graph only`, `Checkpoints only`, `Final time only`),
+  `Graph only`, `Checkpoints only`, `Final time only`),
   the time, a video mark (read
   lazily, three at a time, visible rows first) and a toggle: **Add <name>** (+) or, filled,
   **Remove <name>** (✓). A run past the eighth video joins as a graph only, with a note. The

@@ -2203,7 +2203,7 @@ export async function fetchWorldRecordsForMaps(accessToken: string, mapNames: st
     }
 }
 
-export type ReplaySource = 'utrecorder' | 'democonverter'
+export type ReplaySource = 'utrecorder'
 
 export interface ReplayVideo {
     source: ReplaySource
