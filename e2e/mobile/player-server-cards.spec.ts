@@ -117,12 +117,12 @@ test.describe('Players, Cap It All and Servers cards', () => {
         expect(await order()).toEqual(onCards)
     })
 
-    test('players sort by a field picked on the cards, and the face holds rank, player, points and world records', async ({ page }) => {
+    test('players sort by a field picked on the cards, and the face holds Rush Rank, player, Rush Rating and world records', async ({ page }) => {
         await open(page, players)
         const cards = await cardsShown(page, 'Players')
         const first = cards.first()
         await expect(first).toContainText('#1')
-        await expect(first).toContainText('pts')
+        await expect(first).toContainText('Rush Rating')
         await expect(first).toContainText('WRs')
         await openPanel(first)
         await expect(first.getByRole('term')).toHaveText(['Role', 'Champion', 'Gold', 'Silver', 'Bronze', 'Member Since'])
@@ -131,10 +131,10 @@ test.describe('Players, Cap It All and Servers cards', () => {
 
         const field = page.getByRole('combobox', { name: 'Sort by' })
         const direction = page.getByRole('button', { name: /^(Ascending|Descending)$/ })
-        await expect(field).toHaveValue('rank')
+        await expect(field).toHaveValue('rush_rank')
         await expect(direction).toHaveText('Ascending')
         await expect(field.getByRole('option')).toHaveText([
-            'Rank', 'Player', 'Points', 'World Records', 'Champion', 'Gold', 'Silver', 'Bronze', 'Member Since',
+            'Rush Rank', 'Player', 'Rush Rating', 'World Records', 'Champion', 'Gold', 'Silver', 'Bronze', 'Member Since',
         ])
 
         const sorted = page.waitForRequest(request => {

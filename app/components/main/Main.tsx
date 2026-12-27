@@ -124,7 +124,7 @@ import { createPoller } from '@/app/utils/poller'
 
 const MAPS_STATE_STORAGE_KEY = 'utbt:mapsPageState:v1'
 const SERVERS_STATE_STORAGE_KEY = 'utbt:serversState:v1'
-const PLAYERS_STATE_STORAGE_KEY = 'utbt:playersState:v1'
+const PLAYERS_STATE_STORAGE_KEY = 'utbt:playersState:v2'
 const CAP_IT_ALL_STATE_STORAGE_KEY = 'utbt:capItAllState:v1'
 const RUSH_RATING_STATE_STORAGE_KEY = 'utbt:rushRatingState:v1'
 const WORLD_RECORDS_STATE_STORAGE_KEY = 'utbt:worldRecordsState:v1'

@@ -1,5 +1,6 @@
 import type { UserSummary } from '@/app/utils/api'
 import { capItAllTiles } from './capItAllProgress'
+import { rushTiles } from './rushProgress'
 
 function formatStat(value: number | null | undefined): string {
     return value == null ? '0' : value.toLocaleString()
@@ -29,10 +30,11 @@ export function PersonalProgressSnapshot({ summary }: PersonalProgressSnapshotPr
     }
 
     const capItAll = capItAllTiles(summary)
+    const rush = rushTiles(summary)
     const stats = [
-        { label: 'Rank', value: (summary.medals?.rank ?? 0) > 0 ? `#${formatStat(summary.medals?.rank)}` : 'Unranked' },
+        { label: 'Rush Rank', value: rush.rank, unavailable: rush.unavailable },
         { label: 'Cap It All Rank', value: capItAll.rank, unavailable: capItAll.unavailable },
-        { label: 'Total Points', value: formatStat(summary.medals?.points) },
+        { label: 'Rush Rating', value: rush.rating, unavailable: rush.unavailable },
         { label: 'Certified Caps', value: formatStat(summary.counts?.certified_caps) },
         { label: 'Unique Maps', value: formatStat(summary.counts?.unique_maps) },
         { label: 'Uncapped Maps', value: formatStat(summary.counts?.uncapped_maps) },

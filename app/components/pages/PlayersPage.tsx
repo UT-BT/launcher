@@ -25,6 +25,7 @@ import {
 } from '@/app/components/shared/DataTable'
 import { formatAddedDate } from '@/app/utils/format'
 import { ROLE_LABELS } from '@/app/utils/roles'
+import { formatRush } from '@/app/utils/rush'
 
 import championIcon from '@/app/assets/champion.webp'
 import goldIcon from '@/app/assets/gold.webp'
@@ -41,10 +42,10 @@ import type {
 export type { PlayerColumnId, SortDir } from './PlayersPage.types'
 
 const COLUMN_LABELS: Record<PlayerColumnId, string> = {
-    rank: 'Rank',
+    rush_rank: 'Rush Rank',
     player: 'Player',
     role: 'Role',
-    points: 'Points',
+    rush_rating: 'Rush Rating',
     world_records: 'World Records',
     champion_medals: 'Champion',
     gold_medals: 'Gold',
@@ -54,9 +55,9 @@ const COLUMN_LABELS: Record<PlayerColumnId, string> = {
 }
 
 const COLUMN_WIDTH: Partial<Record<PlayerColumnId, string>> = {
-    rank: '5rem',
+    rush_rank: '7.5rem',
     role: '7rem',
-    points: '7rem',
+    rush_rating: '8rem',
     world_records: '9rem',
     champion_medals: '7.5rem',
     gold_medals: '5.5rem',
@@ -68,7 +69,7 @@ const COLUMN_WIDTH: Partial<Record<PlayerColumnId, string>> = {
 const REQUIRED_COLUMNS: ReadonlySet<PlayerColumnId> = new Set<PlayerColumnId>(['player'])
 
 const COLUMN_PRIORITY: Partial<Record<PlayerColumnId, number>> = {
-    points: 80,
+    rush_rating: 80,
     world_records: 70,
     role: 60,
     champion_medals: 50,
@@ -79,9 +80,9 @@ const COLUMN_PRIORITY: Partial<Record<PlayerColumnId, number>> = {
 }
 
 const COLUMN_TIER: Record<PlayerColumnId, ColumnTier> = {
-    rank: 'essential',
+    rush_rank: 'essential',
     player: 'essential',
-    points: 'essential',
+    rush_rating: 'essential',
     world_records: 'essential',
     role: 'detail',
     champion_medals: 'detail',
@@ -92,9 +93,9 @@ const COLUMN_TIER: Record<PlayerColumnId, ColumnTier> = {
 }
 
 const COLUMN_SORT_FIELD: Partial<Record<PlayerColumnId, PlayerSortField>> = {
-    rank: 'rank',
+    rush_rank: 'rush_rank',
     player: 'alias',
-    points: 'points',
+    rush_rating: 'rush_rating',
     world_records: 'world_records',
     champion_medals: 'champion_medals',
     gold_medals: 'gold_medals',
@@ -103,7 +104,7 @@ const COLUMN_SORT_FIELD: Partial<Record<PlayerColumnId, PlayerSortField>> = {
     registered_at: 'registered_at',
 }
 
-const ASC_FIRST_FIELDS: ReadonlySet<PlayerSortField> = new Set<PlayerSortField>(['rank', 'alias'])
+const ASC_FIRST_FIELDS: ReadonlySet<PlayerSortField> = new Set<PlayerSortField>(['rush_rank', 'alias'])
 
 const MEDAL_ICON: Partial<Record<PlayerColumnId, string>> = {
     world_records: worldRecordIcon,
@@ -379,7 +380,7 @@ export function PlayersPage({ userProfile, state, onStateChange, caches, onCache
                 sortable={!!sortField}
                 sortDirection={sortField ? directionFor(sortField) : null}
                 onSort={sortField ? () => handleSort(sortField) : undefined}
-                buttonRef={id === 'rank' ? sortHeaderRef : undefined}
+                buttonRef={id === 'rush_rank' ? sortHeaderRef : undefined}
             >
                 {COLUMN_LABELS[id]}
             </DataTableHeaderCell>
@@ -419,16 +420,10 @@ export function PlayersPage({ userProfile, state, onStateChange, caches, onCache
                     <span className="text-muted-foreground/40">—</span>
                 )
             }
-            case 'rank':
-                return p.rank > 0
-                    ? <span className="font-mono tabular-nums text-foreground">#{p.rank.toLocaleString()}</span>
-                    : <span className="text-muted-foreground/40">—</span>
-            case 'points':
-                return (
-                    <span className={cn('font-mono tabular-nums', p.points > 0 ? 'text-foreground' : 'text-muted-foreground/40')}>
-                        {p.points.toLocaleString()}
-                    </span>
-                )
+            case 'rush_rank':
+                return <span className={cn('font-mono tabular-nums', p.rush_rank ? 'text-foreground' : 'text-muted-foreground/40')}>{rushRankText(p)}</span>
+            case 'rush_rating':
+                return <span className={cn('font-mono tabular-nums', p.rush_rating ? 'text-foreground' : 'text-muted-foreground/40')}>{rushRatingText(p)}</span>
             case 'registered_at':
                 return (
                     <span className="text-muted-foreground">
@@ -455,7 +450,7 @@ export function PlayersPage({ userProfile, state, onStateChange, caches, onCache
         hiddenByUser: !visibleColumns.includes(id),
         width: COLUMN_WIDTH[id],
         priority: COLUMN_PRIORITY[id],
-        required: REQUIRED_COLUMNS.has(id) || id === 'rank' || id === 'points',
+        required: REQUIRED_COLUMNS.has(id) || id === 'rush_rank' || id === 'rush_rating',
         tier: COLUMN_TIER[id],
         label: COLUMN_LABELS[id],
         sortKey: COLUMN_SORT_FIELD[id],
@@ -476,9 +471,10 @@ export function PlayersPage({ userProfile, state, onStateChange, caches, onCache
         const isSelf = selfId != null && String(p.id) === String(selfId)
         return (
             <div className="flex items-center gap-3">
-                <span className="font-mono tabular-nums w-10 shrink-0 text-right text-muted-foreground">
-                    {p.rank > 0 ? `#${p.rank.toLocaleString()}` : '—'}
-                </span>
+                <div className="flex flex-col items-end gap-0.5 shrink-0 text-right text-muted-foreground">
+                    <span className="font-mono tabular-nums">{rushRankText(p)}</span>
+                    <span className="w-10 text-[9px] uppercase leading-tight tracking-widest font-bold">{COLUMN_LABELS.rush_rank}</span>
+                </div>
                 <div className="min-w-0 flex-1 flex items-center gap-2">
                     <PlayerInfo
                         userId={p.id}
@@ -491,12 +487,10 @@ export function PlayersPage({ userProfile, state, onStateChange, caches, onCache
                     {p.banned && <BannedBadge reason={p.ban_reason} expires={p.ban_expires} />}
                 </div>
                 <div className="flex flex-col items-end gap-0.5 shrink-0">
-                    <span className="whitespace-nowrap">
-                        <span className={cn('font-mono tabular-nums font-bold', p.points > 0 ? 'text-foreground' : 'text-muted-foreground/40')}>
-                            {p.points.toLocaleString()}
-                        </span>
-                        <span className="ml-1 text-[9px] uppercase tracking-widest text-muted-foreground font-bold">pts</span>
+                    <span className={cn('font-mono tabular-nums font-bold leading-tight', p.rush_rating ? 'text-foreground' : 'text-muted-foreground/40')}>
+                        {rushRatingText(p)}
                     </span>
+                    <span className="whitespace-nowrap text-[9px] uppercase tracking-widest text-muted-foreground font-bold">{COLUMN_LABELS.rush_rating}</span>
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                         <MedalCount icon={worldRecordIcon} value={p.world_records} />
                         <span className="text-[9px] uppercase tracking-widest text-muted-foreground font-bold">WRs</span>
@@ -673,6 +667,14 @@ export function PlayersPage({ userProfile, state, onStateChange, caches, onCache
             )}
         </div>
     )
+}
+
+function rushRankText({ rush_rank }: PlayerListRow): string {
+    return rush_rank ? `#${formatRush(rush_rank)}` : '—'
+}
+
+function rushRatingText({ rush_rating }: PlayerListRow): string {
+    return formatRush(rush_rating || null)
 }
 
 function MedalCount({ icon, value }: { icon?: string; value: number }) {
