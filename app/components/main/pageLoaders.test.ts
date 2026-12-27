@@ -14,7 +14,7 @@ describe('Main.tsx page imports', () => {
         }))
 
     const pageImports = staticImports.filter(
-        entry => /\/pages\/[A-Za-z]+Page$/.test(entry.source) || entry.source.endsWith('/pages/Home')
+        entry => /\/pages\/(?:[A-Za-z]+\/)?[A-Za-z]+Page$/.test(entry.source) || entry.source.endsWith('/pages/Home')
     )
 
     it('never imports a value from a lazily-loaded page module', () => {
@@ -43,6 +43,7 @@ describe('Main.tsx page imports', () => {
             'maps',
             'news',
             'players',
+            'rush-rating',
             'servers',
             'teams',
             'world-records',

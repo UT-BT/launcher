@@ -1,5 +1,5 @@
 import type { ElementType } from 'react'
-import { Home, Server, Map as MapIcon, Trophy, Globe, Users, Users2, Flag, Award, ShieldAlert, Newspaper, Swords, Gift } from 'lucide-react'
+import { Home, Server, Map as MapIcon, Trophy, Globe, Users, Users2, Flag, Award, ShieldAlert, Newspaper, Swords, Gift, Gauge } from 'lucide-react'
 import type { NavParams } from './NavigationContext'
 import { isStaff } from '@/app/utils/roles'
 import type { UserProfile } from '@/app/utils/api'
@@ -66,6 +66,7 @@ export const BASE_NAV_SECTIONS: NavSection[] = [
     {
         title: 'Leaderboards',
         items: [
+            { id: 'rush-rating', label: 'Rush Rating', icon: Gauge },
             { id: 'cap-it-all', label: 'Cap It All', icon: Flag },
             { id: 'world-records', label: 'World Records', shortLabel: 'Records', icon: Trophy },
         ],

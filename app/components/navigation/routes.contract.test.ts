@@ -200,6 +200,24 @@ describe('the compare route', () => {
     })
 })
 
+describe('the Rush Rating tabs', () => {
+    it.each(['month', 'year', 'winners'])('gives the %s tab its own address, both ways', tab => {
+        expect(viewToPath('rush-rating', { rushTab: tab })).toBe(`/rush-rating?tab=${tab}`)
+        expect(pathToNav('/rush-rating', `?tab=${tab}`)).toEqual({ view: 'rush-rating', params: { rushTab: tab } })
+    })
+
+    it('keeps the overall ranking at the bare address', () => {
+        expect(viewToPath('rush-rating', {})).toBe('/rush-rating')
+        expect(pathToNav('/rush-rating', '?tab=overall')).toEqual({ view: 'rush-rating', params: {} })
+    })
+
+    it('treats another tab as a different place', () => {
+        expect(paramsEqual({ rushTab: 'month' }, { rushTab: 'year' })).toBe(false)
+        expect(paramsEqual({ rushTab: 'month' }, {})).toBe(false)
+        expect(paramsEqual({ rushTab: 'month' }, { rushTab: 'month' })).toBe(true)
+    })
+})
+
 describe('the story routes', () => {
     it('opens the newest year for a bare path or a year that is not four digits', () => {
         expect(pathToNav('/recap', '')).toEqual({ view: 'recap', params: {} })

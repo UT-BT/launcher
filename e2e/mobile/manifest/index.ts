@@ -24,6 +24,7 @@ import { playerDetail } from './player-detail'
 import { players } from './players'
 import { recap, recapPlayer, recapYear } from './recap'
 import { runCompare } from './run-compare'
+import { rushRating } from './rush-rating'
 import { servers } from './servers'
 import { teamCapDetail } from './team-cap-detail'
 import { teamDetail } from './team-detail'
@@ -46,6 +47,7 @@ export const MOBILE_MANIFEST: readonly MobileRouteEntry[] = [
     eventTeam,
     worldRecords,
     capItAll,
+    rushRating,
     capDetail,
     teamCapDetail,
     achievements,

@@ -26,6 +26,7 @@ export function viewToPath(view: string, params: NavParams): string {
             return `/events/${encodeURIComponent(params.eventSlug ?? '')}/teams/${encodeURIComponent(params.eventTeamId ?? '')}`
         case 'world-records': return '/world-records'
         case 'cap-it-all': return '/cap-it-all'
+        case 'rush-rating': return params.rushTab ? `/rush-rating?tab=${encodeURIComponent(params.rushTab)}` : '/rush-rating'
         case 'cap-detail': return `/caps/${encodeURIComponent(params.capId ?? '')}`
         case 'team-cap-detail': return `/team-caps/${encodeURIComponent(params.teamCapId ?? '')}`
         case 'achievements': return '/achievements'
@@ -91,6 +92,10 @@ export function pathToNav(pathname: string, search: string): RouteTarget {
         }
         case 'world-records': return { view: 'world-records', params: {} }
         case 'cap-it-all': return { view: 'cap-it-all', params: {} }
+        case 'rush-rating': {
+            const tab = query.get('tab')
+            return { view: 'rush-rating', params: tab && tab !== 'overall' ? { rushTab: tab } : {} }
+        }
         case 'caps':
             if (second) return { view: 'cap-detail', params: { capId: second } }
             return { view: 'home', params: {} }
