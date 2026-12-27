@@ -2,7 +2,8 @@ import { cn } from '@/lib/utils'
 import { formatCapTime } from '@/app/utils/format'
 import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
 import { CapTimeLink } from '@/app/components/shared/CapTimeLink'
-import type { ActiveTitle, CapNeighbor } from '@/app/utils/api'
+import type { ActiveTitle, CapDetailRush, CapNeighbor } from '@/app/utils/api'
+import { rushPlaceText } from './rushPlace'
 
 interface RankContextCardProps {
     rank: number | null
@@ -12,6 +13,7 @@ interface RankContextCardProps {
     capAlias?: string | null
     capTitle?: ActiveTitle | null
     neighbors: { above: CapNeighbor[]; below: CapNeighbor[] }
+    rush?: CapDetailRush | null
     currentUserId?: string | number
 }
 
@@ -45,7 +47,7 @@ function NeighborRow({ rank, userId, alias, title, time, capId, highlight, curre
 }
 
 export function RankContextCard({
-    rank, total, capTime, capUser, capAlias, capTitle, neighbors, currentUserId,
+    rank, total, capTime, capUser, capAlias, capTitle, neighbors, rush, currentUserId,
 }: RankContextCardProps) {
     const above = neighbors?.above ?? []
     const below = neighbors?.below ?? []
@@ -82,9 +84,12 @@ export function RankContextCard({
                 Rank
             </div>
 
-            <div className="px-4 py-4 flex items-baseline gap-2">
-                <span className="text-3xl font-bold font-mono tabular-nums text-foreground">{rank != null ? `#${rank}` : '—'}</span>
-                <span className="text-sm text-muted-foreground">of {total != null ? total.toLocaleString() : '—'}</span>
+            <div className="px-4 py-4 space-y-1">
+                <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-bold font-mono tabular-nums text-foreground">{rank != null ? `#${rank}` : '—'}</span>
+                    <span className="text-sm text-muted-foreground">of {total != null ? total.toLocaleString() : '—'}</span>
+                </div>
+                {rush && <p className="text-sm text-muted-foreground">{rushPlaceText(rush)}</p>}
             </div>
 
             <div className="px-2 pb-3 space-y-1">

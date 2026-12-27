@@ -150,7 +150,7 @@ No skipped rules.
 ### Skipped rules
 
 - `tap-targets-44px` on `maps-detail/compare-selection`, its modals and its stress variants: the page around the selection keeps the small targets every maps-detail surface is ledgered for; the checkbox labels and the Compare button are 44 px, pinned by e2e/map-compare-selection.spec.ts
-- `axe-critical-serious` on `maps-detail/compare-selection`, its modals and its stress variants: on a landscape phone the table keeps the unnamed Watch and Download buttons every maps-detail surface is ledgered for at 915x412; the selection adds only named checkboxes and the Compare button
+- `axe-critical-serious` on `maps-detail/compare-selection`, its modals and its stress variants: on a landscape phone the table keeps the unnamed Watch and Download buttons every maps-detail surface is ledgered for at 956x440; the selection adds only named checkboxes and the Compare button
 
 ## players
 

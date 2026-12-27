@@ -56,7 +56,7 @@ export const mapsDetail: MobileRouteEntry = {
             ready: compareShown,
             skip: [
                 { rule: 'tap-targets-44px', reason: 'the page around the selection keeps the small targets every maps-detail surface is ledgered for; the checkbox labels and the Compare button are 44 px, pinned by e2e/map-compare-selection.spec.ts' },
-                { rule: 'axe-critical-serious', reason: 'on a landscape phone the table keeps the unnamed Watch and Download buttons every maps-detail surface is ledgered for at 915x412; the selection adds only named checkboxes and the Compare button' },
+                { rule: 'axe-critical-serious', reason: 'on a landscape phone the table keeps the unnamed Watch and Download buttons every maps-detail surface is ledgered for at 956x440; the selection adds only named checkboxes and the Compare button' },
             ],
         },
         {

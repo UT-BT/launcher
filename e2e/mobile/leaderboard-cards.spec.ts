@@ -9,7 +9,7 @@ import { settleLayout } from './settle'
 
 const PHONE = { width: 390, height: 844 }
 const DESKTOP_WIDTH = { width: 1920, height: 1080 }
-const SOLO_PANEL = ['Team', 'Date', 'Watch replay', 'Download demo']
+const SOLO_PANEL = ['Points', 'Team', 'Date', 'Watch replay', 'Download demo']
 const TEAM_PANEL = ['Status', 'Date']
 
 async function openSurface(page: Page, surfaceId: string) {
@@ -46,7 +46,7 @@ async function shownRanks(cards: Locator): Promise<number[]> {
 test.describe('Map leaderboard cards', () => {
     test.use({ viewport: PHONE, contextOptions: { screen: PHONE } })
 
-    test('a solo card shows rank, player, medal and time, and its panel holds team, date, watch and download', async ({ page }) => {
+    test('a solo card shows rank, player, medal and time, and its panel holds points, team, date, watch and download', async ({ page }) => {
         await openSurface(page, mapsDetail.view)
         const card = (await leaderboardCards(page, 'Map leaderboard')).first()
         await expect(card.getByText('#1', { exact: true })).toBeVisible()
