@@ -5,6 +5,7 @@ import { MAPS_SIGNED_IN_SET } from './maps-signed-in'
 import { PICKBAN_CAPTAIN_SET, PICKBAN_MANAGER_SET } from './pickban'
 import { RECAP_SET } from './recap'
 import { RUN_COMPARE_SET } from './run-compare'
+import { RUSH_RATING_SET } from './rush'
 import { SIGNED_IN_SET } from './signed-in'
 
 export const SYNTHETIC_SETS: readonly FixtureSet[] = [
@@ -15,5 +16,6 @@ export const SYNTHETIC_SETS: readonly FixtureSet[] = [
     PICKBAN_MANAGER_SET,
     RECAP_SET,
     RUN_COMPARE_SET,
+    RUSH_RATING_SET,
     SIGNED_IN_SET,
 ]

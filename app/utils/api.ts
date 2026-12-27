@@ -389,6 +389,10 @@ export function asNum(v: unknown, fallback = 0): number {
     return v === null || v === undefined || v === '' || Number.isNaN(n) ? fallback : n
 }
 
+function asNumOrNull(v: unknown): number | null {
+    return v === null || v === undefined || v === '' ? null : asNum(v)
+}
+
 export function asArray<T>(v: unknown): T[] {
     return Array.isArray(v) ? (v as T[]) : []
 }
@@ -586,6 +590,8 @@ export interface AdminUserRow {
     ban_count: number
 }
 
+export type BanCategory = 'cheating' | 'other'
+
 export interface AdminUserDetail {
     id: string
     alias: string | null
@@ -594,7 +600,7 @@ export interface AdminUserDetail {
     flag: string | null
     twitch_url: string | null
     cap_count: number
-    active_bans: { id: string; reason: string; start: string | null; end: string | null }[]
+    active_bans: { id: string; reason: string; start: string | null; end: string | null; category?: BanCategory }[]
     warns: { id: string; reason: string; warned_at: string | null }[]
     titles: { title_id: string; name: string; rarity: number; color: string; color_r: number; color_g: number; color_b: number; selected: boolean }[]
     ip_history: { value: string; count: number; last_seen: string | null }[]
@@ -808,6 +814,7 @@ export async function warnUser(token: string, userId: string, reason: string): P
 export interface BanUserInput {
     lengthMinutes: number
     reason: string
+    category?: BanCategory
     banUser?: boolean
     banHwid?: boolean
     banIp?: boolean
@@ -820,11 +827,16 @@ export async function banUser(token: string, userId: string, input: BanUserInput
         body: {
             length_minutes: input.lengthMinutes,
             reason: input.reason,
+            category: input.category,
             ban_user: input.banUser ?? true,
             ban_hwid: input.banHwid ?? true,
             ban_ip: input.banIp ?? true,
         },
     })
+}
+
+export async function updateBanCategory(token: string, banId: string, category: BanCategory): Promise<void> {
+    await apiGetOr(`/admin/bans/${encodeURIComponent(banId)}`, null, { token, method: 'PATCH', body: { category } })
 }
 
 export async function unbanUser(token: string, userId: string): Promise<{ ok: boolean; lifted: number }> {
@@ -2546,6 +2558,12 @@ export interface CapCompareCandidate {
     has_ghost?: boolean
 }
 
+export interface CapDetailRush {
+    place: number
+    players: number
+    place_points: number
+}
+
 export interface CapDetail {
     cap: CapRecord
     checkpoints: CapCheckpoint[]
@@ -2560,6 +2578,7 @@ export interface CapDetail {
     deltas: CapDeltas
     medals: CapMedalThresholds
     server: { name: string | null; region: string | null }
+    rush?: CapDetailRush | null
 }
 
 function normaliseCapDeltas(raw: any): CapDeltas {
@@ -2584,6 +2603,11 @@ function normaliseCapMedals(raw: any): CapMedalThresholds {
     }
 }
 
+function normaliseCapDetailRush(raw: unknown): CapDetailRush | null {
+    const rush = asNonEmptyObj<CapDetailRush>(raw)
+    return rush && { place: asNum(rush.place), players: asNum(rush.players), place_points: asNum(rush.place_points) }
+}
+
 function normaliseCapDetail(raw: any): CapDetail | null {
     if (!raw || typeof raw !== 'object' || !raw.cap || typeof raw.cap !== 'object') return null
     const neighbors = raw.neighbors && typeof raw.neighbors === 'object' ? raw.neighbors : {}
@@ -2602,6 +2626,7 @@ function normaliseCapDetail(raw: any): CapDetail | null {
         deltas: normaliseCapDeltas(raw.deltas),
         medals: normaliseCapMedals(raw.medals),
         server: { name: server.name ?? null, region: server.region ?? null },
+        rush: normaliseCapDetailRush(raw.rush),
     }
 }
 
@@ -3473,11 +3498,18 @@ export interface UserSummaryCapItAll {
     team_caps: number
 }
 
+export interface UserSummaryRush {
+    rating: number
+    rank: number | null
+    maps_counted: number
+}
+
 export interface UserSummary {
     profile: UserSummaryProfile
     medals: UserSummaryMedals
     counts: UserSummaryCounts
     capItAll: UserSummaryCapItAll | null
+    rush?: UserSummaryRush | null
     recentCaps: SummaryCap[]
     recentWrs: UserSummaryRecentWr[]
 }
@@ -3535,6 +3567,11 @@ function normaliseUserSummaryCapItAll(raw: unknown): UserSummaryCapItAll | null 
     return rankValid && teamCapsValid ? { rank, team_caps } : null
 }
 
+function normaliseUserSummaryRush(raw: unknown): UserSummaryRush | null {
+    const rush = asNonEmptyObj<UserSummaryRush>(raw)
+    return rush && { rating: asNum(rush.rating), rank: asNumOrNull(rush.rank), maps_counted: asNum(rush.maps_counted) }
+}
+
 export async function fetchUserSummary(accessToken: string, userId: string | number): Promise<UserSummary> {
     const response = await fetch(`${API_BASE_URL}/v2/summary/user/${encodeURIComponent(String(userId))}`, {
         headers: bearerHeaders(accessToken),
@@ -3564,6 +3601,7 @@ export async function fetchUserSummary(accessToken: string, userId: string | num
         medals: normaliseUserSummaryMedals(data.medals, userId),
         counts: normaliseUserSummaryCounts(data.counts),
         capItAll: normaliseUserSummaryCapItAll(data.capItAll),
+        rush: normaliseUserSummaryRush(data.rush),
         recentCaps: asArray(data.recentCaps),
         recentWrs: asArray(data.recentWrs),
     }
@@ -4034,9 +4072,12 @@ export interface PlayerListRow {
     silver_medals: number
     bronze_medals: number
     certified_caps: number
+    rush_rank?: number | null
+    rush_rating?: number | null
 }
 
 export type PlayerSortField =
+    | 'rush_rank' | 'rush_rating'
     | 'rank' | 'points' | 'alias' | 'registered_at'
     | 'world_records' | 'champion_medals' | 'gold_medals'
     | 'silver_medals' | 'bronze_medals' | 'certified_caps'
@@ -4081,6 +4122,8 @@ export async function fetchPlayers(accessToken: string, params: PlayerListParams
             silver_medals: asNum(row.silver_medals),
             bronze_medals: asNum(row.bronze_medals),
             certified_caps: asNum(row.certified_caps),
+            rush_rank: row.rush_rank === undefined ? undefined : asNumOrNull(row.rush_rank),
+            rush_rating: row.rush_rating === undefined ? undefined : asNumOrNull(row.rush_rating),
         })) as PlayerListRow[]
     }
     throw new Error('Invalid response format from server')
@@ -4173,6 +4216,387 @@ export async function fetchCapItAllLeaderboard(
         }
     }
     throw new Error('Invalid response format from server')
+}
+
+export const RUSH_KINDS = ['month', 'rising', 'year'] as const
+
+export type RushKind = (typeof RUSH_KINDS)[number]
+
+export type RushPeriodKind = 'month' | 'year'
+
+export type RushRace = 'score' | 'rising'
+
+export const RUSH_PERIOD_STATES = ['open', 'provisional', 'final'] as const
+
+export type RushPeriodState = (typeof RUSH_PERIOD_STATES)[number]
+
+export const RUSH_PERIOD_ERROR_CODES = ['rush_period_not_found', 'rush_race_not_available'] as const
+
+export type RushPeriodErrorCode = (typeof RUSH_PERIOD_ERROR_CODES)[number]
+
+export interface RushTitle extends ActiveTitle {
+    id: string
+}
+
+export interface RushPlayer {
+    user_id: string
+    alias: string | null
+    active_title: ActiveTitle | null
+}
+
+export interface RushRatingRow extends RushPlayer {
+    rank: number
+    rating: number
+    maps_counted: number
+}
+
+export interface RushScoreRow extends RushPlayer {
+    rank: number
+    score: number
+    maps_counted: number
+}
+
+export interface RushRisingRow extends RushPlayer {
+    rank: number
+    gained: number
+    rating_start: number
+    rating_end: number
+}
+
+export interface RushRatings {
+    calculated_at: string | null
+    total: number
+    rows: RushRatingRow[]
+    me: RushRatingRow | null
+}
+
+interface RushPeriodBase<Race extends RushRace, Row> {
+    key: string
+    race: Race
+    state: RushPeriodState
+    starts_at: string
+    ends_at: string
+    awards_at: string
+    calculated_at: string | null
+    total: number
+    rows: Row[]
+    me: Row | null
+}
+
+export interface RushScorePeriod extends RushPeriodBase<'score', RushScoreRow> {
+    kind: RushPeriodKind
+}
+
+export interface RushRisingPeriod extends RushPeriodBase<'rising', RushRisingRow> {
+    kind: 'month'
+}
+
+export interface RushPeriodByRace {
+    score: RushScorePeriod
+    rising: RushRisingPeriod
+}
+
+export interface RushPeriodWinner extends RushPlayer {
+    kind: RushKind
+    value: number
+    maps_counted: number | null
+}
+
+export interface RushProvisionalWinner extends RushPeriodWinner {
+    period: string
+}
+
+export interface RushHolder extends RushProvisionalWinner {
+    awarded_at: string
+    title: RushTitle
+}
+
+export interface RushAwardedPeriod {
+    key: string
+    kind: RushPeriodKind
+    winners: RushPeriodWinner[]
+}
+
+export interface RushWinners {
+    holders: RushHolder[]
+    provisional: RushProvisionalWinner[]
+    total: number
+    periods: RushAwardedPeriod[]
+}
+
+export interface RushUserYear {
+    key: string
+    score: number
+    rank: number | null
+    maps_counted: number
+}
+
+export interface RushUserMonth extends RushUserYear {
+    gained: number
+    rising_rank: number | null
+}
+
+export interface RushTrophy {
+    kind: RushKind
+    period: string
+    value: number
+    awarded_at: string
+}
+
+export interface RushHeldTitle {
+    kind: RushKind
+    period: string
+    awarded_at: string
+    selected: boolean
+    title: RushTitle
+}
+
+export interface RushUser {
+    user_id: string
+    rating: number
+    rank: number | null
+    maps_counted: number
+    calculated_at: string | null
+    month: RushUserMonth
+    year: RushUserYear
+    trophies: RushTrophy[]
+    held_titles: RushHeldTitle[]
+}
+
+export interface RushUserMap {
+    map: string
+    place: number
+    players: number
+    place_points: number
+    current_points: number
+    cap_id: string
+    cap_time_seconds: number
+    set_at: string
+    age_days: number
+}
+
+export interface RushUserMaps {
+    total: number
+    rows: RushUserMap[]
+}
+
+export interface RushHistoryDay {
+    day: string
+    rating: number
+    rank: number
+}
+
+export interface RushUserHistory {
+    days: RushHistoryDay[]
+}
+
+export interface RushMapPointsRow {
+    user_id: string
+    place: number
+    place_points: number
+    cap_id: string
+}
+
+export interface RushMapPoints {
+    map: string
+    players: number
+    rows: RushMapPointsRow[]
+}
+
+export interface RushPageParams {
+    limit?: number
+    offset?: number
+}
+
+export interface RushListParams extends RushPageParams {
+    search?: string
+}
+
+export interface RushPeriodParams<Race extends RushRace = RushRace> extends RushListParams {
+    race?: Race
+}
+
+function rushPath(path: string, { race, limit, offset, search }: RushPeriodParams = {}): string {
+    const usp = new URLSearchParams()
+    if (race) usp.set('race', race)
+    if (limit !== undefined) usp.set('limit', String(limit))
+    if (offset !== undefined) usp.set('offset', String(offset))
+    if (search) usp.set('search', search)
+    const query = usp.toString()
+    return `/v2/rush/${path}${query ? `?${query}` : ''}`
+}
+
+function normaliseRushPlayer(raw: any): RushPlayer {
+    return { user_id: String(raw.user_id), alias: raw.alias ?? null, active_title: normaliseActiveTitle(raw.active_title) }
+}
+
+function normaliseRushRatingRow(raw: any): RushRatingRow {
+    return { ...normaliseRushPlayer(raw), rank: asNum(raw.rank), rating: asNum(raw.rating), maps_counted: asNum(raw.maps_counted) }
+}
+
+function normaliseRushScoreRow(raw: any): RushScoreRow {
+    return { ...normaliseRushPlayer(raw), rank: asNum(raw.rank), score: asNum(raw.score), maps_counted: asNum(raw.maps_counted) }
+}
+
+function normaliseRushRisingRow(raw: any): RushRisingRow {
+    return {
+        ...normaliseRushPlayer(raw),
+        rank: asNum(raw.rank),
+        gained: asNum(raw.gained),
+        rating_start: asNum(raw.rating_start),
+        rating_end: asNum(raw.rating_end),
+    }
+}
+
+function normaliseRushRanking<Row>(raw: any, normaliseRow: (row: any) => Row) {
+    const me = asNonEmptyObj(raw.me)
+    return {
+        calculated_at: asStr(raw.calculated_at) || null,
+        total: asNum(raw.total),
+        rows: asArray(raw.rows).map(normaliseRow),
+        me: me && normaliseRow(me),
+    }
+}
+
+function normaliseRushPeriod(raw: any): RushScorePeriod | RushRisingPeriod {
+    const period = {
+        key: asStr(raw.key),
+        state: raw.state,
+        starts_at: asStr(raw.starts_at),
+        ends_at: asStr(raw.ends_at),
+        awards_at: asStr(raw.awards_at),
+    }
+    return raw.race === 'rising'
+        ? { ...period, kind: 'month', race: 'rising', ...normaliseRushRanking(raw, normaliseRushRisingRow) }
+        : { ...period, kind: raw.kind, race: 'score', ...normaliseRushRanking(raw, normaliseRushScoreRow) }
+}
+
+function normaliseRushTitle(raw: any): RushTitle {
+    return { ...toActiveTitle(raw)!, id: String(raw.id) }
+}
+
+function normaliseRushPeriodWinner(raw: any): RushPeriodWinner {
+    return { ...normaliseRushPlayer(raw), kind: raw.kind, value: asNum(raw.value), maps_counted: asNumOrNull(raw.maps_counted) }
+}
+
+function normaliseRushProvisionalWinner(raw: any): RushProvisionalWinner {
+    return { ...normaliseRushPeriodWinner(raw), period: asStr(raw.period) }
+}
+
+function normaliseRushHolder(raw: any): RushHolder {
+    return { ...normaliseRushProvisionalWinner(raw), awarded_at: asStr(raw.awarded_at), title: normaliseRushTitle(raw.title) }
+}
+
+function normaliseRushAwardedPeriod(raw: any): RushAwardedPeriod {
+    return { key: asStr(raw.key), kind: raw.kind, winners: asArray(raw.winners).map(normaliseRushPeriodWinner) }
+}
+
+function normaliseRushWinners(raw: any): RushWinners {
+    return {
+        holders: asArray(raw.holders).map(normaliseRushHolder),
+        provisional: asArray(raw.provisional).map(normaliseRushProvisionalWinner),
+        total: asNum(raw.total),
+        periods: asArray(raw.periods).map(normaliseRushAwardedPeriod),
+    }
+}
+
+function normaliseRushUserYear(raw: any): RushUserYear {
+    return { key: asStr(raw?.key), score: asNum(raw?.score), rank: asNumOrNull(raw?.rank), maps_counted: asNum(raw?.maps_counted) }
+}
+
+function normaliseRushUserMonth(raw: any): RushUserMonth {
+    return { ...normaliseRushUserYear(raw), gained: asNum(raw?.gained), rising_rank: asNumOrNull(raw?.rising_rank) }
+}
+
+function normaliseRushTrophy(raw: any): RushTrophy {
+    return { kind: raw.kind, period: asStr(raw.period), value: asNum(raw.value), awarded_at: asStr(raw.awarded_at) }
+}
+
+function normaliseRushHeldTitle(raw: any): RushHeldTitle {
+    return {
+        kind: raw.kind,
+        period: asStr(raw.period),
+        awarded_at: asStr(raw.awarded_at),
+        selected: Boolean(raw.selected),
+        title: normaliseRushTitle(raw.title),
+    }
+}
+
+function normaliseRushUser(raw: any): RushUser {
+    return {
+        user_id: String(raw.user_id),
+        rating: asNum(raw.rating),
+        rank: asNumOrNull(raw.rank),
+        maps_counted: asNum(raw.maps_counted),
+        calculated_at: asStr(raw.calculated_at) || null,
+        month: normaliseRushUserMonth(raw.month),
+        year: normaliseRushUserYear(raw.year),
+        trophies: asArray(raw.trophies).map(normaliseRushTrophy),
+        held_titles: asArray(raw.held_titles).map(normaliseRushHeldTitle),
+    }
+}
+
+function normaliseRushUserMap(raw: any): RushUserMap {
+    return {
+        map: asStr(raw.map),
+        place: asNum(raw.place),
+        players: asNum(raw.players),
+        place_points: asNum(raw.place_points),
+        current_points: asNum(raw.current_points),
+        cap_id: String(raw.cap_id),
+        cap_time_seconds: asNum(raw.cap_time_seconds),
+        set_at: asStr(raw.set_at),
+        age_days: asNum(raw.age_days),
+    }
+}
+
+function normaliseRushHistoryDay(raw: any): RushHistoryDay {
+    return { day: asStr(raw.day), rating: asNum(raw.rating), rank: asNum(raw.rank) }
+}
+
+function normaliseRushMapPointsRow(raw: any): RushMapPointsRow {
+    return { user_id: String(raw.user_id), place: asNum(raw.place), place_points: asNum(raw.place_points), cap_id: String(raw.cap_id) }
+}
+
+function rushUserPath(userId: string | number): string {
+    return `users/${encodeURIComponent(String(userId))}`
+}
+
+export async function fetchRushRatings(accessToken: string, params: RushListParams = {}, signal?: AbortSignal): Promise<RushRatings> {
+    return normaliseRushRanking(await apiGet<any>(rushPath('ratings', params), { token: accessToken, signal }), normaliseRushRatingRow)
+}
+
+export async function fetchRushPeriod<Race extends RushRace = 'score'>(
+    accessToken: string,
+    key: string,
+    params: RushPeriodParams<Race> = {},
+    signal?: AbortSignal,
+): Promise<RushPeriodByRace[Race]> {
+    const raw = await apiGet<any>(rushPath(`periods/${encodeURIComponent(key)}`, params), { token: accessToken, signal })
+    return normaliseRushPeriod(raw) as RushPeriodByRace[Race]
+}
+
+export async function fetchRushWinners(accessToken: string, params: RushPageParams = {}, signal?: AbortSignal): Promise<RushWinners> {
+    return normaliseRushWinners(await apiGet<any>(rushPath('winners', params), { token: accessToken, signal }))
+}
+
+export async function fetchRushUser(accessToken: string, userId: string | number, signal?: AbortSignal): Promise<RushUser> {
+    return normaliseRushUser(await apiGet<any>(rushPath(rushUserPath(userId)), { token: accessToken, signal }))
+}
+
+export async function fetchRushUserMaps(accessToken: string, userId: string | number, signal?: AbortSignal): Promise<RushUserMaps> {
+    const raw = await apiGet<any>(rushPath(`${rushUserPath(userId)}/maps`), { token: accessToken, signal })
+    return { total: asNum(raw.total), rows: asArray(raw.rows).map(normaliseRushUserMap) }
+}
+
+export async function fetchRushUserHistory(accessToken: string, userId: string | number, signal?: AbortSignal): Promise<RushUserHistory> {
+    const raw = await apiGet<any>(rushPath(`${rushUserPath(userId)}/history`), { token: accessToken, signal })
+    return { days: asArray(raw.days).map(normaliseRushHistoryDay) }
+}
+
+export async function fetchRushMapPoints(accessToken: string, mapName: string, signal?: AbortSignal): Promise<RushMapPoints> {
+    const raw = await apiGet<any>(rushPath(`maps/${encodeURIComponent(mapName)}`), { token: accessToken, signal })
+    return { map: asStr(raw.map), players: asNum(raw.players), rows: asArray(raw.rows).map(normaliseRushMapPointsRow) }
 }
 
 export type TeamRole = 'owner' | 'admin' | 'member'

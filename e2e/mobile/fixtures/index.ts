@@ -1,6 +1,7 @@
 import { hasRecording, recordedFixtureSet } from './recording'
 import { stressed, STRESS_VARIANTS, type StressVariant } from './stress'
 import { SYNTHETIC_SETS } from './synthetic'
+import { withRush } from './synthetic/rush'
 import type { FixtureReply, FixtureSet } from './types'
 
 export const RECORDED_SETS: readonly string[] = [
@@ -26,7 +27,7 @@ export const RECORDED_SETS: readonly string[] = [
 ]
 
 export const FIXTURE_SETS: Readonly<Record<string, FixtureSet>> = Object.fromEntries(
-    [...RECORDED_SETS.filter(hasRecording).map(recordedFixtureSet), ...SYNTHETIC_SETS].map(set => [set.name, set]),
+    [...RECORDED_SETS.filter(hasRecording).map(recordedFixtureSet), ...SYNTHETIC_SETS].map(set => [set.name, withRush(set)]),
 )
 
 function isVariant(value: string): value is StressVariant {
