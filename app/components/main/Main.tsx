@@ -97,6 +97,7 @@ const ConfirmModal = lazy(() => import('@/app/components/shared/ConfirmModal').t
 const FavoritesSyncModal = lazy(() => import('@/app/components/shared/FavoritesSyncModal').then(m => ({ default: m.FavoritesSyncModal })))
 const CelebrationHost = lazy(() => import('@/app/components/celebration/CelebrationHost').then(m => ({ default: m.CelebrationHost })))
 const RecapPopupHost = lazy(() => import('@/app/components/recap/recapEntryPoints').then(m => ({ default: m.RecapPopupHost })))
+const RushTitlePromptHost = lazy(() => import('@/app/components/rushTitles/RushTitlePromptHost').then(m => ({ default: m.RushTitlePromptHost })))
 import { InstallationBanner } from '@/app/components/InstallationBanner'
 import { UpdateBanner } from '@/app/components/updater/UpdateBanner'
 import { AuthRequiredModal, LOGIN_REQUIRED_EVENT, type LoginRequest } from '@/app/components/shared/AuthRequiredModal'
@@ -1047,6 +1048,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
           <Suspense fallback={null}>
             <CelebrationHost onOpenStats={eventSlug => navigate('event-detail', { eventSlug, eventTab: 'teams' })} />
             <RecapPopupHost view={currentView} navigate={navigate} />
+            <RushTitlePromptHost accessToken={accessToken} userId={userId} onWorn={() => { if (currentView === 'player-detail') setViewMounts(count => count + 1) }} />
           </Suspense>
         )}
         <AuthRequiredModal request={loginRequest} onClose={() => setLoginRequest(null)} />

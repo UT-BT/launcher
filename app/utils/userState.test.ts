@@ -63,3 +63,28 @@ describe('userStateSettled', () => {
         await expect(store.userStateSettled()).resolves.toBeUndefined()
     })
 })
+
+describe('the asked rush titles', () => {
+    it('follow the account, so another device reads the answer', async () => {
+        api.fetchUserState.mockResolvedValue({ state: { 'utbt:rushTitlesAsked:v1': ['month:2027-01'] } })
+        const store = await freshStore()
+
+        await store.initUserStateSync('token', '42')
+        expect(store.getSynced('utbt:rushTitlesAsked:v1', [])).toEqual(['month:2027-01'])
+    })
+
+    it('are sent to the account when a title is answered', async () => {
+        vi.useFakeTimers()
+        try {
+            api.fetchUserState.mockResolvedValue({ state: {} })
+            const store = await freshStore()
+
+            await store.initUserStateSync('token', '42')
+            store.setSynced('utbt:rushTitlesAsked:v1', ['month:2027-01'])
+            await vi.runAllTimersAsync()
+            expect(api.mergeUserState).toHaveBeenCalledWith('token', { 'utbt:rushTitlesAsked:v1': ['month:2027-01'] }, false)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+})
