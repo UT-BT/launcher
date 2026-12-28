@@ -50,7 +50,7 @@ const YEAR: RushHeldTitle = {
   title: YEAR_TITLE,
 }
 
-const JANUARY_TROPHY: RushTrophy = { kind: 'month', period: '2027-01', value: 4964.2, awarded_at: JANUARY.awarded_at }
+const JANUARY_TROPHY: RushTrophy = { kind: 'month', period: '2027-01', value: 1926.4, awarded_at: JANUARY.awarded_at }
 const RISING_TROPHY: RushTrophy = { kind: 'rising', period: '2027-12', value: 645.2, awarded_at: RISING.awarded_at }
 const YEAR_TROPHY: RushTrophy = { kind: 'year', period: '2027', value: 21874.9, awarded_at: YEAR.awarded_at }
 
@@ -98,7 +98,7 @@ describe('awardsToAsk', () => {
   it('describes each award with its title, period and result', () => {
     expect(awardsToAsk(winner([JANUARY, RISING, YEAR]), [])).toEqual([
       { id: 'year:2027', title: YEAR_TITLE, period: '2027', result: 'Score 21,875', passesOn: false },
-      { id: 'month:2027-01', title: MONTH_TITLE, period: 'January 2027', result: 'Score 4,964', passesOn: true },
+      { id: 'month:2027-01', title: MONTH_TITLE, period: 'January 2027', result: 'Score 1,926', passesOn: true },
       {
         id: 'rising:2027-12',
         title: RISING_TITLE,

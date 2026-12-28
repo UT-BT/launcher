@@ -100,7 +100,7 @@ test.describe('Home Rusher of the Month card', () => {
 
             const titles = titlesCard(page).getByRole('list', { name: 'Rush titles' }).getByRole('listitem')
             await expect(titles).toHaveCount(3)
-            await expect(titles.nth(0)).toContainText(/Rusher of the Month.*December 2027.*Alpha.*5,120.*Score/)
+            await expect(titles.nth(0)).toContainText(/Rusher of the Month.*December 2027.*Alpha.*1,987.*Score/)
             await expect(titles.nth(1)).toContainText(/Rising Rusher of the Month.*December 2027.*Bravo.*\+932.*Rating gained/)
             await expect(titles.nth(2)).toContainText(/Rusher of the Year.*2027.*Alpha.*21,875.*Score/)
             await expect(titlesCard(page).getByText('Provisional')).toHaveCount(0)
@@ -117,7 +117,7 @@ test.describe('Home Rusher of the Month card', () => {
 
         const titles = titlesCard(page).getByRole('listitem')
         await expect(titles).toHaveCount(2)
-        await expect(titles.nth(0)).toContainText(/Rusher of the Month.*January 2027.*Provisional.*Alpha.*4,964/)
+        await expect(titles.nth(0)).toContainText(/Rusher of the Month.*January 2027.*Provisional.*Alpha.*1,926/)
         await expect(titles.nth(1)).toContainText(/Rising Rusher of the Month.*January 2027.*Provisional.*Bravo.*\+812/)
         await expect(titlesCard(page).getByText(/^The titles are awarded on Mon, Feb 1.*7:00\sPM EST\.$/)).toBeVisible()
     })

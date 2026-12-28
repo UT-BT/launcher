@@ -3395,7 +3395,7 @@ export interface UserSummaryCapItAll {
     team_caps: number
 }
 
-export interface UserSummaryRush {
+export interface UserSummaryRush extends RushPlaces {
     rating: number
     rank: number | null
     maps_counted: number
@@ -3466,7 +3466,14 @@ function normaliseUserSummaryCapItAll(raw: unknown): UserSummaryCapItAll | null 
 
 function normaliseUserSummaryRush(raw: unknown): UserSummaryRush | null {
     const rush = asNonEmptyObj<UserSummaryRush>(raw)
-    return rush && { rating: asNum(rush.rating), rank: asNumOrNull(rush.rank), maps_counted: asNum(rush.maps_counted) }
+    return rush && {
+        rating: asNum(rush.rating),
+        rank: asNumOrNull(rush.rank),
+        maps_counted: asNum(rush.maps_counted),
+        rank_change: asNumOrNull(rush.rank_change),
+        firsts: asNumOrNull(rush.firsts),
+        podiums: asNumOrNull(rush.podiums),
+    }
 }
 
 export async function fetchUserSummary(accessToken: string, userId: string | number): Promise<UserSummary> {
@@ -4141,10 +4148,17 @@ export interface RushPlayer {
     active_title: ActiveTitle | null
 }
 
-export interface RushRatingRow extends RushPlayer {
+export interface RushPlaces {
+    rank_change: number | null
+    firsts: number | null
+    podiums: number | null
+}
+
+export interface RushRatingRow extends RushPlayer, RushPlaces {
     rank: number
     rating: number
     maps_counted: number
+    to_next: number | null
 }
 
 export interface RushScoreRow extends RushPlayer {

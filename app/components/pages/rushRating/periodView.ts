@@ -11,6 +11,7 @@ const KINDS_OF: Record<RushPeriodKind, readonly RushKind[]> = { month: ['month',
 export interface RankedPeriod {
     key: string
     state: RushPeriodState
+    startsAt: string
     endsAt: string
     awardsAt: string
     winner: RushPeriodWinner | null
@@ -26,10 +27,10 @@ export interface PeriodStep {
 }
 
 export function rankedPeriod(
-    { key, state, ends_at, awards_at }: { key: string; state: RushPeriodState; ends_at: string; awards_at: string },
+    { key, state, starts_at, ends_at, awards_at }: { key: string; state: RushPeriodState; starts_at: string; ends_at: string; awards_at: string },
     winner: RushPeriodWinner | null,
 ): RankedPeriod {
-    return { key, state, endsAt: ends_at, awardsAt: awards_at, winner }
+    return { key, state, startsAt: starts_at, endsAt: ends_at, awardsAt: awards_at, winner }
 }
 
 function momentLabel(instant: number, timezone: string): string {

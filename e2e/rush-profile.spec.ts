@@ -5,7 +5,9 @@ import { rushRatingFixture } from '../app/utils/fixtures/rushRatingFixtures'
 import { horizontalOverflow } from './layout'
 
 const USER_ID = '101'
-const RATED: UserSummaryRush = { rating: 23011.2, rank: 1, maps_counted: 250 }
+const RATED: UserSummaryRush = {
+    rating: 23011.2, rank: 1, maps_counted: 250, rank_change: 1, firsts: 214, podiums: 410,
+}
 const FAILS = 'fails'
 
 interface Profile {
@@ -17,7 +19,9 @@ interface Profile {
 
 const UNRANKED_USER: RushUser = { ...rushRatingFixture('userUnranked'), user_id: USER_ID }
 const UNRANKED: Profile = {
-    rush: { rating: 0, rank: null, maps_counted: 0 },
+    rush: {
+        rating: 0, rank: null, maps_counted: 0, rank_change: null, firsts: 0, podiums: 0,
+    },
     results: UNRANKED_USER,
     maps: { total: 0, rows: [] },
     history: [],
@@ -73,6 +77,10 @@ function rushTab(page: Page): Locator {
     return page.getByRole('button', { name: 'Rush', exact: true })
 }
 
+function rushTile(page: Page): Locator {
+    return page.getByRole('main').getByRole('button', { name: /^Rush (Rank|Rating)/ })
+}
+
 async function openRushTab(page: Page) {
     await openProfile(page)
     await rushTab(page).click()
@@ -100,36 +108,28 @@ test.describe('profile header', () => {
         await serveProfile(page)
         await openProfile(page)
         const main = page.getByRole('main')
-        await expect(main.getByText('#1', { exact: true })).toBeVisible()
-        await expect(main.getByText('23,011', { exact: true })).toBeVisible()
-        await expect(main).toContainText('Rush rank')
-        await expect(main).toContainText('Rush Rating')
+        await expect(rushTile(page)).toHaveText(/^Rush Rank#123,011 Rush Rating$/)
         await expect(main).not.toContainText('Points')
         await expect(main).not.toContainText('5,417')
         await expect(main).not.toContainText('#77')
     })
 
-    test('explains the rules in at most four lines', async ({ page, isMobile }) => {
+    test('opens the Rush tab from the tile', async ({ page }) => {
         await serveProfile(page)
         await openProfile(page)
-        const pill = page.getByRole('main').getByText('Rush Rating', { exact: true })
-        if (isMobile) await pill.tap()
-        else await pill.hover()
-        await expect(page.getByText('How Rush Rating works')).toBeVisible()
-        const lines = page.locator('div', { hasText: 'How Rush Rating works' }).last().locator('xpath=following-sibling::ul/li')
-        const count = await lines.count()
-        expect(count).toBeGreaterThan(0)
-        expect(count).toBeLessThanOrEqual(4)
+        await rushTile(page).click()
+        await expect(region(page, 'Maps that count')).toBeVisible()
+        await expect(region(page, 'Rush Rating over time')).toContainText(/Rush Rating\s*23,011\s*Up 1\s*in 30 days\s*214 1st places\s*410 top 3/)
     })
 
     test('shows the rating alone for a player who is rated but not ranked', async ({ page }) => {
         await serveProfile(page, { rush: { ...RATED, rank: null } })
         await openProfile(page)
         await expect(page.getByRole('main')).toContainText('23,011')
-        await expect(page.getByRole('main')).not.toContainText('Rush rank')
+        await expect(page.getByRole('main')).not.toContainText('Rush Rank')
     })
 
-    test('has no rush pill when the summary has no rush field', async ({ page }) => {
+    test('has no rush tile when the summary has no rush field', async ({ page }) => {
         await serveProfile(page, {})
         await openProfile(page)
         await expect(page.getByText('Joined')).toBeVisible()
@@ -142,23 +142,23 @@ test.describe('Rush tab', () => {
     test('sits second and shows the month, the year and the trophies', async ({ page }) => {
         await serveProfile(page)
         await openRushTab(page)
-        const labels = await page.getByRole('main').getByRole('button', { name: /^(All Caps|Rush|Disallowed|Personal Bests)/ }).allTextContents()
+        const labels = await page.getByRole('main').getByRole('button', { name: /^(All Caps|Rush$|Disallowed|Personal Bests)/ }).allTextContents()
         expect(labels.map(label => label.replace(/\d+$/, ''))).toEqual(['All Caps', 'Rush', 'Disallowed', 'Personal Bests'])
 
         const month = region(page, 'This month')
         await expect(month).toContainText('January 2028')
-        await expect(stat(month, 'Score')).toHaveText('2,816')
+        await expect(stat(month, 'Score')).toHaveText('1,441')
         await expect(stat(month, 'Rank')).toHaveText('#1')
-        await expect(stat(month, 'Maps counted')).toHaveText('34')
+        await expect(stat(month, 'Maps')).toHaveText('15/15')
         await expect(stat(month, 'Rating gained')).toHaveText('+403')
         const year = region(page, 'This year')
         await expect(stat(year, 'Score')).toHaveText('2,816')
-        await expect(stat(year, 'Maps counted')).toHaveText('34')
+        await expect(stat(year, 'Maps')).toHaveText('34/250')
         await expect(stat(year, 'Rating gained')).toHaveCount(0)
 
         await expect(region(page, 'Trophies').getByRole('listitem')).toHaveText([
             /Rusher of the Year2027.*21,875Score/,
-            /Rusher of the MonthDecember 2027.*5,120Score/,
+            /Rusher of the MonthDecember 2027.*1,987Score/,
             /Rising Rusher of the MonthNovember 2027.*\+645Rating gained/,
         ])
     })
@@ -173,20 +173,20 @@ test.describe('Rush tab', () => {
         await expect(page.getByRole('main')).not.toContainText('Rush')
     })
 
-    test('shows for a player with a trophy but no rating, without a header pill', async ({ page }) => {
+    test('shows for a player with a trophy but no rating, without a header tile', async ({ page }) => {
         await serveProfile(page, { ...UNRANKED, results: { ...UNRANKED_USER, trophies: rushRatingFixture('user').trophies.slice(1, 2) } })
         await openRushTab(page)
         await expect(region(page, 'Trophies').getByRole('listitem')).toHaveCount(1)
         await expect(page.getByText('No rating history yet.')).toBeVisible()
         await expect(page.getByText('No maps count towards the rating yet.')).toBeVisible()
         await expect(stat(region(page, 'This month'), 'Rank')).toHaveText('—')
-        await expect(page.getByText('Rush rank')).toHaveCount(0)
+        await expect(rushTile(page)).toHaveCount(0)
     })
 
     test('has no trophy card for a player who won nothing', async ({ page }) => {
         await serveProfile(page, { rush: RATED, results: { ...rushRatingFixture('user'), trophies: [] } })
         await openRushTab(page)
-        await expect(stat(region(page, 'This month'), 'Score')).toHaveText('2,816')
+        await expect(stat(region(page, 'This month'), 'Score')).toHaveText('1,441')
         await expect(region(page, 'Trophies')).toHaveCount(0)
     })
 

@@ -101,6 +101,8 @@ const READS: ReadCase[] = [
     { name: 'a map without points', fixture: 'mapPointsEmpty', read: token => fetchRushMapPoints(token, 'CTF-BT-ExampleTeam'), path: '/v2/rush/maps/CTF-BT-ExampleTeam' },
 ]
 
+const NO_STATS = { rank_change: null, firsts: null, podiums: null }
+
 describe('rush reads', () => {
     it.each(READS)('reads $name', async ({ fixture, read, path }) => {
         const fetchMock = stubFetch(rushRatingFixtureResponse(fixture))
@@ -144,7 +146,7 @@ describe('rush reads', () => {
         expect(ratings).toEqual({
             calculated_at: null,
             total: 0,
-            rows: [{ user_id: '101', alias: 'Alpha', active_title: null, rank: 1, rating: 0, maps_counted: 3 }],
+            rows: [{ user_id: '101', alias: 'Alpha', active_title: null, rank: 1, rating: 0, maps_counted: 3, ...NO_STATS, to_next: null }],
             me: null,
         })
         expect(user).toEqual({
@@ -225,9 +227,14 @@ describe('rush fields in the existing reads', () => {
     }
 
     it('reads the rush block of a summary', async () => {
-        await expect(summaryRush({ rating: 19324.3, rank: 1, maps_counted: 250 })).resolves.toEqual({ rating: 19324.3, rank: 1, maps_counted: 250 })
-        await expect(summaryRush({ rating: 0, rank: null, maps_counted: 0 })).resolves.toEqual({ rating: 0, rank: null, maps_counted: 0 })
-        await expect(summaryRush({ rating: '', rank: '', maps_counted: '' })).resolves.toEqual({ rating: 0, rank: null, maps_counted: 0 })
+        const full = {
+            rating: 19324.3, rank: 1, maps_counted: 250, rank_change: -2, firsts: 214, podiums: 410,
+        }
+        const nothing = { ...NO_STATS, rating: 0, rank: null, maps_counted: 0 }
+
+        await expect(summaryRush(full)).resolves.toEqual(full)
+        await expect(summaryRush({ rating: 0, rank: null, maps_counted: 0 })).resolves.toEqual(nothing)
+        await expect(summaryRush({ rating: '', rank: '', maps_counted: '', rank_change: '' })).resolves.toEqual(nothing)
     })
 
     it('reads a summary without a rush block', async () => {

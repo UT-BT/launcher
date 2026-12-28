@@ -26,7 +26,7 @@ describe('loadProvisionalResult', () => {
     expect(await loadProvisionalResult('token', 'month')).toMatchObject({
       alias: 'Alpha',
       period: '2027-01',
-      value: 4964.2,
+      value: 1926.4,
     })
     expect(asked).toEqual(['/v2/rush/winners', '/v2/rush/periods/2027-01'])
   })

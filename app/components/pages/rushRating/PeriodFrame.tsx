@@ -1,22 +1,25 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { CalendarX, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarX, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { RushPeriodKind } from '@/app/utils/api'
 import { useNavigation } from '@/app/components/navigation/NavigationContext'
 import { NavLink } from '@/app/components/navigation/NavLink'
 import { formatRushPeriod } from '@/app/components/pages/playerDetail/rushResults'
-import { FIRST_PERIOD, isPeriodKey, periodSteps, requestedPeriodKey, shownPeriodKey, type PeriodStep } from './periodView'
+import { useDisplayTimezone } from '@/app/utils/timezone'
+import { elapsedShare, timeLeft } from './raceClock'
+import { ShareBar } from './RushMarks'
+import { FIRST_PERIOD, isPeriodKey, periodStanding, periodSteps, requestedPeriodKey, shownPeriodKey, type PeriodStep, type RankedPeriod } from './periodView'
 import { rushTabParams } from './tabs'
 
 interface PeriodFrameProps {
     kind: RushPeriodKind
     period: string | undefined
-    answeredKey: string | undefined
+    answered: RankedPeriod | null
     refreshCount: number
     children: (requestedKey: string, onMissing: () => void) => ReactNode
 }
 
-export function PeriodFrame({ kind, period, answeredKey, refreshCount, children }: PeriodFrameProps) {
+export function PeriodFrame({ kind, period, answered, refreshCount, children }: PeriodFrameProps) {
     const requestedKey = requestedPeriodKey(kind, period)
     const request = `${requestedKey} ${refreshCount}`
     const [missingRequest, setMissingRequest] = useState<string | null>(null)
@@ -25,24 +28,46 @@ export function PeriodFrame({ kind, period, answeredKey, refreshCount, children 
     const unknown = period !== undefined && !isPeriodKey(kind, period)
     if (unknown || missingRequest === request) return <MissingPeriod kind={kind} linked={period !== undefined} />
 
-    const shownKey = shownPeriodKey(kind, period, answeredKey, Date.now())
+    const shownKey = shownPeriodKey(kind, period, answered?.key, Date.now())
     const { earlier, later } = periodSteps(kind, shownKey, Date.now())
 
     return (
         <>
-            <div role="group" aria-label={`Choose a ${kind}`} className="flex items-center justify-between sm:justify-start gap-2 shrink-0">
-                <PeriodStepLink kind={kind} step={earlier}>
-                    <ChevronLeft className="size-5" aria-hidden />
-                    <span className="sr-only">Earlier {kind}</span>
-                </PeriodStepLink>
-                <h2 aria-live="polite" className="min-w-40 text-center text-lg font-semibold text-foreground">{formatRushPeriod(shownKey)}</h2>
-                <PeriodStepLink kind={kind} step={later}>
-                    <ChevronRight className="size-5" aria-hidden />
-                    <span className="sr-only">Later {kind}</span>
-                </PeriodStepLink>
+            <div className="flex shrink-0 flex-col gap-4 rounded-2xl border border-hairline/10 bg-card/40 rush-wash-across rush-tone-period p-4 sm:flex-row sm:items-center sm:gap-5 sm:px-6">
+                <div role="group" aria-label={`Choose a ${kind}`} className="flex items-center justify-between gap-2 sm:justify-start">
+                    <PeriodStepLink kind={kind} step={earlier}>
+                        <ChevronLeft className="size-5" aria-hidden />
+                        <span className="sr-only">Earlier {kind}</span>
+                    </PeriodStepLink>
+                    <h2 aria-live="polite" className="min-w-48 text-center font-pickban text-3xl font-black uppercase italic leading-none text-foreground">{formatRushPeriod(shownKey)}</h2>
+                    <PeriodStepLink kind={kind} step={later}>
+                        <ChevronRight className="size-5" aria-hidden />
+                        <span className="sr-only">Later {kind}</span>
+                    </PeriodStepLink>
+                </div>
+                {answered && <PeriodClock period={answered} />}
             </div>
             {children(requestedKey, reportMissing)}
         </>
+    )
+}
+
+function PeriodClock({ period }: { period: RankedPeriod }) {
+    const standing = periodStanding(period, useDisplayTimezone())
+    const now = Date.now()
+    const left = timeLeft(period.endsAt, now)
+    if (standing.state !== 'open' || !left) return null
+    return (
+        <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+                <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-foreground">
+                    <Clock className="size-4 text-accent-300" aria-hidden />
+                    {left} left
+                </span>
+                <span className="text-xs text-muted-foreground">Ends {standing.endsAt}</span>
+            </div>
+            <ShareBar share={elapsedShare(period.startsAt, period.endsAt, now)} />
+        </div>
     )
 }
 

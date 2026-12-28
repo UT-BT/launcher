@@ -1,5 +1,6 @@
 import type { RushAwardedPeriod, RushHolder, RushPeriodKind, RushProvisionalWinner, RushRatingRow, RushRisingRow, RushScoreRow } from '@/app/utils/api'
 import type { RankedPeriod } from './periodView'
+import type { TitleRace } from './titleRaces'
 import { EMPTY_RANKING_CACHE, type RankingCache } from './rankingView'
 
 export interface RushListPlace {
@@ -27,6 +28,8 @@ export interface RushListCaches {
 
 export interface RushRatingPageCaches extends RushListCaches {
     likelyWinners: Partial<Record<RushPeriodKind, RushProvisionalWinner | null>>
+    races: TitleRace[] | null
+    holders: RushHolder[]
 }
 
 const LIST_START: RushListPlace = { search: '', currentPage: 1 }
@@ -44,6 +47,8 @@ export const DEFAULT_RUSH_RATING_CACHES: RushRatingPageCaches = {
     year: EMPTY_RANKING_CACHE,
     winners: EMPTY_RANKING_CACHE,
     likelyWinners: {},
+    races: null,
+    holders: [],
 }
 
 export interface RushRefresh {

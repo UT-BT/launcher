@@ -94,28 +94,36 @@ const PINNED_SHA256: Record<string, string> = {
     'map_points.json': 'c9d459e3e07b887f5009ba5530aee55c38746f55cfc43a8c05f538a4cd9d5868',
     'map_points_empty.json': 'dc503825f235352753cf3e86c4307c1de672ac9a1196b9584b7a991832208ef2',
     'period_errors.json': '8ece93024f21cd6d7e587e63d750ea592b0f73f8f9d4ea43e2f4c57bcd7be12f',
-    'period_month_final.json': 'd6841669b16799d4328866fc16f70068d16b03bdd4e53b0ea6ce7f53d1e40185',
-    'period_month_open.json': '7048597cc49a4ae600c874b3e01717e67aeae138032b80794b374793f40d4692',
-    'period_month_provisional.json': 'af98168cfe28ac2f607df16d2c2cb33e100f71378569634b6ad822f362eb6d49',
+    'period_month_final.json': 'cd93a5c7aeea3a357a0f6414a92e2786023057aa0ab0ab691031dc174942b889',
+    'period_month_open.json': '67f2b0e6cb56e5c21475fe9bf17de69e0dfbef30a752be6769b2924c1be3d875',
+    'period_month_provisional.json': 'dad9289267cb7b6ba3e9dee7b27f1ac03b8268f268397c67db93737013b51e95',
     'period_month_rising.json': '6a7d19619053f881267470618372c47dcc9ba3b405c9264d9038a88d0d5ee77b',
-    'period_year_open.json': '90e07bdc6f6a613a27db48910f530442eb6ab2d93e3c54a75de60fe50cccd082',
-    'ratings.json': '0e5ce38d90118df073064af78b379422af35aa63021efb74e6e3cb01a4fe6a0d',
+    'period_year_open.json': '49c6380a3ec846108ce256f59b86d3c5052f489db6b745226d5f3d2cc0483e5a',
+    'ratings.json': 'd6a3c0f864f06cfa2871cfd0fb6c1ac2facbdb09d974038e56fe6c2e5b5b32bc',
     'ratings_empty.json': 'c5344717038331fcf0b20af3fd835d6395b32c152960827b0bb2ad825dfe6d12',
-    'ratings_signed_in.json': 'e39107763c6d12d9bebc26ecc8ad6b6985b017e85b46847f225d65db4ee7a46a',
-    'user.json': 'bf4c12a2e9d3d86667f968ad2609225c3da51b0ec4f5943ba92e80436b414f3e',
+    'ratings_signed_in.json': 'b7afa0a1d31050ed2f1f4c188a3476f8aa2f8a9aa4471954f87d551e091431d0',
+    'user.json': 'ee1f86ad2236ecb9432be12a3a26909db218cc1872f563c8c46ef2e09a8a9a0d',
     'user_history.json': '3f0388b4c6d88c5e9ff6ef82834be1a1ce96f4bea75ddfc8e149f9a89a25ae10',
     'user_maps.json': '021591b7f7c3fac8aa43f580dacdfd2c96959b83a5cc8611cd83db520e61cd6f',
     'user_unranked.json': 'df2cf9a2df9b5043a78b13ae3e5a21d94b8f2baf5602f5024383d5c0acb55cad',
-    'winners.json': 'ef44c2c34e1d8775807e4584db3c6cf091dfbf2c75959d6c352a7c55f1d0b979',
+    'winners.json': 'a0e0f878ff5dfbb8051b32ed0e6565a57fd1115d28c92a2cda8d29ffdd9ab838',
     'winners_empty.json': '7571c285344989007f3af0f5bf42b10877ccbc1eff6d71cebfbd3c4de71f9bb4',
-    'winners_provisional.json': 'ade3ca793663e6ea3922bfe8f9612dbc352265ddd8ae596205d7155516d633ff',
+    'winners_provisional.json': '2772f6f1387e076dc2bd7d6d865458acf4974d38aa6c82ba7cf2953b398a54c3',
 }
 
 type KeyMap<T> = Record<keyof T, true>
 
 const RATINGS_KEYS = { calculated_at: true, total: true, rows: true, me: true } satisfies KeyMap<RushRatings>
 const PLAYER_KEYS = { rank: true, user_id: true, alias: true, active_title: true } as const
-const RATING_ROW_KEYS = { ...PLAYER_KEYS, rating: true, maps_counted: true } satisfies KeyMap<RushRatingRow>
+const RATING_ROW_KEYS = {
+    ...PLAYER_KEYS,
+    rating: true,
+    maps_counted: true,
+    to_next: true,
+    rank_change: true,
+    firsts: true,
+    podiums: true,
+} satisfies KeyMap<RushRatingRow>
 const SCORE_ROW_KEYS = { ...PLAYER_KEYS, score: true, maps_counted: true } satisfies KeyMap<RushScoreRow>
 const RISING_ROW_KEYS = { ...PLAYER_KEYS, gained: true, rating_start: true, rating_end: true } satisfies KeyMap<RushRisingRow>
 const PERIOD_KEYS = {

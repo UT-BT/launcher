@@ -2,6 +2,7 @@ import type { RushTrophy, RushUser } from '@/app/utils/api'
 import { formatRush, RUSH_KIND_LABELS } from '@/app/utils/rush'
 
 export interface RushTrophyView {
+    kind: RushTrophy['kind']
     key: string
     title: string
     period: string
@@ -34,6 +35,7 @@ export function rushTrophies(trophies: RushTrophy[]): RushTrophyView[] {
     return [...trophies]
         .sort((a, b) => lastMonth(b.period).localeCompare(lastMonth(a.period)) || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
         .map(({ kind, period, value }) => ({
+            kind,
             key: `${kind}-${period}`,
             title: RUSH_KIND_LABELS[kind],
             period: formatRushPeriod(period),

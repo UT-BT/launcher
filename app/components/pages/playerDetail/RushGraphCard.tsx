@@ -1,6 +1,8 @@
 import { lazy, Suspense, useMemo } from 'react'
 import { cn } from '@/lib/utils'
-import { fetchRushUserHistory, type RushUserHistory } from '@/app/utils/api'
+import { fetchRushUserHistory, type RushUserHistory, type UserSummaryRush } from '@/app/utils/api'
+import { firstPlaces, formatRush } from '@/app/utils/rush'
+import { RankChangeInDays } from '@/app/components/pages/rushRating/RushMarks'
 import { useAsync } from '@/app/hooks/useAsync'
 import { useNavState } from '@/app/components/navigation/useNavState'
 import { RUSH_HISTORY_RANGES, rushHistoryPoints, type RushHistoryRange } from './rushHistory'
@@ -12,10 +14,11 @@ const CHART_PLACEHOLDER = <div className="h-full rounded bg-hairline/5 animate-p
 interface RushGraphCardProps {
     accessToken: string
     userId: string | number
+    standing: UserSummaryRush | null
     tabsSlot?: React.ReactNode
 }
 
-export function RushGraphCard({ accessToken, userId, tabsSlot }: RushGraphCardProps) {
+export function RushGraphCard({ accessToken, userId, standing, tabsSlot }: RushGraphCardProps) {
     const [range, setRange] = useNavState<RushHistoryRange>('rush.range', '1y')
     const { data, loading, error } = useAsync<RushUserHistory>(
         signal => fetchRushUserHistory(accessToken, userId, signal),
@@ -29,7 +32,17 @@ export function RushGraphCard({ accessToken, userId, tabsSlot }: RushGraphCardPr
             <div className="px-4 py-3 border-b border-hairline/5">{tabsSlot}</div>
             <div className="p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3 gap-y-2 flex-wrap">
-                    <h2 className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Rush Rating</h2>
+                    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <h2 className="text-[10px] uppercase tracking-wider font-medium">Rush Rating</h2>
+                        {standing && standing.rating > 0 && (
+                            <>
+                                <span className="font-mono text-base font-bold leading-none tabular-nums text-foreground">{formatRush(standing.rating)}</span>
+                                {standing.rank !== null && <RankChangeInDays change={standing.rank_change} />}
+                                <span>{firstPlaces(standing.firsts)}</span>
+                                <span>{formatRush(standing.podiums)} top 3</span>
+                            </>
+                        )}
+                    </div>
                     <div role="group" aria-label="Period" className="flex items-center gap-1">
                         {RUSH_HISTORY_RANGES.map(({ value, label }) => (
                             <button

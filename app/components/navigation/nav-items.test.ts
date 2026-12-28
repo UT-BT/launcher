@@ -74,9 +74,9 @@ describe('BASE_NAV_SECTIONS registry', () => {
         expect(ids[achievementsIndex + 1]).toBe('cup-2v2-2026')
     })
 
-    it('lists Rush Rating first under Leaderboards', () => {
+    it('lists Rush first under Leaderboards', () => {
         const leaderboards = BASE_NAV_SECTIONS.find(section => section.title === 'Leaderboards')!
-        expect(leaderboards.items.map(item => item.label)).toEqual(['Rush Rating', 'Cap It All', 'World Records'])
+        expect(leaderboards.items.map(item => item.label)).toEqual(['Rush', 'Cap It All', 'World Records'])
     })
 
     it('makes the cup item an event link to the 2v2 World Cup 2026, live until 2026-11-22', () => {

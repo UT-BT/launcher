@@ -74,7 +74,6 @@ export function WearTitleDialog({ awards, chosen, saving, failed, onChoose, onWe
       isOpen
       onClose={onClose}
       title={several ? `You won ${awards.length} titles` : 'You won a title'}
-      offsetSidebar
       closeOnBackdrop={false}
       maxWidth="28rem"
       footer={

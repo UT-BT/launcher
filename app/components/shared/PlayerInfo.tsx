@@ -22,6 +22,7 @@ interface PlayerInfoProps {
     className?: string
     interactive?: boolean
     presentation?: 'full' | 'avatar' | 'name'
+    avatarPx?: number
 }
 
 export const FRIEND_LABEL = 'Friend'
@@ -92,14 +93,14 @@ export function openPlayer(userId: string | number) {
 export function PlayerInfo({
     userId, alias, title,
     size = 'md', layout = 'horizontal',
-    highlight, showYouBadge, friend = false, className, interactive = true, presentation = 'full',
+    highlight, showYouBadge, friend = false, className, interactive = true, presentation = 'full', avatarPx,
 }: PlayerInfoProps) {
     const { themeId } = useTheme()
     const isLight = isLightTheme(themeId)
     const displayName = (alias && alias.trim()) || (userId != null ? String(userId) : 'Unknown')
     const titleStyle = useMemo(() => getTitleTextStyle(title, isLight), [title, isLight])
     const isAvatarable = isAvatarableUserId(userId)
-    const sizePx = AVATAR_PX[size]
+    const sizePx = avatarPx ?? AVATAR_PX[size]
     const patreonTier = usePatreonTier(userId)
 
     const nameSizeClass = size === 'xl' ? 'text-lg' : size === 'lg' ? 'text-base' : size === 'sm' ? 'text-xs' : 'text-sm'

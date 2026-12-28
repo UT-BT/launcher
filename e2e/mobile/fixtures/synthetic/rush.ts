@@ -24,14 +24,20 @@ const oneDecimal = (value: number) => Math.round(value * 10) / 10
 function ratingRow(index: number): RushRatingRow {
     if (index < RATINGS.rows.length) return RATINGS.rows[index]
     const last = RATINGS.rows[RATINGS.rows.length - 1]
-    const left = (RATINGS.total - index) / (RATINGS.total - RATINGS.rows.length + 1)
+    const share = (position: number) => (RATINGS.total - position) / (RATINGS.total - RATINGS.rows.length + 1)
+    const left = share(index)
+    const rating = oneDecimal(last.rating * left)
     return {
         rank: index + 1,
         user_id: syntheticId(index + 1),
         alias: person(index).alias,
         active_title: null,
-        rating: oneDecimal(last.rating * left),
+        rating,
         maps_counted: Math.max(1, Math.round(last.maps_counted * left)),
+        to_next: oneDecimal(oneDecimal(last.rating * share(index - 1)) - rating),
+        rank_change: null,
+        firsts: 0,
+        podiums: 0,
     }
 }
 
@@ -169,7 +175,14 @@ function capRush(set: FixtureSet, cap: { id: string; map: string }): CapDetailRu
     return row ? { place: row.place, players, place_points: row.place_points } : null
 }
 
-const SUMMARY_RUSH: UserSummaryRush = { rating: USER.rating, rank: USER.rank, maps_counted: USER.maps_counted }
+const SUMMARY_RUSH: UserSummaryRush = {
+    rating: USER.rating,
+    rank: USER.rank,
+    maps_counted: USER.maps_counted,
+    rank_change: 1,
+    firsts: 214,
+    podiums: 410,
+}
 
 function fieldsFor(set: FixtureSet, path: string): ((data: unknown) => unknown) | null {
     if (path === '/v2/players') return data => (data as PlayerListRow[]).map(ranked)

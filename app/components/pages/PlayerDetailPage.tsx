@@ -119,6 +119,7 @@ export function PlayerDetailPage({
                 loading={loading}
                 isSelf={isSelf}
                 onChangeTitle={isSelf ? () => setChangeTitleOpen(true) : undefined}
+                onOpenRush={hasRushResults ? () => setActiveTab('rush') : undefined}
                 actions={accessToken && currentUserId != null && !isSelf ? (
                     <Suspense fallback={null}>
                         <ProfileFriendActions accessToken={accessToken} playerId={String(userId)} />
@@ -174,6 +175,7 @@ export function PlayerDetailPage({
 
                         {activeTab === 'rush' && (
                             <RushTab
+                                standing={summary?.rush ?? null}
                                 accessToken={accessToken}
                                 userId={userId}
                                 onMapSelect={onMapSelect}

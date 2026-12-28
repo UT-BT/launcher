@@ -66,7 +66,7 @@ export const BASE_NAV_SECTIONS: NavSection[] = [
     {
         title: 'Leaderboards',
         items: [
-            { id: 'rush-rating', label: 'Rush Rating', icon: Gauge },
+            { id: 'rush-rating', label: 'Rush', icon: Gauge },
             { id: 'cap-it-all', label: 'Cap It All', icon: Flag },
             { id: 'world-records', label: 'World Records', shortLabel: 'Records', icon: Trophy },
         ],

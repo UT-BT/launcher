@@ -1,4 +1,5 @@
-import { risingLayout, scoreLayout } from './periodLayouts'
+import { RUSH_COUNTED_MAPS } from '@/app/utils/rush'
+import { risingLayout, risingPodium, scoreLayout, scorePodium } from './periodLayouts'
 import { PeriodFrame } from './PeriodFrame'
 import { PeriodRace } from './PeriodRace'
 import { isRunningPeriod, requestedPeriodKey } from './periodView'
@@ -7,8 +8,9 @@ import { cacheOfList } from './rankingView'
 import type { RushPeriodTabProps } from './RushRatingPage.types'
 import { useRushList } from './useRushList'
 
-const COUNTED_MAPS = 50
+const COUNTED_MAPS = RUSH_COUNTED_MAPS.month
 const SCORE_LAYOUT = scoreLayout('Rusher of the Month ranking', COUNTED_MAPS)
+const SCORE_PODIUM = scorePodium(COUNTED_MAPS)
 const RISING_LAYOUT = risingLayout('Rising Rusher ranking')
 
 export function MonthTab({ period, ...props }: RushPeriodTabProps) {
@@ -18,7 +20,7 @@ export function MonthTab({ period, ...props }: RushPeriodTabProps) {
     const answered = cacheOfList(score.cache, requested).about ?? cacheOfList(rising.cache, requested).about
 
     return (
-        <PeriodFrame kind="month" period={period} answeredKey={answered?.key} refreshCount={props.refresh.count}>
+        <PeriodFrame kind="month" period={period} answered={answered} refreshCount={props.refresh.count}>
             {(periodKey, onMissing) => (
                 <>
                     {isRunningPeriod('month', period, Date.now()) && <ProvisionalResultLine {...props} kind="month" />}
@@ -27,20 +29,24 @@ export function MonthTab({ period, ...props }: RushPeriodTabProps) {
                             key={`score ${periodKey}`}
                             kind="month"
                             race="score"
-                            rule={`The highest score wins: the best ${COUNTED_MAPS} maps with a time set in the month.`}
+                            rule={`Best ${COUNTED_MAPS} maps with a time set in the month`}
                             periodKey={periodKey}
                             onMissing={onMissing}
                             layout={SCORE_LAYOUT}
+                            podium={SCORE_PODIUM}
+                            compact
                             list={score}
                         />
                         <PeriodRace
                             key={`rising ${periodKey}`}
                             kind="rising"
                             race="rising"
-                            rule="The most rating gained wins. The Rusher of the Month sits out."
+                            rule="Most rating gained in the month. The Rusher of the Month sits out."
                             periodKey={periodKey}
                             onMissing={onMissing}
                             layout={RISING_LAYOUT}
+                            podium={risingPodium}
+                            compact
                             list={rising}
                         />
                     </div>

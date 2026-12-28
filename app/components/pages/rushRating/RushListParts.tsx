@@ -9,7 +9,7 @@ import type { RushRankingResult } from './useRushRanking'
 
 const WRAPPING_PAGINATION = cn(
     'shrink-0 [&>div>div]:flex-wrap',
-    'touch:[&_button]:min-h-11 touch:[&_button]:min-w-11 touch:[&_input]:min-h-11 touch:[&_select]:min-h-11',
+    'touch:[&_button]:min-h-11 touch:[&_button]:min-w-11 touch:[&_input]:min-h-11 touch:[&_select]:h-11 touch:[&_select]:appearance-none',
 )
 
 export function RushRefreshError({ children }: { children: ReactNode }) {

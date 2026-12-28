@@ -157,7 +157,7 @@ describe('rush routes of the fixture sets', () => {
         const summary = data.api(`/v2/summary/user/${VIEWER.id}`) as UserSummary
         const user = data.api(`/v2/rush/users/${VIEWER.id}`) as RushUser
 
-        expect(summary.rush).toEqual({ rating: user.rating, rank: user.rank, maps_counted: user.maps_counted })
+        expect(summary.rush).toMatchObject({ rating: user.rating, rank: user.rank, maps_counted: user.maps_counted })
         expect([user.user_id, user.held_titles]).toEqual([VIEWER.id, []])
     })
 

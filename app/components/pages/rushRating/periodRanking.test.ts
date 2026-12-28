@@ -31,7 +31,7 @@ describe('fetchPeriodRanking', () => {
     it.each([{ limit: 10, offset: 0 }, { limit: 10, offset: 10 }, { limit: 10, offset: 0, search: 'bravo' }])('knows the winner of a closed period on %o', async params => {
         for (const state of ['provisional', 'final'] as const) {
             servePeriod(state)
-            expect((await load(params)).about).toMatchObject({ key: '2027-01', state, winner: { alias: 'Alpha', value: 4964.2 } })
+            expect((await load(params)).about).toMatchObject({ key: '2027-01', state, winner: { alias: 'Alpha', value: 1926.4 } })
         }
     })
 

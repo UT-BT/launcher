@@ -1,4 +1,4 @@
-import { fetchRushUser, type RushUser } from '@/app/utils/api'
+import { fetchRushUser, type RushUser, type UserSummaryRush } from '@/app/utils/api'
 import { useAsync } from '@/app/hooks/useAsync'
 import { RushGraphCard } from './RushGraphCard'
 import { RushMapsCard } from './RushMapsCard'
@@ -8,11 +8,12 @@ import { RushTrophiesCard } from './RushTrophiesCard'
 interface RushTabProps {
     accessToken: string
     userId: string | number
+    standing: UserSummaryRush | null
     onMapSelect?: (mapName: string) => void
     tabsSlot?: React.ReactNode
 }
 
-export function RushTab({ accessToken, userId, onMapSelect, tabsSlot }: RushTabProps) {
+export function RushTab({ accessToken, userId, standing, onMapSelect, tabsSlot }: RushTabProps) {
     const { data: results, loading, error } = useAsync<RushUser>(
         signal => fetchRushUser(accessToken, userId, signal),
         [accessToken, userId],
@@ -21,7 +22,7 @@ export function RushTab({ accessToken, userId, onMapSelect, tabsSlot }: RushTabP
 
     return (
         <div className="space-y-4">
-            <RushGraphCard accessToken={accessToken} userId={userId} tabsSlot={tabsSlot} />
+            <RushGraphCard accessToken={accessToken} userId={userId} standing={standing} tabsSlot={tabsSlot} />
             <RushPeriodsCard results={results} loading={loading} error={error} />
             <RushTrophiesCard trophies={results?.trophies ?? []} />
             <RushMapsCard accessToken={accessToken} userId={userId} onMapSelect={onMapSelect} />

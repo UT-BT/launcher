@@ -1,14 +1,15 @@
 import { useCallback } from 'react'
-import { Trophy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { RushKind, RushRace } from '@/app/utils/api'
 import { RUSH_KIND_LABELS } from '@/app/utils/rush'
 import { useDisplayTimezone } from '@/app/utils/timezone'
 import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
+import { KIND_LOOKS } from './kindLook'
 import { fetchPeriodRanking, isMissingPeriod, type RaceRow } from './periodRanking'
 import { emptyPeriodMessage, periodStanding, raceResult, type RankedPeriod } from './periodView'
 import { cacheOfList } from './rankingView'
 import { RushRankingPanel } from './RushRankingPanel'
+import type { PodiumFace } from './RushPodium'
 import type { RushRankingLayout } from './RushRankingTable'
 import type { RushList } from './useRushList'
 import type { FetchRanking } from './useRushRanking'
@@ -20,11 +21,15 @@ interface PeriodRaceProps<Race extends RushRace> {
     periodKey: string
     onMissing: () => void
     layout: RushRankingLayout<RaceRow<Race>>
+    podium: (row: RaceRow<Race>) => PodiumFace
+    compact?: boolean
     list: RushList<RaceRow<Race>, RankedPeriod>
 }
 
-export function PeriodRace<Race extends RushRace>({ kind, race, rule, periodKey, onMissing, layout, list }: PeriodRaceProps<Race>) {
+export function PeriodRace<Race extends RushRace>({ kind, race, rule, periodKey, onMissing, layout, podium, compact, list }: PeriodRaceProps<Race>) {
     const period = cacheOfList(list.cache, periodKey).about
+    const look = KIND_LOOKS[kind]
+    const Icon = look.icon
 
     const fetchRanking = useCallback<FetchRanking<RaceRow<Race>, RankedPeriod>>(
         (accessToken, params, signal) => fetchPeriodRanking(accessToken, periodKey, race, params, signal).catch((error: unknown) => {
@@ -36,14 +41,21 @@ export function PeriodRace<Race extends RushRace>({ kind, race, rule, periodKey,
 
     return (
         <section aria-label={RUSH_KIND_LABELS[kind]} className="flex min-w-0 flex-col gap-4">
-            <div>
-                <h3 className="text-base font-semibold text-foreground">{RUSH_KIND_LABELS[kind]}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{rule}</p>
+            <div className="flex items-center gap-3">
+                <span aria-hidden className={cn('grid size-11 shrink-0 place-items-center rounded-xl', look.badge)}>
+                    <Icon className="size-5" />
+                </span>
+                <div className="min-w-0">
+                    <h3 className={cn('text-lg font-bold leading-tight', look.text)}>{RUSH_KIND_LABELS[kind]}</h3>
+                    <p className="text-sm text-muted-foreground">{rule}</p>
+                </div>
             </div>
             {period && <PeriodStandingLine kind={kind} period={period} viewerId={list.viewerId} />}
             <RushRankingPanel
                 listId={periodKey}
                 layout={layout}
+                podium={podium}
+                compact={compact}
                 list={list}
                 fetchRanking={fetchRanking}
                 emptyMessage={period ? emptyPeriodMessage(race, period.state) : undefined}
@@ -61,10 +73,9 @@ interface PeriodStandingLineProps {
 function PeriodStandingLine({ kind, period, viewerId }: PeriodStandingLineProps) {
     const standing = periodStanding(period, useDisplayTimezone())
 
-    if (standing.state === 'open') {
-        return <p className="rounded-xl border border-hairline/5 bg-card/30 px-4 py-3 text-sm text-foreground">Ends on {standing.endsAt}.</p>
-    }
+    if (standing.state === 'open') return null
 
+    const { icon: Icon, text } = KIND_LOOKS[kind]
     const { winner } = standing
     const provisional = standing.state === 'provisional'
     return (
@@ -73,7 +84,7 @@ function PeriodStandingLine({ kind, period, viewerId }: PeriodStandingLineProps)
                 {provisional ? (
                     <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-bold text-amber-300">Provisional</span>
                 ) : (
-                    <Trophy className="size-4 text-yellow-300" aria-hidden />
+                    <Icon className={cn('size-4', text)} aria-hidden />
                 )}
                 {winner ? provisional ? 'Likely winner' : 'Winner' : provisional ? 'No likely winner' : 'Nobody won this title.'}
             </div>

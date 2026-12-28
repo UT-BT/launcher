@@ -18,6 +18,7 @@ import {
     type RushPeriodByRace,
     type RushPeriodParams,
     type RushPeriodWinner,
+    type RushPlaces,
     type RushPlayer,
     type RushProvisionalWinner,
     type RushRace,
@@ -52,8 +53,19 @@ function normaliseRushPlayer(raw: any): RushPlayer {
     return { user_id: String(raw.user_id), alias: raw.alias ?? null, active_title: normaliseActiveTitle(raw.active_title) }
 }
 
+function normaliseRushPlaces(raw: any): RushPlaces {
+    return { rank_change: asNumOrNull(raw.rank_change), firsts: asNumOrNull(raw.firsts), podiums: asNumOrNull(raw.podiums) }
+}
+
 function normaliseRushRatingRow(raw: any): RushRatingRow {
-    return { ...normaliseRushPlayer(raw), rank: asNum(raw.rank), rating: asNum(raw.rating), maps_counted: asNum(raw.maps_counted) }
+    return {
+        ...normaliseRushPlayer(raw),
+        ...normaliseRushPlaces(raw),
+        rank: asNum(raw.rank),
+        rating: asNum(raw.rating),
+        maps_counted: asNum(raw.maps_counted),
+        to_next: asNumOrNull(raw.to_next),
+    }
 }
 
 function normaliseRushScoreRow(raw: any): RushScoreRow {

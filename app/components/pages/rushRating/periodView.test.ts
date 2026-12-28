@@ -6,7 +6,7 @@ import {
     shownPeriodKey, winnerOfPeriod,
 } from './periodView'
 
-const ALPHA: RushPeriodWinner = { kind: 'month', user_id: '101', alias: 'Alpha', active_title: null, value: 4964.2, maps_counted: 50 }
+const ALPHA: RushPeriodWinner = { kind: 'month', user_id: '101', alias: 'Alpha', active_title: null, value: 1926.4, maps_counted: 15 }
 const MARCH_2027 = Date.parse('2027-03-15T12:00:00Z')
 
 function plainSpaces(text: string) {
@@ -197,7 +197,7 @@ describe('awardedWinners', () => {
 
 describe('raceResult', () => {
     it('tells a score from a gain', () => {
-        expect(raceResult('month', 4964.2)).toEqual({ value: '4,964', unit: 'Score' })
+        expect(raceResult('month', 1926.4)).toEqual({ value: '1,926', unit: 'Score' })
         expect(raceResult('year', 21874.9)).toEqual({ value: '21,875', unit: 'Score' })
         expect(raceResult('rising', 812.4)).toEqual({ value: '+812', unit: 'Rating gained' })
     })

@@ -14,7 +14,7 @@ import { settleLayout } from './settle'
 
 const MY_ID = '100000000000000001'
 const OTHER_TEAM_ID = '00000000-0000-4000-8000-000000000001'
-const RUSH_TIP = 'How Rush Rating works'
+const MEDALS_TIP = 'How medals are calculated'
 
 async function openEntry(page: Page, entry: MobileRouteEntry, setup?: () => Promise<void>) {
     await page.addInitScript(() => localStorage.setItem('utbt:analyticsConsent:v1', 'denied'))
@@ -39,8 +39,8 @@ async function tapOn(page: Page, target: Locator) {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
 }
 
-function rushPill(page: Page): Locator {
-    return page.locator('main span').filter({ hasText: /^Rush rank#/ }).first()
+function medalsInfo(page: Page): Locator {
+    return page.getByRole('main').getByRole('button', { name: 'How medals are earned' })
 }
 
 type TeamRecord = Record<string, unknown> & { members: unknown[] }
@@ -80,23 +80,23 @@ async function signInWithATeam(page: Page, teams: (recorded: TeamRecord) => Team
 test.describe('tooltips on a touch phone', () => {
     test('a tap opens a tooltip, and a tap elsewhere or a scroll closes it', async ({ page }) => {
         await openEntry(page, playerDetail)
-        const pill = rushPill(page)
-        const tooltip = floatingTooltip(page, RUSH_TIP)
-        await expect(pill).toBeVisible()
+        const info = medalsInfo(page)
+        const tooltip = floatingTooltip(page, MEDALS_TIP)
+        await expect(info).toBeVisible()
         await expect(tooltip).toHaveCount(0)
 
-        await tapOn(page, pill)
+        await tapOn(page, info)
         await expect(tooltip).toBeVisible()
 
         await tapOn(page, page.getByRole('heading', { level: 1 }).first())
         await expect(tooltip).toHaveCount(0)
 
-        await tapOn(page, pill)
+        await tapOn(page, info)
         await expect(tooltip).toBeVisible()
-        await tapOn(page, pill)
+        await tapOn(page, info)
         await expect(tooltip).toHaveCount(0)
 
-        await tapOn(page, pill)
+        await tapOn(page, info)
         await expect(tooltip).toBeVisible()
         expect(await swipeScroll(page, 200), 'the page scrolls').not.toHaveLength(0)
         await expect(tooltip).toHaveCount(0)

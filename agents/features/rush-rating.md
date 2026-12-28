@@ -15,7 +15,7 @@ states to players, so change the text when the server's rules change.
 - Each certified time earns points for its place on the map, and maps with more players pay more.
 - Points halve every year. A faster time restarts the clock.
 - Rush Rating counts a player's best 250 maps.
-- Rusher of the Month: the highest score from the best 50 maps with a time set in the month.
+- Rusher of the Month: the highest score from the best 15 maps with a time set in the month.
 - Rising Rusher of the Month: the most rating gained in the month; the Rusher of the Month sits out.
 - Rusher of the Year: the highest score from the best 250 maps with a time set in the year.
 
@@ -40,7 +40,7 @@ row. Lists take `limit` and `offset`; rankings also take `search`.
 
 | Fetcher | Path | Answers |
 |---|---|---|
-| `fetchRushRatings` | `ratings` | `{ calculated_at, total, rows, me }`, rows with `rank`, `rating`, `maps_counted` |
+| `fetchRushRatings` | `ratings` | `{ calculated_at, total, rows, me }`, rows with `rank`, `rating`, `maps_counted`, `to_next` (points to the next rank), `rank_change` (places gained in 30 days, null without an earlier rank), `firsts` and `podiums` |
 | `fetchRushPeriod` | `periods/<key>` | a period (`key`, `kind`, `state`, `starts_at`, `ends_at`, `awards_at`) and its ranking; `<key>` is `current-month`, `current-year`, `2027-01` or `2027`; `race=rising` is the month's rating-gained ranking |
 | `fetchRushWinners` | `winners` | `holders` of the titles now, `provisional` winners, and past `periods` with their `total` |
 | `fetchRushUser` | `users/<id>` | rating, rank, this month and year, `trophies`, `held_titles` |
@@ -57,19 +57,30 @@ and `rush_rating` on Players rows.
 ## Periods and awards
 
 A period is `open`, then `provisional` once it has ended, then `final` once its titles are awarded.
-The page shows an end time while open, a likely winner and the award time while provisional, and
+The page counts down to the end while open, shows a likely winner and the award time while provisional, and
 the winner once final. Times show in the viewer's time zone.
 
 ## Page and URL
 
-`/rush-rating`, first under Leaderboards in the sidebar. Tabs: Overall, This Month, This Year, Past
+`/rush-rating`, "Rush", first under Leaderboards in the sidebar. Tabs: Overall, This Month, This Year, Past
 Winners, as `?tab=month|year|winners`. On the month and year tabs `?period=2027-01` or
 `?period=2027` picks an earlier one; the running period has no parameter, and arrows step between
 them. A period before the first one is refused without a request.
 
 - Page state is `utbt:rushRatingState:v1`: search and page per list (the month tab has two, its
   Rusher and Rising lists), and one rows-per-page preference, the only part that persists.
-- When the viewer's row is not on the shown page it sits above the table.
+- The first three stand on a podium (`RushPodium`) on page 1 without a search; the table starts at
+  rank 4 there. A search or a later page lists everyone in the table.
+- Overall also shows the leader of every running title race (`TitleRacesRow`, kept in
+  `caches.races`), and marks the players who hold a title now (`HeldTitles`, `caches.holders`).
+- `kindLook.ts` holds the one icon and colour of each title and of places 1 to 3. The profile
+  uses them too. Its gradients live in `kindLook.css`, which loads with the page: the first
+  download has no room for them.
+- On a profile the header carries one Rush tile in its stats row, which opens the Rush tab; the
+  30-day change, 1st places, periods and trophies stay in the tab.
+- `RUSH_COUNTED_MAPS` in `app/utils/rush.ts` is the number of maps that count per period.
+- When the viewer's row is not on the shown page it sits above the table, with the points to the
+  next rank on Overall.
 - On the running month and year, a line names the likely winner of an ended period that is still
   provisional, with a link to it (`ProvisionalResultLine`). The winner is kept in the page's
   `caches.likelyWinners`, so the line shows at once on a return visit.

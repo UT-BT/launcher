@@ -1,5 +1,8 @@
+import { useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import type { UserProfile } from '@/app/utils/api'
+import { fetchRushWinners } from '@/app/utils/rushApi'
+import { useBroadcastFonts } from '@/app/components/broadcast/broadcastFonts'
 import { useNavigation } from '@/app/components/navigation/NavigationContext'
 import { NavLink } from '@/app/components/navigation/NavLink'
 import { MonthTab } from './MonthTab'
@@ -19,16 +22,30 @@ interface RushRatingPageProps extends Omit<RushTabProps, 'accessToken' | 'viewer
 export function RushRatingPage({ tab, period, userProfile, ...page }: RushRatingPageProps) {
     const active = rushTabFor(tab)
     const refresh = useRushRefresh()
+    const accessToken = userProfile?.accessToken ?? ''
+    const { onCachesChange } = page
+    useBroadcastFonts()
+
+    useEffect(() => {
+        const controller = new AbortController()
+        fetchRushWinners(accessToken, { limit: 1 }, controller.signal)
+            .then(({ holders }) => {
+                if (!controller.signal.aborted) onCachesChange(prev => ({ ...prev, holders }))
+            })
+            .catch(() => undefined)
+        return () => controller.abort()
+    }, [accessToken, onCachesChange, refresh.count])
+
     const tabProps: RushTabProps = {
         ...page,
-        accessToken: userProfile?.accessToken ?? '',
+        accessToken,
         viewerId: userProfile?.id != null ? String(userProfile.id) : null,
         refresh,
     }
 
     return (
         <div className="space-y-4 flex flex-col overflow-hidden">
-            <h1 className="text-2xl font-bold text-foreground leading-tight shrink-0">Rush Rating</h1>
+            <h1 className="text-2xl font-bold text-foreground leading-tight shrink-0">Rush</h1>
             <RushTabBar active={active} />
             {active === 'overall' && <OverallTab {...tabProps} />}
             {active === 'month' && <MonthTab {...tabProps} period={period} />}
@@ -41,7 +58,7 @@ export function RushRatingPage({ tab, period, userProfile, ...page }: RushRating
 function RushTabBar({ active }: { active: RushTab }) {
     const { navigate } = useNavigation()
     return (
-        <nav aria-label="Rush Rating tabs" className="flex items-center sm:gap-1 border-b border-hairline/10 overflow-x-auto overflow-y-hidden shrink-0">
+        <nav aria-label="Rush tabs" className="flex items-center sm:gap-1 border-b border-hairline/10 overflow-x-auto overflow-y-hidden shrink-0">
             {RUSH_TABS.map(({ id, label }) => (
                 <NavLink
                     key={id}
