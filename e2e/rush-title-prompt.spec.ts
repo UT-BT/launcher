@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { historyAtPageEntry } from './layout'
 import { rushRatingFixture } from '../app/utils/fixtures/rushRatingFixtures'
 import { fixtureSetNamed } from './mobile/fixtures/index'
 import { replyFor } from './mobile/fixtures/data'
@@ -162,6 +163,7 @@ test('a winner is asked once, and not again after a reload', async ({ page }) =>
   expect(api.assigned).toEqual([])
 
   api.rushReads = 0
+  await historyAtPageEntry(page)
   await page.reload()
   await expectNoPrompt(page, api)
 })

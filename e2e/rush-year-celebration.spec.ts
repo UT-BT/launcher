@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Celebration, RushHeldTitle, RushWinners } from '../app/utils/api'
 import { rushRatingFixture } from '../app/utils/fixtures/rushRatingFixtures'
-import { horizontalOverflow } from './layout'
+import { historyAtPageEntry, horizontalOverflow } from './layout'
 import { serveFixtureSet } from './mobile/fixtures/router'
 import { VIEWER, syntheticId } from './mobile/fixtures/synthetic/people'
 import { signedInStorage } from './mobile/fixtures/synthetic/session'
@@ -181,6 +181,7 @@ test('a visitor sees the rusher of the year once, with the result and the monthl
   expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), SEEN_KEY)).toEqual(['rush-2027'])
 
   api.winnerReads = 0
+  await historyAtPageEntry(page)
   await page.goto('/news')
   await expectNoPopup(page, api)
 })
@@ -245,6 +246,7 @@ test('Escape and Back close it, and the winner links to their profile', async ({
   await expect(popup(page)).toHaveCount(0)
 
   await page.evaluate((key) => localStorage.removeItem(key), SEEN_KEY)
+  await historyAtPageEntry(page)
   await page.goto('/news')
   await expect(popup(page)).toBeVisible(OPENS)
   await page.goBack()
