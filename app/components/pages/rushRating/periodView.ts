@@ -1,4 +1,4 @@
-import type { RushAwardedPeriod, RushKind, RushPeriodKind, RushPeriodState, RushPeriodWinner, RushRace, RushWinners } from '@/app/utils/api'
+import type { RushAwardedPeriod, RushKind, RushPeriodKind, RushPeriodState, RushPeriodWinner, RushProvisionalWinner, RushRace, RushWinners } from '@/app/utils/api'
 import { formatRush, RUSH_KIND_LABELS } from '@/app/utils/rush'
 import { formatZoned } from '@/app/utils/timezone'
 import { formatRushGain } from '@/app/components/pages/playerDetail/rushResults'
@@ -65,6 +65,12 @@ export function isPeriodKey(kind: RushPeriodKind, key: string): boolean {
     return KEY_SHAPE[kind].test(key) && key >= FIRST_PERIOD[kind]
 }
 
+export function likelyWinner(provisional: readonly RushProvisionalWinner[], kind: RushPeriodKind): RushProvisionalWinner | null {
+    return provisional
+        .filter(winner => winner.kind === kind && isPeriodKey(kind, winner.period))
+        .sort((a, b) => b.period.localeCompare(a.period))[0] ?? null
+}
+
 function periodKeyAt(kind: RushPeriodKind, instant: number): string {
     return new Date(instant).toISOString().slice(0, kind === 'month' ? 7 : 4)
 }
@@ -72,6 +78,10 @@ function periodKeyAt(kind: RushPeriodKind, instant: number): string {
 function runningPeriodKey(kind: RushPeriodKind, now: number): string {
     const key = periodKeyAt(kind, now)
     return key > FIRST_PERIOD[kind] ? key : FIRST_PERIOD[kind]
+}
+
+export function isRunningPeriod(kind: RushPeriodKind, requested: string | undefined, now: number): boolean {
+    return requested === undefined || requested === runningPeriodKey(kind, now)
 }
 
 export function shownPeriodKey(kind: RushPeriodKind, requested: string | undefined, answered: string | undefined, now: number): string {

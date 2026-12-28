@@ -5,7 +5,7 @@ import { isLightTheme } from '@/app/theme/themes'
 import { getTitleTextStyle } from '@/app/utils/titleStyles'
 import { cn } from '@/lib/utils'
 import type { PromptAward } from './rushTitlePrompt'
-import { OWN_DIALOG } from './useClearOfDialogs'
+import { OWN_DIALOG } from './dialogTurn'
 
 interface WearTitleDialogProps {
   awards: PromptAward[]

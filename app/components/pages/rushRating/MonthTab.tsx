@@ -1,7 +1,8 @@
 import { risingLayout, scoreLayout } from './periodLayouts'
 import { PeriodFrame } from './PeriodFrame'
 import { PeriodRace } from './PeriodRace'
-import { requestedPeriodKey } from './periodView'
+import { isRunningPeriod, requestedPeriodKey } from './periodView'
+import { ProvisionalResultLine } from './ProvisionalResultLine'
 import { cacheOfList } from './rankingView'
 import type { RushPeriodTabProps } from './RushRatingPage.types'
 import { useRushList } from './useRushList'
@@ -19,28 +20,31 @@ export function MonthTab({ period, ...props }: RushPeriodTabProps) {
     return (
         <PeriodFrame kind="month" period={period} answeredKey={answered?.key} refreshCount={props.refresh.count}>
             {(periodKey, onMissing) => (
-                <div className="grid items-start gap-x-6 gap-y-10 xl:grid-cols-2">
-                    <PeriodRace
-                        key={`score ${periodKey}`}
-                        kind="month"
-                        race="score"
-                        rule={`The highest score wins: the best ${COUNTED_MAPS} maps with a time set in the month.`}
-                        periodKey={periodKey}
-                        onMissing={onMissing}
-                        layout={SCORE_LAYOUT}
-                        list={score}
-                    />
-                    <PeriodRace
-                        key={`rising ${periodKey}`}
-                        kind="rising"
-                        race="rising"
-                        rule="The most rating gained wins. The Rusher of the Month sits out."
-                        periodKey={periodKey}
-                        onMissing={onMissing}
-                        layout={RISING_LAYOUT}
-                        list={rising}
-                    />
-                </div>
+                <>
+                    {isRunningPeriod('month', period, Date.now()) && <ProvisionalResultLine {...props} kind="month" />}
+                    <div className="grid items-start gap-x-6 gap-y-10 xl:grid-cols-2">
+                        <PeriodRace
+                            key={`score ${periodKey}`}
+                            kind="month"
+                            race="score"
+                            rule={`The highest score wins: the best ${COUNTED_MAPS} maps with a time set in the month.`}
+                            periodKey={periodKey}
+                            onMissing={onMissing}
+                            layout={SCORE_LAYOUT}
+                            list={score}
+                        />
+                        <PeriodRace
+                            key={`rising ${periodKey}`}
+                            kind="rising"
+                            race="rising"
+                            rule="The most rating gained wins. The Rusher of the Month sits out."
+                            periodKey={periodKey}
+                            onMissing={onMissing}
+                            layout={RISING_LAYOUT}
+                            list={rising}
+                        />
+                    </div>
+                </>
             )}
         </PeriodFrame>
     )

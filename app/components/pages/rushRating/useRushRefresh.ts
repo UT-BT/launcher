@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useRegisterPageRefresh } from '@/app/components/navigation/PageRefreshContext'
 import { useRefreshCooldown } from '@/app/hooks/useRefreshCooldown'
-import type { RushRatingPageCaches, RushRefresh } from './RushRatingPage.types'
+import type { RushListCaches, RushRefresh } from './RushRatingPage.types'
 
 export function useRushRefresh(): RushRefresh {
     const cooldown = useRefreshCooldown()
     const [count, setCount] = useState(0)
-    const [loading, setLoading] = useState<Partial<Record<keyof RushRatingPageCaches, boolean>>>({})
+    const [loading, setLoading] = useState<Partial<Record<keyof RushListCaches, boolean>>>({})
 
     const onLoadingChange = useCallback<RushRefresh['onLoadingChange']>((list, isLoading) => {
         setLoading(prev => prev[list] === isLoading ? prev : { ...prev, [list]: isLoading })

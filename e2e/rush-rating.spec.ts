@@ -467,6 +467,101 @@ test.describe('This Month and This Year', () => {
     })
 })
 
+test.describe('The provisional result on the 1st', () => {
+    const NEW_YEAR = new Date('2028-01-01T10:00:00Z')
+    const [MONTH_WINNER, RISING_WINNER] = CLOSED_WINNERS
+    const NEW_YEAR_WAITING: RushWinners = {
+        ...WAITING,
+        provisional: [
+            { ...RISING_WINNER, period: '2027-12' },
+            { ...MONTH_WINNER, period: '2027-12' },
+            { ...MONTH_WINNER, kind: 'year', user_id: '104', alias: 'Delta', value: 21874.9, maps_counted: 250, period: '2027' },
+        ],
+    }
+
+    const onNewYear: PeriodReply = request => {
+        const key = request.key === 'current-month' ? '2028-01' : request.key === 'current-year' ? '2028' : request.key
+        return ok(periodBody({ ...request, key }, key.startsWith('2028') ? 'open' : 'provisional'))
+    }
+
+    async function openOnNewYear(page: Page, path: string, { reply = onNewYear, winners = ok(NEW_YEAR_WAITING) }: { reply?: PeriodReply; winners?: FixtureReply } = {}) {
+        await openPeriods(page, 'about:blank', reply)
+        await page.clock.setFixedTime(NEW_YEAR)
+        await page.route(WINNERS_URL, route => route.fulfill({ status: winners.status ?? 200, json: winners.json }))
+        const read = page.waitForResponse(WINNERS_URL)
+        await page.goto(path)
+        await read
+    }
+
+    function line(page: Page) {
+        return main(page).getByRole('region', { name: /^Provisional result of/ })
+    }
+
+    for (const width of [360, 1280]) {
+        test(`the running month names the likely winner of the month before and links to it, at ${width} px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 })
+            await openOnNewYear(page, '/rush-rating?tab=month')
+            await expect(shownPeriod(page)).toHaveText('January 2028')
+            await expect(line(page)).toHaveCount(1)
+            await expect(line(page)).toContainText(/Provisional\s*Likely winner of December 2027\s*Alpha/)
+            await expect(line(page)).not.toContainText('Bravo')
+            const lineBox = (await line(page).boundingBox())!
+            const raceBox = (await race(page, 'Rusher of the Month').boundingBox())!
+            expect(lineBox.y + lineBox.height).toBeLessThanOrEqual(raceBox.y)
+            expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+            expect(await line(page).evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+
+            await line(page).getByRole('link', { name: 'See December 2027' }).click()
+            await expect(shownPeriod(page)).toHaveText('December 2027')
+            expect(address(page)).toBe('/rush-rating?tab=month&period=2027-12')
+            await expect(race(page, 'Rusher of the Month')).toContainText(/Provisional\s*Likely winner\s*Alpha/)
+            await expect(line(page)).toHaveCount(0)
+        })
+    }
+
+    test('it shows for the running month under its own address too', async ({ page }) => {
+        await openOnNewYear(page, '/rush-rating?tab=month&period=2028-01')
+        await expect(line(page)).toContainText(/Likely winner of December 2027\s*Alpha/)
+    })
+
+    test('a return to the running month shows it without waiting', async ({ page }) => {
+        await openOnNewYear(page, '/rush-rating?tab=month')
+        await expect(line(page)).toContainText('December 2027')
+        const tabs = page.getByRole('navigation', { name: 'Rush Rating tabs' })
+        await tabs.getByRole('link', { name: 'This Year' }).click()
+        await expect(line(page)).toContainText('Likely winner of 2027')
+        await page.route(WINNERS_URL, () => undefined)
+        await tabs.getByRole('link', { name: 'This Month' }).click()
+        await expect(line(page)).toContainText('Likely winner of December 2027')
+    })
+
+    test('the running year does the same for the year before', async ({ page }) => {
+        await openOnNewYear(page, '/rush-rating?tab=year')
+        await expect(line(page)).toContainText(/Provisional\s*Likely winner of 2027\s*Delta/)
+        await line(page).getByRole('link', { name: 'See 2027' }).click()
+        await expect(shownPeriod(page)).toHaveText('2027')
+        expect(address(page)).toBe('/rush-rating?tab=year&period=2027')
+    })
+
+    for (const [name, options] of [
+        ['on another day', { winners: ok(AWARDED) }],
+        ['once the period is final', { reply: (request: PeriodRequest) => request.key === '2027-12' ? ok(periodBody(request, 'final')) : onNewYear(request) }],
+        ['with only a likely Rising Rusher', { winners: ok({ ...NEW_YEAR_WAITING, provisional: NEW_YEAR_WAITING.provisional.slice(0, 1) }) }],
+        ['when the winners cannot be read', { winners: DOWN }],
+    ] as const) {
+        test(`shows nothing and keeps no space ${name}`, async ({ page }) => {
+            await openOnNewYear(page, '/rush-rating?tab=month', options)
+            await expect(race(page, 'Rusher of the Month').getByText('#1', { exact: true })).toBeVisible()
+            await page.waitForTimeout(500)
+            await expect(line(page)).toHaveCount(0)
+            await expect(main(page).getByRole('alert')).toHaveCount(0)
+            const steps = (await main(page).getByRole('group', { name: 'Choose a month' }).boundingBox())!
+            const score = (await race(page, 'Rusher of the Month').boundingBox())!
+            expect(score.y - steps.y - steps.height).toBeLessThanOrEqual(17)
+        })
+    }
+})
+
 test.describe('Stepping between periods', () => {
     test('goes back to January 2027 and forward again, each month with its own address', async ({ page }) => {
         const requests = await openPeriods(page, '/rush-rating?tab=month')

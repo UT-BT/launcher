@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { rushRatingFixture, type RushRatingFixtureName } from '@/app/utils/fixtures/rushRatingFixtures'
 import type { RushPeriodWinner, RushScorePeriod } from '@/app/utils/api'
 import {
-    awardedWinners, emptyPeriodMessage, firstAwardTime, isPeriodKey, periodStanding, periodSteps, raceResult, rankedPeriod, requestedPeriodKey,
+    awardedWinners, emptyPeriodMessage, firstAwardTime, isPeriodKey, isRunningPeriod, likelyWinner, periodStanding, periodSteps, raceResult, rankedPeriod, requestedPeriodKey,
     shownPeriodKey, winnerOfPeriod,
 } from './periodView'
 
@@ -73,6 +73,44 @@ describe('winnerOfPeriod', () => {
         expect(winnerOfPeriod({ ...awarded, periods: [{ ...awarded.periods[1], winners: [month] }] }, '2027-12', 'rising')).toBeNull()
         expect(winnerOfPeriod(awarded, '2027-10', 'month')).toBeNull()
         expect(winnerOfPeriod(waiting, '2027-02', 'month')).toBeNull()
+    })
+})
+
+describe('likelyWinner', () => {
+    const [month, rising] = rushRatingFixture('winnersProvisional').provisional
+    const year = { ...month, kind: 'year' as const, period: '2027', value: 21874.9 }
+
+    it('names the Rusher of the Month and of the Year, never the Rising Rusher', () => {
+        expect(likelyWinner([rising, month, year], 'month')).toBe(month)
+        expect(likelyWinner([rising, month, year], 'year')).toBe(year)
+        expect(likelyWinner([rising], 'month')).toBeNull()
+        expect(likelyWinner([], 'month')).toBeNull()
+    })
+
+    it('takes the period that ended last', () => {
+        const later = { ...month, period: '2027-02' }
+        expect(likelyWinner([month, later], 'month')).toBe(later)
+        expect(likelyWinner([later, month], 'month')).toBe(later)
+    })
+
+    it('never names a winner from before the first period', () => {
+        expect(likelyWinner([{ ...month, period: '2026-12' }], 'month')).toBeNull()
+        expect(likelyWinner([{ ...year, period: '2026' }], 'year')).toBeNull()
+    })
+})
+
+describe('isRunningPeriod', () => {
+    const now = Date.parse('2028-01-01T10:00:00Z')
+
+    it.each([
+        ['month', undefined, true],
+        ['month', '2028-01', true],
+        ['month', '2027-12', false],
+        ['month', '2028-02', false],
+        ['year', '2028', true],
+        ['year', '2027', false],
+    ] as const)('%s %s: %s', (kind, period, running) => {
+        expect(isRunningPeriod(kind, period, now)).toBe(running)
     })
 })
 

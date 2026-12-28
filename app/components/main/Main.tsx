@@ -1047,7 +1047,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
         <PatreonModal />
         {celebrationArmed && (
           <Suspense fallback={null}>
-            <CelebrationHost onOpenStats={eventSlug => navigate('event-detail', { eventSlug, eventTab: 'teams' })} />
+            <CelebrationHost onOpenStats={eventSlug => navigate('event-detail', { eventSlug, eventTab: 'teams' })} onOpenPastWinners={() => navigate('rush-rating', { rushTab: 'winners' })} />
             <RecapPopupHost view={currentView} navigate={navigate} />
             <RushTitlePromptHost accessToken={accessToken} userId={userId} onWorn={() => { if (currentView === 'player-detail') setViewMounts(count => count + 1) }} />
           </Suspense>
