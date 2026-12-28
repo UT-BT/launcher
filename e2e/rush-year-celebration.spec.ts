@@ -421,12 +421,12 @@ for (const [name, width, height] of [
   ['a 4K screen', 3840, 2160],
 ] as const) {
   test(`everything fits on ${name}`, async ({ page }, testInfo) => {
-    await page.setViewportSize({ width, height })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await serve(page, { winners: everyMonthWon(awardedWinners(3)) })
     await page.goto('/')
     const dialog = popup(page)
     await expect(dialog).toBeVisible(OPENS)
+    await page.setViewportSize({ width, height })
     await testInfo.attach(name, { body: await page.screenshot(), contentType: 'image/png' })
 
     const box = (await dialog.boundingBox())!
