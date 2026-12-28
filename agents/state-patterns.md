@@ -181,7 +181,8 @@ The store is a localStorage mirror with a server copy:
 - `userStateSettled()` resolves once that sign-in fetch has landed (or failed), and at once when
   nobody signed in. Await it before a one-time decision that reads a synced key, or a slow
   fetch makes the device act on its stale local copy and then overwrite the account's value
-  (the champions celebration and the Recap popup wait on it, each capped at its own `SYNC_WAIT_MS`).
+  (the champions celebration and the Recap popup wait on it, each capped at its own `SYNC_WAIT_MS`;
+  the [wear-your-title prompt](features/rush-rating.md#wearing-a-title) waits on it without a cap).
 
 Rules:
 
@@ -189,7 +190,7 @@ Rules:
   rules, `utbt:homeMedalHuntHidden:v1:<userId>` and `utbt:admin:<section>:filters:v1`. It
   holds what a person expects to follow them (theme, tutorial seen-flags, filter presets,
   display timezone, the Seasonal theme's hemisphere and Effects settings, pick/ban sound and
-  animations, Medal Hunt dismissals, the champions and Recap seen-markers). Layout and device choices (columns, page sizes, panel
+  animations, Medal Hunt dismissals, the champions and Recap seen-markers, the Rush titles already asked about). Layout and device choices (columns, page sizes, panel
   flags, `ui-scale`, replay volume, the collapsed rail, the stream kit folder) stay device-local
   on purpose: a 4K desktop and a phone want different layouts. Auth never syncs.
 - Read and write a whitelisted key only through the store helpers, never raw
@@ -234,6 +235,8 @@ as `utbt:login-required`). Page pref keys are the `*_STATE_STORAGE_KEY` constant
   page's `*_PREF_KEYS`, never the query state. The Servers page has no pref keys (no column
   menu, no filter panel), so `utbt:serversState:v1` is no longer written. `MapsPage` keeps its column visibility and
   order in its own keys (`utbt:mapsColumns:v1`, `utbt:mapsColumnOrder:v1`).
+- `utbt:rushRatingState:v1` persists only the rows-per-page preference. `utbt:playersState:v2`
+  is version 2 because the Players columns and default sort changed to Rush Rank and Rush Rating.
 - Admin sections: column layout in `utbt:admin:<section>:cols:v2` (device-local, via
   `useAdminTable`), saved filters in `utbt:admin:<section>:filters:v1` (synced, via
   `useAdminFilterPresets`), transient sort/filter/search/page in
@@ -265,8 +268,12 @@ as `utbt:login-required`). Page pref keys are the `*_STATE_STORAGE_KEY` constant
   `app/components/pages/home/seasonalNoticeStorage.ts`, which guards every access and treats a
   wrongly shaped value as not dismissed ([home.md](features/home.md#new-theme-notice)).
 - `utbt:celebrationsSeen:v1` is synced: a JSON array of the event slugs whose champions popup this
-  person has seen, read and written only through `app/components/celebration/celebrationSeen.ts`
-  ([events.md](features/events.md#champions-celebration)).
+  person has seen, and `rush-<year>` for each Rusher of the Year celebration, read and written only
+  through `app/components/celebration/celebrationSeen.ts`
+  ([events.md](features/events.md#champions-celebration),
+  [rush-rating.md](features/rush-rating.md#rusher-of-the-year)).
+- `utbt:rushTitlesAsked:v1` is synced: a JSON array of the won titles the wear-your-title prompt
+  has had an answer for, as `month:2027-01` or `year:2027` (anything else in it is ignored).
 - The Recap's two keys are synced JSON arrays of years, read and written only through
   `app/components/recap/recapSeen.ts` (a non-array value, or a non-number entry, reads as unseen);
   the key names live alone in `recapSeenKeys.ts` so `playwright.config.ts` can import them:

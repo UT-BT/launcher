@@ -36,6 +36,7 @@ table column, add an IPC channel, wire new API data, audit the docs) trigger on 
 | player, map and cap pages, World Records, Cap It All, replays | [agents/features/records.md](agents/features/records.md) |
 | the compare page: runs side by side, playback sync, team comparisons, Compare links | [agents/features/run-compare.md](agents/features/run-compare.md) |
 | teams and clans: directory, roles, lineups, tags | [agents/features/teams.md](agents/features/teams.md) |
+| Rush Rating: the ranking page, its periods and titles, the year celebration, the wear-your-title prompt | [agents/features/rush-rating.md](agents/features/rush-rating.md) |
 | Home dashboard widgets | [agents/features/home.md](agents/features/home.md) |
 | the yearly Recap: story slides, entry points, summary and saving, view tracking, owner page | [agents/features/recap.md](agents/features/recap.md) |
 | game: install, launch and join, map install, demos, window chrome | [agents/features/game.md](agents/features/game.md) |

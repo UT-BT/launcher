@@ -144,7 +144,8 @@
     "app/utils/roles.ts",
     "app/utils/scoreColors.ts",
     "app/utils/server-utils.ts",
-    "app/utils/titleStyles.ts"
+    "app/utils/titleStyles.ts",
+    "app/components/rushTitles/dialogTurn.ts"
   ],
   "agents/state-patterns.md": [
     "app/app.tsx",
@@ -401,7 +402,8 @@
     "tsconfig.e2e.json",
     "tsconfig.json",
     "tsconfig.web.json",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "e2e/mobile/fixtures/synthetic/rush.ts"
   ],
   "agents/web-target.md": [
     ".github/workflows/web.yml",
@@ -588,7 +590,9 @@
     "e2e/mobile/admin-cards.spec.ts",
     "e2e/mobile/fixtures/synthetic/admin.ts",
     "e2e/mobile/manifest/admin.ts",
-    "scripts/check-web-bundle.mjs"
+    "scripts/check-web-bundle.mjs",
+    "app/components/pages/admin/sections/UserDetailModal.tsx",
+    "e2e/admin-ban-category.spec.ts"
   ],
   "agents/features/event-scheduling.md": [
     "app/components/main/Main.tsx",
@@ -669,7 +673,9 @@
     "e2e/layout.ts",
     "playwright.config.ts",
     "scripts/check-web-bundle.mjs",
-    "app/components/recap/RecapPopupHost.tsx"
+    "app/components/recap/RecapPopupHost.tsx",
+    "app/components/celebration/CelebrationStage.tsx",
+    "app/components/celebration/celebrationParts.tsx"
   ],
   "agents/features/game.md": [
     "app/app.tsx",
@@ -757,7 +763,11 @@
     "app/utils/api.ts",
     "e2e/home-freshness.spec.ts",
     "e2e/mobile/home-records-cards.spec.ts",
-    "e2e/seasonal-notice.spec.ts"
+    "e2e/seasonal-notice.spec.ts",
+    "app/components/pages/home/rushProgress.ts",
+    "app/components/pages/home/rushTitles.ts",
+    "app/components/pages/home/RushTitlesCard.tsx",
+    "e2e/rush-home.spec.ts"
   ],
   "agents/features/map-uploads.md": [
     "app/components/modals/MapScreenshotModal.tsx",
@@ -993,7 +1003,63 @@
     "e2e/mobile/cap-numeric-tables.spec.ts",
     "e2e/mobile/leaderboard-cards.spec.ts",
     "e2e/profile-tabs-responsive.spec.ts",
-    "e2e/world-records-table.spec.ts"
+    "e2e/world-records-table.spec.ts",
+    "app/components/pages/mapDetail/rushPoints.ts",
+    "app/components/pages/capDetail/rushPlace.ts",
+    "app/components/pages/capDetail/RankContextCard.tsx",
+    "app/components/pages/playerDetail/RushTab.tsx",
+    "app/components/pages/playerDetail/RushGraphCard.tsx",
+    "app/components/pages/playerDetail/RushHistoryChart.tsx",
+    "app/components/pages/playerDetail/RushPeriodsCard.tsx",
+    "app/components/pages/playerDetail/RushTrophiesCard.tsx",
+    "app/components/pages/playerDetail/RushMapsCard.tsx",
+    "app/components/pages/playerDetail/rushHistory.ts",
+    "app/components/pages/playerDetail/rushMaps.ts",
+    "app/components/pages/playerDetail/rushResults.ts",
+    "app/components/pages/playerDetail/rushVisibility.ts",
+    "e2e/rush-points.spec.ts",
+    "e2e/rush-profile.spec.ts",
+    "e2e/rush-players.spec.ts"
+  ],
+  "agents/features/rush-rating.md": [
+    "app/components/pages/rushRating/MonthTab.tsx",
+    "app/components/pages/rushRating/OverallTab.tsx",
+    "app/components/pages/rushRating/PeriodFrame.tsx",
+    "app/components/pages/rushRating/PeriodRace.tsx",
+    "app/components/pages/rushRating/ProvisionalResultLine.tsx",
+    "app/components/pages/rushRating/RushListParts.tsx",
+    "app/components/pages/rushRating/RushRankingPanel.tsx",
+    "app/components/pages/rushRating/RushRankingTable.tsx",
+    "app/components/pages/rushRating/RushRatingPage.tsx",
+    "app/components/pages/rushRating/RushRatingPage.types.ts",
+    "app/components/pages/rushRating/RushTabLoading.tsx",
+    "app/components/pages/rushRating/WinnersTab.tsx",
+    "app/components/pages/rushRating/YearTab.tsx",
+    "app/components/pages/rushRating/listState.ts",
+    "app/components/pages/rushRating/periodLayouts.tsx",
+    "app/components/pages/rushRating/periodRanking.ts",
+    "app/components/pages/rushRating/periodView.ts",
+    "app/components/pages/rushRating/provisionalResult.ts",
+    "app/components/pages/rushRating/rankingView.ts",
+    "app/components/pages/rushRating/tabs.ts",
+    "app/components/pages/rushRating/useRushList.ts",
+    "app/components/pages/rushRating/useRushRanking.ts",
+    "app/components/pages/rushRating/useRushRefresh.ts",
+    "app/components/rushTitles/RushTitlePromptHost.tsx",
+    "app/components/rushTitles/WearTitleDialog.tsx",
+    "app/components/rushTitles/dialogTurn.ts",
+    "app/components/rushTitles/rushTitlePrompt.ts",
+    "app/components/rushTitles/useClearOfDialogs.ts",
+    "app/components/celebration/CelebrationHost.tsx",
+    "app/components/celebration/RushYearCelebration.tsx",
+    "app/components/celebration/rushYear.ts",
+    "app/utils/rush.ts",
+    "app/utils/rushApi.ts",
+    "app/utils/userState.ts",
+    "app/utils/fixtures/rushRatingFixtures.ts",
+    "e2e/rush-rating.spec.ts",
+    "e2e/rush-title-prompt.spec.ts",
+    "e2e/rush-year-celebration.spec.ts"
   ],
   "agents/features/run-compare.md": [
     "app/components/layout/sidebarPreference.ts",

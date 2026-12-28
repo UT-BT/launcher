@@ -11,7 +11,8 @@ Elsewhere: the cap detail, world records, team runs and replay-source endpoints 
 [navigation.md](../navigation.md); `useNavState`, controlled pages and `querySig` in
 [state-patterns.md](../state-patterns.md); table columns in the
 [`add-table-column` skill](../../.claude/skills/add-table-column/SKILL.md); the Home page (Medal
-Hunt, latest records) in [home.md](home.md).
+Hunt, latest records) in [home.md](home.md); the Rush Rating page, its rules and what else the
+client shows of it in [rush-rating.md](rush-rating.md).
 
 ## Where the code lives
 
@@ -19,6 +20,8 @@ Hunt, latest records) in [home.md](home.md).
 |---|---|
 | `app/components/pages/PlayerDetailPage.tsx` | profile entry: the summary read, the active tab's card, the lazy activity chart |
 | `app/components/pages/playerDetail/` | one card per profile tab plus the hero and sidebar cards, each fetching for itself; `activityChart.ts` is the pure chart default and hour labels (`activityChart.test.ts`); `playerDetailTabs.ts` is the tab list, which tabs hide and the stored tab's fallback (`playerDetailTabs.test.ts`) |
+| `playerDetail/RushTab.tsx` and its cards (`RushGraphCard`, `RushPeriodsCard`, `RushTrophiesCard`, `RushMapsCard`, the lazy `RushHistoryChart`) | the profile's Rush tab; `rushHistory.ts`, `rushMaps.ts` and `rushResults.ts` are its pure views (each with a `.test.ts`), `rushVisibility.ts` decides whether the tab shows |
+| `mapDetail/rushPoints.ts`, `capDetail/rushPlace.ts` | the map leaderboard's Points column and the cap page's Rush line (each with a `.test.ts`) |
 | `app/components/pages/MapDetailPage.tsx` + `mapDetail/` | map detail: one load of every read, then cards that derive stats, ranks and team medal thresholds from the fetched rows; `mapDetail/compareSelection.ts` is the leaderboard's compare selection (`compareSelection.test.ts`) |
 | `app/components/pages/CapDetailPage.tsx` | one cap: hero, the checkpoint card, the Compare and Watch Side by Side links |
 | `app/components/pages/capDetail/runDelta/` | the checkpoint card's replay comparison: candidate tags and default, the card view, the delta curve, bands and sectors, chart rules, the speed view and its zoom, the video delta strip (pure view models, each with a `.test.ts`) |
@@ -61,6 +64,11 @@ from a demo uploaded within 24 hours of the run; a later upload is refused for g
 [api.md](../api.md)), so that cap stays unverified and never becomes the WR. The renderer has no
 pending-WR state or countdown: render the rows the API returns.
 
+A time that would be the World Record and is still unverified when the 24 hours are over is also
+disallowed by the API, unless a demo was uploaded in time: that one waits for staff. A disallowed
+time moves to the player's Disallowed tab with the reason "World record not
+verified within 24 hours". The text comes from `disallow_reason`; the client does not build it.
+
 ### Team runs
 
 `TeamRunState` is `incomplete` (`complete` is false: not every member has capped), `pending`
@@ -99,11 +107,10 @@ the medal multipliers (`medalThresholdsFromWorldRecord`, `app/utils/medalThresho
 
 **Copies of server rules.** `MEDAL_MULTIPLIERS` in `medalThresholds.ts` is the client's one copy
 of the multipliers; the "WR + 2.5%" explainer labels in `MedalCard` and
-`playerDetail/MedalShowcaseCard.tsx` come from it through `medalMultiplierLabel`. The points table
-(WR 10, Champion 8, Gold 6, Silver 4, Bronze 2, Certified 1) is a second copy, in
-`playerDetail/HeroSection.tsx`. Points and the global rank themselves come from the API
-(`summary.medals`, `/v2/players` rows). Change both when the server's medal or scoring rules
-change.
+`playerDetail/MedalShowcaseCard.tsx` come from it through `medalMultiplierLabel`. Change it when
+the server's medal rules change. Players are ranked by Rush Rating, not by medals: rank and rating
+come from the API, and the few rules the client states in text are listed in
+[rush-rating.md](rush-rating.md#rules-the-client-states).
 
 ## Cap times
 
@@ -123,7 +130,7 @@ the nearest millisecond: API values carry float64 noise (`73.6` can arrive as
 ## Player profile
 
 `PlayerDetailPage` reads `fetchUserSummary` (`/v2/summary/user/<id>`: profile, medal counts,
-points, rank, tab counts) and then, once it has landed, the activity buckets and the authored-map
+Rush rank and rating, tab counts) and then, once it has landed, the activity buckets and the authored-map
 count. Each tab card fetches its own rows. `isSelf` (the viewer's id equals the profile id)
 unlocks favourite toggling, Change Title and the screenshot actions on Maps Authored.
 
@@ -141,6 +148,7 @@ They read and write the shared `/sync/me` store and show nothing until it has lo
 | Tab (`PlayerDetailTab`) | Card | Read | Paging |
 |---|---|---|---|
 | `caps` All Caps | `RecentCapsCard` | `fetchCapsForUser` | server |
+| `rush` Rush | `RushTab` | `fetchRushUser`, `fetchRushUserHistory`, `fetchRushUserMaps` | maps: client |
 | `disallowed` | `DisallowedCapsCard` | `fetchCapsForUser` with `capFilter: 'disallowed'` | server |
 | `pbs` Personal Bests | `PersonalBestsCard` | `fetchPersonalBestsForUser` (`/v2/summary/user/<id>/personal_bests`) | server |
 | `wrs` World Records | `WorldRecordsCard` | `fetchUserWorldRecords` (`/v2/world_records/?user=`) | server, total from `counts.wr_count` |
@@ -154,6 +162,15 @@ They read and write the shared `/sync/me` store and show nothing until it has lo
   non-zero. A stored `disallowed` or `maps` tab whose count has loaded as zero falls back to
   `caps`, and the All Caps button shows active; while its count is still loading the stored tab
   stays. Both show to every viewer, not only on your own profile.
+  Rush shows when the player has a rating above zero or a trophy (`useHasRushResults`): the
+  summary's rating settles it when above zero, else `fetchRushUser` is asked for trophies. It is
+  hidden while unknown and after a failed read, and a stored `rush` tab falls back to `caps` once
+  it is known to be empty.
+- **Rush tab**, top to bottom: the Rush Rating graph (3 months, 1 year, All; days without a rating
+  are gaps); this month's and this year's score, rank and maps counted, the month with the rating
+  gained; Trophies, only when there are any; and Maps that count. That table searches, sorts (by
+  points at first) and pages (25 rows at first) in the client over one read. Its points read "100, now 25"
+  when age has lowered them.
 - **Disallowed caps.** All Caps includes them, dimmed, with the Disallowed chip and no
   watch/download. Its filter offers All / Verified / Certified / Casual; disallowed caps have
   their own tab, which shows `disallow_reason` and sorts by `disallowed_at` (newest first).
@@ -179,14 +196,16 @@ They read and write the shared `/sync/me` store and show nothing until it has lo
   | Maps Authored | map, difficulty | added date, the screenshot Add/Change button (your own profile) |
   | Disallowed | map (Team badge), time, reason | disallowed date |
 
-  All seven sort in card mode through the shared control, which drives the same `useNavState`
-  sort the headers use. On touch devices a tab shows its table only when every column fits, so
+  The Rush tab's Maps that count is tiered too: a card shows map, time, place, age and points,
+  with no panel. All of these sort in card mode through the shared control, which drives the same
+  `useNavState` sort the headers use. On touch devices a tab shows its table only when every column fits, so
   landscape phones get the table only where it fits whole. A card body tap opens the map, as a
   row click does. `e2e/profile-tabs-responsive.spec.ts` checks the faces, panels, card sort,
   skeleton and empty cards at 390 px, the full tables at 1920 px and the column drops at 1280 px.
 - **Tab state** lives in `useNavState` keys prefixed per card (`caps.*`, `disallowed.*`, `pbs.*`,
-  `wrs.*`, `playtime.*`, `uncapped.*`, `achievements.*`, `authored.*`) and the active tab in
-  `player.activeTab`, so Back restores tab, page, sort and search.
+  `wrs.*`, `playtime.*`, `uncapped.*`, `achievements.*`, `authored.*`, `rush.*`: the graph's range
+  and the maps table's query, sort and page) and the active tab in `player.activeTab`, so Back
+  restores tab, page, sort and search.
 - **Activity chart** (`PlayerActivityChart`, lazy): lifetime weekly buckets
   `{ week, caps, hours }` from `/v2/summary/user/<id>/activity`. It shows playtime unless every
   week has zero hours, then caps (`defaultActivityMode`; an empty list, still loading, counts as
@@ -194,7 +213,8 @@ They read and write the shared `/sync/me` store and show nothing until it has lo
   axis ticks distinct within five characters. The brush appears above 8 weeks.
 - **Favourites** on your own profile render the live `favoriteMapNames` set, so a toggle shows at
   once; other profiles show the fetched list.
-- **Hero.** A ban (`profile.active_ban`) shows a banner; an end date 50 or more years out reads
+- **Hero.** A rating above zero shows a pill, "Rush rank #n · Rush Rating n", from the summary's
+  `rush`, with a short explanation in its tooltip. A ban (`profile.active_ban`) shows a banner; an end date 50 or more years out reads
   "Permanent". Changing your title dispatches `refresh-user-profile` and refetches the summary.
 
 ## Map detail
@@ -202,8 +222,9 @@ They read and write the shared `/sync/me` store and show nothing until it has lo
 `MapDetailPage` loads everything in one pass: `fetchMap` with the page's own
 `MAP_METADATA_COLUMNS` (add any new map field there), then in parallel the solo leaderboard
 (`fetchMapLeaderboard`, unfiltered), the team leaderboard on team maps, reviews, playtime, the WR
-progression, and for a signed-in viewer their cap count and team stats. Every card derives from
-those rows; none fetches for itself except the version bar.
+progression, and for a signed-in viewer their cap count and team stats. A solo map in rotation
+also reads its Rush points (`fetchRushMapPoints`) beside that load, so a slow or failed read never
+holds the page. Every card derives from those rows; none fetches for itself except the version bar.
 
 - **Compare Runs** in the hero, beside Download Map, opens the compare start view with this map
   picked (`CompareStartLink`, [run-compare.md](run-compare.md#entry-points)).
@@ -213,10 +234,14 @@ those rows; none fetches for itself except the version bar.
   client-side; the rank is the row's position by time within the tab. Each row's medal comes from
   `computeMedalTier`. The row whose id equals the newest WR progression entry's `cap_id` carries
   the WR history trigger.
+- **Points column** (after Time, on all three tabs): the Rush points the row's player holds on this
+  map, a dash for a player with none. Team maps, maps out of rotation and maps whose read returns
+  no rows have no column. It sorts, highest first on the first click, and drops out on a narrow
+  table before time and player do.
 - **Leaderboard phone cards**: both leaderboards are tiered
   ([shared-components.md](../shared-components.md#column-tiers-and-phone-cards)). A solo card's face
-  shows rank, player (with the WR history trigger), medal and time; its panel holds Team, Date,
-  Watch replay and Download demo. A team card's face shows rank, team, medal and time; its panel
+  shows rank, player (with the WR history trigger), medal and time; its panel holds Points, Team,
+  Date, Watch replay and Download demo. A team card's face shows rank, team, medal and time; its panel
   holds Status and Date. Both sort through the card sort control (solo: rank, player, time, date;
   team: rank, team time, date). The card body opens the cap (solo) or team cap. The team
   columns stay `required`, so desktop still switches the whole team table to cards (at 1280 px the
@@ -272,6 +297,9 @@ those rows; none fetches for itself except the version bar.
 `team_run_id`. A team-run member's hero shows the team time and the member list in place of
 rank, Δ WR and gap to next. The cap is the WR when `wr_cap_id` matches or `rank_on_map` is 1;
 Δ WR and gap then read "—". Gap to next is the distance to `neighbors.above[0]`.
+
+**Rush line.** When the cap detail carries `rush`, which it does only for the time that counts for
+its player on this map, the Rank card adds "n points, nth of n certified rushers" under the rank.
 
 **Checkpoint card** (`CheckpointSplitsCard.tsx`, `capDetail/runDelta/`). The compare picker
 lists `compare_candidates` ([api.md](../api.md#cap-detail)), tagged by `candidateTag`: **Replay**
@@ -399,13 +427,14 @@ cache, neighbour prefetch, `querySig` gate). The only persisted pref is the page
 ## Players list
 
 `fetchPlayers` (`/v2/players/`) and `fetchPlayersCount` (`/v2/players/count/`, search only) page
-and sort server-side. `rank` and `alias` sort ascending on first click, every other field
-descending. A `rank` of 0 means unranked and renders "—". Rank and points are the same
-server-computed values the profile hero shows.
+and sort server-side. The default sort is Rush Rank, ascending. `rush_rank` and `alias` sort
+ascending on first click, every other field descending. A player without a rank (`rush_rank`
+`null`) or with a rating of zero reads "—". Both are the values the profile hero shows. The page's
+state is stored under `utbt:playersState:v2`.
 
 - **Phone cards**: the table is tiered
   ([shared-components.md](../shared-components.md#column-tiers-and-phone-cards)). The face holds
-  rank, player (with the Banned badge), points and world records; role, the medal counts and
+  Rush rank, player (with the Banned badge), Rush Rating and world records; role, the medal counts and
   member since sit in the expand panel, even though the medal counts and member since are hidden
   by default on the table (`hiddenByUser`). Tapping the body opens the player. The card sort
   control offers every sortable column, on the same sort state as the header.

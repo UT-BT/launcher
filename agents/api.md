@@ -48,8 +48,9 @@ there.
 Every HTTP fetcher lives in `app/utils/api.ts`, roughly grouped by domain with each
 domain's types beside its fetchers; grep the endpoint path or the type name. The
 exceptions: the map-upload and rush fetchers sit in `app/utils/mapUploadsApi.ts` and
-`app/utils/rushApi.ts`, which load lazily and which `api.ts` re-exports, stream-kit reads and writes sit beside their UI on the shared `apiRequest`, the
-Recap's lazy-only calls sit in their lazy chunks on `apiGet` / `apiRequest` ([Recap](#recap)),
+`app/utils/rushApi.ts`, which load lazily and which `api.ts` re-exports (the rush ones are there
+to stay out of the first download), stream-kit reads and writes sit beside their UI on the shared
+`apiRequest`, the Recap's lazy-only calls sit in their lazy chunks on `apiGet` / `apiRequest` ([Recap](#recap)),
 the gateway server list and Patreon list go through `app/platform/gateway.ts` (IPC on
 desktop, direct fetch on web, same shape), and the Server Operations calls
 (`sections/serverActions.ts`, `sections/serverSettings/serverConfigApi.ts`) load with the
@@ -69,6 +70,7 @@ Anything that needs the main process goes over IPC: see
 | Admin dashboard slice, streamer roster, map video uploads, mapvote featured tags | [admin.md](features/admin.md) |
 | Admin → Map Uploads | [map-uploads.md](features/map-uploads.md) |
 | Recap status, stories, preferences, view tracking, owner analytics | [Recap](#recap) below, [recap.md](features/recap.md) |
+| Rush Rating: rankings, periods, winners, a player's results, map points (`/v2/rush/…`) | [rush-rating.md](features/rush-rating.md#reads) |
 | Account state blob (`fetchUserState` / `mergeUserState`, used only by `app/utils/userState.ts`) | [state-patterns.md](state-patterns.md) |
 | Sidebar "new" badges (`fetchNavBadges` / `markSectionSeen`) | [navigation.md](navigation.md) |
 | Web sign-in (`/auth/discord/token`, `/auth/discord/refresh`) | [web-target.md](web-target.md) |
