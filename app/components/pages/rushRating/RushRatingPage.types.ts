@@ -1,24 +1,49 @@
-import type { RushRatingRow } from '@/app/utils/api'
+import type { RushAwardedPeriod, RushHolder, RushRatingRow, RushRisingRow, RushScoreRow } from '@/app/utils/api'
+import type { RankedPeriod } from './periodView'
 import { EMPTY_RANKING_CACHE, type RankingCache } from './rankingView'
 
-export interface RushRatingPageState {
+export interface RushListPlace {
     search: string
     currentPage: number
+}
+
+export interface RushListState extends RushListPlace {
     pageSizePreference: number | 'auto'
+}
+
+export interface RushRatingPageState {
+    pageSizePreference: number | 'auto'
+    main: RushListPlace
+    rising: RushListPlace
 }
 
 export interface RushRatingPageCaches {
     overall: RankingCache<RushRatingRow>
+    month: RankingCache<RushScoreRow, RankedPeriod>
+    rising: RankingCache<RushRisingRow, RankedPeriod>
+    year: RankingCache<RushScoreRow, RankedPeriod>
+    winners: RankingCache<RushAwardedPeriod, RushHolder[]>
 }
 
+const LIST_START: RushListPlace = { search: '', currentPage: 1 }
+
 export const DEFAULT_RUSH_RATING_STATE: RushRatingPageState = {
-    search: '',
-    currentPage: 1,
     pageSizePreference: 'auto',
+    main: LIST_START,
+    rising: LIST_START,
 }
 
 export const DEFAULT_RUSH_RATING_CACHES: RushRatingPageCaches = {
     overall: EMPTY_RANKING_CACHE,
+    month: EMPTY_RANKING_CACHE,
+    rising: EMPTY_RANKING_CACHE,
+    year: EMPTY_RANKING_CACHE,
+    winners: EMPTY_RANKING_CACHE,
+}
+
+export interface RushRefresh {
+    count: number
+    onLoadingChange: (list: keyof RushRatingPageCaches, loading: boolean) => void
 }
 
 export interface RushTabProps {
@@ -28,4 +53,9 @@ export interface RushTabProps {
     onStateChange: (updater: (prev: RushRatingPageState) => RushRatingPageState) => void
     caches: RushRatingPageCaches
     onCachesChange: (updater: (prev: RushRatingPageCaches) => RushRatingPageCaches) => void
+    refresh: RushRefresh
+}
+
+export interface RushPeriodTabProps extends RushTabProps {
+    period: string | undefined
 }

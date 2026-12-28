@@ -216,6 +216,20 @@ describe('the Rush Rating tabs', () => {
         expect(paramsEqual({ rushTab: 'month' }, {})).toBe(false)
         expect(paramsEqual({ rushTab: 'month' }, { rushTab: 'month' })).toBe(true)
     })
+
+    it.each([['month', '2027-01'], ['year', '2027']])('gives an earlier period of the %s tab its own address, both ways', (tab, period) => {
+        expect(viewToPath('rush-rating', { rushTab: tab, rushPeriod: period })).toBe(`/rush-rating?tab=${tab}&period=${period}`)
+        expect(pathToNav('/rush-rating', `?tab=${tab}&period=${period}`)).toEqual({ view: 'rush-rating', params: { rushTab: tab, rushPeriod: period } })
+    })
+
+    it.each(['', 'tab=overall&', 'tab=winners&'])('drops a period from a tab that has none (%s)', tab => {
+        expect(pathToNav('/rush-rating', `?${tab}period=2027-01`).params.rushPeriod).toBeUndefined()
+    })
+
+    it('treats another period as a different place', () => {
+        expect(paramsEqual({ rushTab: 'month', rushPeriod: '2027-01' }, { rushTab: 'month', rushPeriod: '2027-02' })).toBe(false)
+        expect(paramsEqual({ rushTab: 'month', rushPeriod: '2027-01' }, { rushTab: 'month' })).toBe(false)
+    })
 })
 
 describe('the story routes', () => {

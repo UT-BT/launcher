@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { RushListParams } from '@/app/utils/api'
 import { useAutoPageSize } from '@/app/hooks/useAutoPageSize'
-import { useRefreshCooldown } from '@/app/hooks/useRefreshCooldown'
-import { useRegisterPageRefresh } from '@/app/components/navigation/PageRefreshContext'
 import { useNavScrollRestore } from '@/app/components/navigation/useNavScrollRestore'
-import { cachedRanking, pageCount, rankingStatus, type Ranking, type RankingCache, type RankingStatus } from './rankingView'
-import type { RushRatingPageState } from './RushRatingPage.types'
+import { cachedRanking, cacheOfList, pageCount, rankingStatus, type Ranking, type RankingCache, type RankingStatus } from './rankingView'
+import type { RushList } from './useRushList'
 
 const SEARCH_DEBOUNCE_MS = 200
 const ROW_HEIGHT_PX = 64
@@ -18,19 +16,16 @@ function rowsThatFit(): number {
     return Math.min(MAX_AUTO_ROWS, Math.max(MIN_AUTO_ROWS, rows))
 }
 
-export type FetchRanking<Row> = (accessToken: string, params: RushListParams, signal: AbortSignal) => Promise<Ranking<Row>>
+export type FetchRanking<Row, About = null> = (accessToken: string, params: RushListParams, signal: AbortSignal) => Promise<Ranking<Row, About>>
 
-export interface RushRankingOptions<Row> {
-    fetchRanking: FetchRanking<Row>
-    accessToken: string
-    viewerId: string | null
-    state: RushRatingPageState
-    onStateChange: (updater: (prev: RushRatingPageState) => RushRatingPageState) => void
-    cache: RankingCache<Row>
-    onCacheChange: (cache: RankingCache<Row>) => void
+export interface RushRankingOptions<Row, About = null> {
+    listId: string
+    list: RushList<Row, About>
+    fetchRanking: FetchRanking<Row, About>
 }
 
-export interface RushRankingResult {
+export interface RushRankingResult<Row, About> {
+    cache: RankingCache<Row, About>
     status: RankingStatus
     turningPage: boolean
     refreshFailed: boolean
@@ -42,12 +37,11 @@ export interface RushRankingResult {
     retry: () => void
 }
 
-export function useRushRanking<Row>({
-    fetchRanking, accessToken, viewerId, state, onStateChange, cache, onCacheChange,
-}: RushRankingOptions<Row>): RushRankingResult {
+export function useRushRanking<Row, About>({ listId, list, fetchRanking }: RushRankingOptions<Row, About>): RushRankingResult<Row, About> {
+    const { accessToken, viewerId, state, onStateChange, onCacheChange, refreshCount, onLoadingChange } = list
+    const cache = cacheOfList(list.cache, listId)
     const autoPageSize = useAutoPageSize(rowsThatFit)
     const pageSize = state.pageSizePreference === 'auto' ? autoPageSize : state.pageSizePreference
-    const cooldown = useRefreshCooldown()
 
     const typed = state.search.trim()
     const [search, setSearch] = useState(typed)
@@ -59,9 +53,9 @@ export function useRushRanking<Row>({
     const [attempt, setAttempt] = useState(0)
     const [settled, setSettled] = useState<{ key: string; failed: boolean } | null>(null)
 
-    const listKey = JSON.stringify([search, pageSize, viewerId])
-    const requestKey = JSON.stringify([listKey, state.currentPage, attempt])
-    const request = { listKey, page: state.currentPage, pageSize, search }
+    const listKey = JSON.stringify([listId, search, pageSize, viewerId])
+    const requestKey = JSON.stringify([listKey, state.currentPage, attempt, refreshCount])
+    const request = { listId, listKey, page: state.currentPage, pageSize, search }
 
     useEffect(() => {
         const controller = new AbortController()
@@ -69,14 +63,14 @@ export function useRushRanking<Row>({
         fetchRanking(accessToken, params, controller.signal)
             .then(ranking => {
                 if (controller.signal.aborted) return
-                onCacheChange(cachedRanking(ranking, { listKey, page: state.currentPage }))
+                onCacheChange(cachedRanking(ranking, { listId, listKey, page: state.currentPage }))
                 setSettled({ key: requestKey, failed: false })
             })
             .catch(() => {
                 if (!controller.signal.aborted) setSettled({ key: requestKey, failed: true })
             })
         return () => controller.abort()
-    }, [fetchRanking, accessToken, search, pageSize, state.currentPage, listKey, requestKey, onCacheChange])
+    }, [fetchRanking, accessToken, search, pageSize, state.currentPage, listId, listKey, requestKey, onCacheChange])
 
     const loading = settled?.key !== requestKey
     const failed = !loading && settled.failed
@@ -91,14 +85,14 @@ export function useRushRanking<Row>({
     const retry = () => setAttempt(count => count + 1)
 
     useNavScrollRestore(status !== 'loading' && status !== 'error')
-    useRegisterPageRefresh({
-        onRefresh: () => { cooldown.trigger(retry) },
-        refreshing: loading,
-        disabled: !cooldown.canRefresh,
-        tooltip: cooldown.canRefresh ? 'Refresh Data' : `Wait ${cooldown.remainingSeconds}s`,
-    })
+
+    useEffect(() => {
+        onLoadingChange(loading)
+        return () => onLoadingChange(false)
+    }, [loading, onLoadingChange])
 
     return {
+        cache,
         status,
         turningPage: status === 'rows' && cache.page !== state.currentPage,
         refreshFailed: failed && status !== 'error',

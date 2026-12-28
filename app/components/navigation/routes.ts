@@ -26,7 +26,11 @@ export function viewToPath(view: string, params: NavParams): string {
             return `/events/${encodeURIComponent(params.eventSlug ?? '')}/teams/${encodeURIComponent(params.eventTeamId ?? '')}`
         case 'world-records': return '/world-records'
         case 'cap-it-all': return '/cap-it-all'
-        case 'rush-rating': return params.rushTab ? `/rush-rating?tab=${encodeURIComponent(params.rushTab)}` : '/rush-rating'
+        case 'rush-rating': {
+            if (!params.rushTab) return '/rush-rating'
+            const base = `/rush-rating?tab=${encodeURIComponent(params.rushTab)}`
+            return params.rushPeriod ? `${base}&period=${encodeURIComponent(params.rushPeriod)}` : base
+        }
         case 'cap-detail': return `/caps/${encodeURIComponent(params.capId ?? '')}`
         case 'team-cap-detail': return `/team-caps/${encodeURIComponent(params.teamCapId ?? '')}`
         case 'achievements': return '/achievements'
@@ -50,6 +54,7 @@ export function canonicalPath(view: string, params: NavParams): string {
 }
 
 const RECAP_YEAR = /^\d{4}$/
+const RUSH_PERIOD_TABS = ['month', 'year']
 
 function decodeSegment(segment: string): string {
     try {
@@ -94,7 +99,9 @@ export function pathToNav(pathname: string, search: string): RouteTarget {
         case 'cap-it-all': return { view: 'cap-it-all', params: {} }
         case 'rush-rating': {
             const tab = query.get('tab')
-            return { view: 'rush-rating', params: tab && tab !== 'overall' ? { rushTab: tab } : {} }
+            if (!tab || tab === 'overall') return { view: 'rush-rating', params: {} }
+            const period = RUSH_PERIOD_TABS.includes(tab) ? query.get('period') : null
+            return { view: 'rush-rating', params: { rushTab: tab, ...(period ? { rushPeriod: period } : {}) } }
         }
         case 'caps':
             if (second) return { view: 'cap-detail', params: { capId: second } }

@@ -832,6 +832,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
       case 'rush-rating':
         return <RushRatingPage
           tab={entry.params.rushTab}
+          period={entry.params.rushPeriod}
           userProfile={userProfile}
           state={rushRatingState}
           onStateChange={setRushRatingState}

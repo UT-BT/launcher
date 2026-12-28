@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { rushRatingFixture } from '@/app/utils/fixtures/rushRatingFixtures'
 import type { RushRatingRow } from '@/app/utils/api'
-import { cachedRanking, EMPTY_RANKING_CACHE, ownRowOffPage, rankingStatus, type RankingRequest } from './rankingView'
+import { cachedRanking, cacheOfList, EMPTY_RANKING_CACHE, ownRowOffPage, rankingStatus, type RankingRequest } from './rankingView'
 
-const REQUEST: RankingRequest = { listKey: 'everyone', page: 1, pageSize: 50, search: '' }
+const REQUEST: RankingRequest = { listId: 'overall', listKey: 'everyone', page: 1, pageSize: 50, search: '' }
 
 const listed = cachedRanking(rushRatingFixture('ratings'), REQUEST)
 const beforeFirstRun = cachedRanking(rushRatingFixture('ratingsEmpty'), REQUEST)
@@ -28,6 +28,8 @@ describe('rankingStatus', () => {
 
     it('loads while a page past the end is corrected', () => {
         expect(rankingStatus(listed, { ...REQUEST, page: 99 }, false)).toBe('loading')
+        const pastTheEnd = cachedRanking({ ...rushRatingFixture('ratings'), rows: [] }, { ...REQUEST, page: 99 })
+        expect(rankingStatus(pastTheEnd, REQUEST, false)).toBe('loading')
     })
 
     it('tells a ranking that was never calculated from one without players', () => {
@@ -76,5 +78,15 @@ describe('ownRowOffPage', () => {
 
     it('gives nothing signed out', () => {
         expect(ownRowOffPage(listed, viewerId, 'rows')).toBeNull()
+    })
+})
+
+describe('cacheOfList', () => {
+    it('keeps what belongs to the list, whatever was searched', () => {
+        expect(cacheOfList(listed, 'overall')).toBe(listed)
+    })
+
+    it('drops the rows, the own row and the last update of another list', () => {
+        expect(cacheOfList(cachedRanking(rushRatingFixture('ratingsSignedIn'), REQUEST), '2027-01')).toBe(EMPTY_RANKING_CACHE)
     })
 })

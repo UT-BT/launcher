@@ -6,20 +6,24 @@ import { MonthTab } from './MonthTab'
 import { OverallTab } from './OverallTab'
 import type { RushTabProps } from './RushRatingPage.types'
 import { RUSH_TABS, rushTabFor, rushTabParams, type RushTab } from './tabs'
+import { useRushRefresh } from './useRushRefresh'
 import { WinnersTab } from './WinnersTab'
 import { YearTab } from './YearTab'
 
-interface RushRatingPageProps extends Omit<RushTabProps, 'accessToken' | 'viewerId'> {
+interface RushRatingPageProps extends Omit<RushTabProps, 'accessToken' | 'viewerId' | 'refresh'> {
     tab?: string
+    period?: string
     userProfile?: UserProfile
 }
 
-export function RushRatingPage({ tab, userProfile, ...page }: RushRatingPageProps) {
+export function RushRatingPage({ tab, period, userProfile, ...page }: RushRatingPageProps) {
     const active = rushTabFor(tab)
+    const refresh = useRushRefresh()
     const tabProps: RushTabProps = {
         ...page,
         accessToken: userProfile?.accessToken ?? '',
         viewerId: userProfile?.id != null ? String(userProfile.id) : null,
+        refresh,
     }
 
     return (
@@ -27,9 +31,9 @@ export function RushRatingPage({ tab, userProfile, ...page }: RushRatingPageProp
             <h1 className="text-2xl font-bold text-foreground leading-tight shrink-0">Rush Rating</h1>
             <RushTabBar active={active} />
             {active === 'overall' && <OverallTab {...tabProps} />}
-            {active === 'month' && <MonthTab />}
-            {active === 'year' && <YearTab />}
-            {active === 'winners' && <WinnersTab />}
+            {active === 'month' && <MonthTab {...tabProps} period={period} />}
+            {active === 'year' && <YearTab {...tabProps} period={period} />}
+            {active === 'winners' && <WinnersTab {...tabProps} />}
         </div>
     )
 }

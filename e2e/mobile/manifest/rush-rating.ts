@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test'
-import { listed, rowsOf, shows } from './steps'
+import { listed, rowsOf, shows, steps, text } from './steps'
 import type { MobileRouteEntry, MobileSubView } from './types'
 
 function tab(id: string, label: string): MobileSubView {
     const current = (page: Page) => page.getByRole('navigation', { name: 'Rush Rating tabs' }).locator('[aria-current="page"]', { hasText: label })
-    return { id, label, path: `/rush-rating?tab=${id}`, ready: shows(current) }
+    return { id, label, path: `/rush-rating?tab=${id}`, ready: steps(shows(current), shows(page => text(page, 'Alpha'))) }
 }
 
 export const rushRating: MobileRouteEntry = {

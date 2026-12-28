@@ -1,10 +1,9 @@
-import { AlertTriangle, Search, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatTimeAgo } from '@/app/utils/format'
-import { Button } from '@/app/components/ui/button'
-import { PaginationBar } from '@/app/components/ui/pagination'
 import { ownRowOffPage } from './rankingView'
 import { RushRankingFace, RushRankingTable, type RushRankedRow, type RushRankingLayout } from './RushRankingTable'
+import { RushListPaging, RushLoadError, RushRefreshError } from './RushListParts'
 import { useRushRanking, type RushRankingOptions } from './useRushRanking'
 
 const EMPTY_MESSAGES = {
@@ -13,19 +12,15 @@ const EMPTY_MESSAGES = {
     empty: 'No ranked rushers yet.',
 }
 
-const TOUCH_SIZED_PAGINATION = cn(
-    'shrink-0 touch:[&>div>div]:flex-wrap',
-    'touch:[&_button]:min-h-11 touch:[&_button]:min-w-11 touch:[&_input]:min-h-11 touch:[&_select]:min-h-11',
-)
-
-interface RushRankingPanelProps<Row> extends RushRankingOptions<Row> {
+interface RushRankingPanelProps<Row, About> extends RushRankingOptions<Row, About> {
     layout: RushRankingLayout<Row>
+    emptyMessage?: string
 }
 
-export function RushRankingPanel<Row extends RushRankedRow>({ layout, ...options }: RushRankingPanelProps<Row>) {
-    const { state, onStateChange, cache, viewerId } = options
+export function RushRankingPanel<Row extends RushRankedRow, About>({ layout, emptyMessage = EMPTY_MESSAGES.empty, ...options }: RushRankingPanelProps<Row, About>) {
+    const { state, onStateChange, viewerId } = options.list
     const ranking = useRushRanking(options)
-    const { status } = ranking
+    const { cache, status } = ranking
 
     const setSearch = (search: string) => onStateChange(prev => ({ ...prev, search, currentPage: 1 }))
     const ownRow = ownRowOffPage(cache, viewerId, status)
@@ -64,51 +59,29 @@ export function RushRankingPanel<Row extends RushRankedRow>({ layout, ...options
                 )}
             </div>
 
-            {ranking.refreshFailed && (
-                <p role="alert" className="px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-sm shrink-0">
-                    The ranking could not be refreshed.
-                </p>
-            )}
+            {ranking.refreshFailed && <RushRefreshError>The ranking could not be refreshed.</RushRefreshError>}
 
             {ownRow && (
-                <section aria-label="Your place" className="p-3 bg-card/50 border border-accent-500/30 rounded-xl shrink-0">
+                <section aria-label={`Your place: ${layout.label}`} className="p-3 bg-card/50 border border-accent-500/30 rounded-xl shrink-0">
                     <RushRankingFace row={ownRow} layout={layout} viewerId={viewerId} />
                 </section>
             )}
 
             {status === 'error' ? (
-                <div role="alert" className="flex flex-col items-center justify-center gap-3 py-24 text-center">
-                    <AlertTriangle className="size-10 text-muted-foreground/30" />
-                    <p className="font-medium text-muted-foreground">The ranking could not be loaded.</p>
-                    <Button variant="secondary" onClick={ranking.retry} className="touch:h-11">Try again</Button>
-                </div>
+                <RushLoadError onRetry={ranking.retry}>The ranking could not be loaded.</RushLoadError>
             ) : (
                 <RushRankingTable
                     layout={layout}
                     rows={status === 'rows' ? cache.rows : []}
                     viewerId={viewerId}
                     loading={status === 'loading'}
-                    emptyMessage={status === 'loading' || status === 'rows' ? '' : EMPTY_MESSAGES[status]}
+                    emptyMessage={status === 'loading' || status === 'rows' ? '' : { ...EMPTY_MESSAGES, empty: emptyMessage }[status]}
                     placeholderRows={ranking.pageSize}
                     dimmed={ranking.turningPage}
                 />
             )}
 
-            {ranking.hasPages && (
-                <div className={TOUCH_SIZED_PAGINATION}>
-                    <PaginationBar
-                        page={ranking.page}
-                        totalPages={ranking.totalPages}
-                        pageSize={ranking.pageSize}
-                        totalForCount={cache.total}
-                        meta={state.search.trim() ? 'search' : undefined}
-                        pageSizePreference={state.pageSizePreference}
-                        autoPageSize={ranking.autoPageSize}
-                        onPageChange={currentPage => onStateChange(prev => ({ ...prev, currentPage }))}
-                        onPageSizeChange={pageSizePreference => onStateChange(prev => ({ ...prev, pageSizePreference, currentPage: 1 }))}
-                    />
-                </div>
-            )}
+            <RushListPaging ranking={ranking} state={state} onStateChange={onStateChange} />
         </>
     )
 }
