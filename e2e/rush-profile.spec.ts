@@ -233,6 +233,15 @@ test.describe('Rush tab', () => {
     })
 })
 
+async function drawnBox(drawing: Locator) {
+    let box = await drawing.boundingBox()
+    await expect.poll(async () => {
+        box = await drawing.boundingBox()
+        return box
+    }).not.toBeNull()
+    return box!
+}
+
 test.describe('rating graph', () => {
     for (const theme of ['classic', 'light']) {
         for (const { name, count, drawsLine } of [
@@ -252,8 +261,8 @@ test.describe('rating graph', () => {
 
                 const line = graph.locator('path.recharts-line-curve')
                 if (drawsLine) {
-                    const box = (await line.boundingBox())!
-                    const plot = (await graph.locator('.recharts-cartesian-grid').boundingBox())!
+                    const box = await drawnBox(line)
+                    const plot = await drawnBox(graph.locator('.recharts-cartesian-grid'))
                     expect(box.width).toBeGreaterThan(plot.width * 0.95)
                     expect(box.height).toBeGreaterThan(plot.height * 0.2)
                     expect((await line.getAttribute('d'))!.split('L').length).toBeLessThanOrEqual(400)
