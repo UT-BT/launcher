@@ -115,6 +115,22 @@ function phoneCaptions(page: Page): Locator {
     return page.locator('.run-compare-phone-captions')
 }
 
+const STABLE_FRAMES = 3
+
+async function stagePacked(page: Page) {
+    await expect(page.locator('.run-compare-cues.is-zones')).toBeVisible()
+    await page.waitForFunction(stableFrames => {
+        const packing = [...document.querySelectorAll('.run-compare-stage, .run-compare-tile, .run-compare-transport')]
+            .map(element => Object.values(element.getBoundingClientRect().toJSON()).join())
+            .join(';')
+        const state = window as unknown as { stagePacking?: { packing: string; frames: number } }
+        state.stagePacking = state.stagePacking?.packing === packing
+            ? { packing, frames: state.stagePacking.frames + 1 }
+            : { packing, frames: 0 }
+        return state.stagePacking.frames >= stableFrames
+    }, STABLE_FRAMES, { polling: 'raf' })
+}
+
 interface VideoClock {
     time: number
     paused: boolean
@@ -380,6 +396,7 @@ test.describe('the compare page on a wide screen', () => {
         await page.goto(compareUrl([DECL, SHX, CUBIC]))
 
         await expect(tiles(page)).toHaveCount(3)
+        await stagePacked(page)
         const boxes = await Promise.all([DECL, SHX, CUBIC].map(async racer => (await tile(page, racer.alias).boundingBox())!))
         const videos = await Promise.all([DECL, SHX, CUBIC].map(async racer => (await tile(page, racer.alias).locator('video').boundingBox())!))
         for (const [i, box] of boxes.entries()) {
