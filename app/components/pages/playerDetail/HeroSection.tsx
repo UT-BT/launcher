@@ -1,13 +1,14 @@
-import { Calendar, ExternalLink, ShieldAlert, Trophy, Activity, MapIcon, Clock, MessageSquare } from 'lucide-react'
+import { Gauge, ShieldAlert, Twitch, Trophy, Activity, MapIcon, Clock, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatAddedDate } from '@/app/utils/format'
 import { getAvatarBorderStyle, getTitleTextStyle } from '@/app/utils/titleStyles'
-import { avatarSizeFor, getAvatarUrl, type UserSummary } from '@/app/utils/api'
-import { MetaPill } from '@/app/components/shared/MetaPill'
+import { avatarSizeFor, getAvatarUrl, type UserSummary, type UserSummaryRush } from '@/app/utils/api'
 import { RecapProfileChip } from '@/app/components/recap/RecapProfileChip'
 import { PatreonBadge } from '@/app/components/shared/PatreonBadge'
 import { ROLE_LABELS } from '@/app/utils/roles'
 import { usePatreonTier } from '@/app/utils/patreon'
+import { formatRush } from '@/app/utils/rush'
+import { PLACE_LOOKS } from '@/app/components/pages/rushRating/kindLook'
 
 const AVATAR_PX = 128
 
@@ -19,6 +20,7 @@ interface HeroSectionProps {
     chart?: React.ReactNode
     actions?: React.ReactNode
     onChangeTitle?: () => void
+    onOpenRush?: () => void
 }
 
 function formatHoursShort(seconds: number): string {
@@ -39,47 +41,7 @@ function banUntilLabel(end: string | null | undefined): string | null {
     return formatAddedDate(end)
 }
 
-const POINTS_EXPLAINER = (
-    <div className="space-y-2 max-w-[260px]">
-        <div className="text-[10px] uppercase tracking-wider font-bold text-blue-200">
-            How points are calculated
-        </div>
-        <p className="text-xs text-foreground/85 leading-relaxed">
-            Points are awarded per map for your best verified cap. Higher medal tiers earn more.
-        </p>
-        <div className="space-y-1 mt-2 text-xs">
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-blue-300">World Record</span>
-                <span className="font-mono text-foreground/70">10 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-red-300">Champion</span>
-                <span className="font-mono text-foreground/70">8 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-yellow-300">Gold</span>
-                <span className="font-mono text-foreground/70">6 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-slate-200">Silver</span>
-                <span className="font-mono text-foreground/70">4 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-amber-500">Bronze</span>
-                <span className="font-mono text-foreground/70">2 pts</span>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-emerald-300">Certified</span>
-                <span className="font-mono text-foreground/70">1 pt</span>
-            </div>
-        </div>
-        <p className="text-[10px] text-muted-foreground leading-relaxed pt-1 border-t border-hairline/5">
-            Rank is global, sorted by total points.
-        </p>
-    </div>
-)
-
-export function HeroSection({ userId, summary, loading, isSelf, chart, actions, onChangeTitle }: HeroSectionProps) {
+export function HeroSection({ userId, summary, loading, isSelf, chart, actions, onChangeTitle, onOpenRush }: HeroSectionProps) {
     const profile = summary?.profile
     const title = profile?.active_title ?? null
     const alias = profile?.alias || (loading ? null : String(userId))
@@ -92,9 +54,7 @@ export function HeroSection({ userId, summary, loading, isSelf, chart, actions, 
     const banUntil = banUntilLabel(ban?.end)
 
     const counts = summary?.counts
-    const medals = summary?.medals
-    const rank = medals?.rank ?? 0
-    const points = medals?.points ?? 0
+    const rush = summary?.rush && summary.rush.rating > 0 ? summary.rush : null
 
     return (
         <div className="bg-card/30 border border-hairline/5 rounded-xl p-5 space-y-4 shrink-0">
@@ -169,44 +129,18 @@ export function HeroSection({ userId, summary, loading, isSelf, chart, actions, 
                         ) : null}
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap">
-                        {profile?.registered_at && (
-                            <MetaPill
-                                icon={Calendar}
-                                label="Joined"
-                                value={formatAddedDate(profile.registered_at)}
-                            />
-                        )}
-                        {(rank > 0 || points > 0) && (
-                            <MetaPill
-                                icon={Trophy}
-                                tone="blue"
-                                tooltip={POINTS_EXPLAINER}
-                            >
-                                {rank > 0 && (
-                                    <>
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">Rank</span>
-                                        <span className="font-mono tabular-nums font-semibold">#{rank.toLocaleString()}</span>
-                                    </>
-                                )}
-                                {rank > 0 && points > 0 && (
-                                    <span className="text-blue-300/40">·</span>
-                                )}
-                                {points > 0 && (
-                                    <>
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">Points</span>
-                                        <span className="font-mono tabular-nums font-semibold">{points.toLocaleString()}</span>
-                                    </>
-                                )}
-                            </MetaPill>
-                        )}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+                        {profile?.registered_at && <span>Joined {formatAddedDate(profile.registered_at)}</span>}
                         {profile?.twitch_url && (
-                            <MetaPill
-                                icon={ExternalLink}
-                                value="Twitch"
-                                tone="purple"
+                            <a
                                 href={profile.twitch_url}
-                            />
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex touch:min-h-11 items-center gap-1.5 font-medium text-purple-300 underline-offset-4 hover:underline"
+                            >
+                                <Twitch className="size-4" aria-hidden />
+                                Twitch
+                            </a>
                         )}
                         <RecapProfileChip userId={userId} />
                     </div>
@@ -240,7 +174,8 @@ export function HeroSection({ userId, summary, loading, isSelf, chart, actions, 
                 </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
+            <div className={cn('grid grid-cols-2 sm:grid-cols-3 gap-2', rush ? 'xl:grid-cols-[1fr_1.3fr_1fr_1fr_1fr_1fr]' : 'xl:grid-cols-5')}>
+                {rush && <RushStat rush={rush} onOpen={onOpenRush} />}
                 <HeroStat
                     icon={Activity}
                     label="Total Caps"
@@ -283,15 +218,38 @@ export function HeroSection({ userId, summary, loading, isSelf, chart, actions, 
     )
 }
 
-function HeroStat({ icon: Icon, label, value, subtext, accent }: {
+function RushStat({ rush, onOpen }: { rush: UserSummaryRush; onOpen?: () => void }) {
+    const ranked = rush.rank !== null
+    return (
+        <HeroStat
+            icon={Gauge}
+            label={ranked ? 'Rush Rank' : 'Rush Rating'}
+            value={ranked ? `#${formatRush(rush.rank)}` : formatRush(rush.rating)}
+            subtext={ranked ? `${formatRush(rush.rating)} Rush Rating` : undefined}
+            accent={PLACE_LOOKS[rush.rank ?? 0]?.text ?? 'text-accent-300'}
+            onClick={onOpen}
+        />
+    )
+}
+
+function HeroStat({ icon: Icon, label, value, subtext, accent, onClick }: {
     icon: typeof Activity
     label: string
     value: string | null
     subtext?: string
     accent: string
+    onClick?: () => void
 }) {
+    const Box = onClick ? 'button' : 'div'
     return (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-hairline/[0.02] border border-hairline/5">
+        <Box
+            type={onClick && 'button'}
+            onClick={onClick}
+            className={cn(
+                'flex items-center gap-2 px-3 py-2 rounded-md bg-hairline/[0.02] border border-hairline/5 text-left',
+                onClick && 'cursor-pointer transition-colors hover:border-hairline/20 hover:bg-hairline/5',
+            )}
+        >
             <Icon className={cn('size-4 shrink-0', accent)} />
             <div className="min-w-0 flex flex-col leading-tight">
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground leading-tight">{label}</span>
@@ -304,6 +262,6 @@ function HeroStat({ icon: Icon, label, value, subtext, accent }: {
                     <span className="text-[9px] text-muted-foreground/70 leading-tight mt-0.5">{subtext}</span>
                 )}
             </div>
-        </div>
+        </Box>
     )
 }

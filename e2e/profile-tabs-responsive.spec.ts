@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import type { Map as ApiMap, PlaytimeByMapRow, Record as WorldRecord, UserCapRow, UserPersonalBestRow } from '../app/utils/api'
+import type { Map as ApiMap, PlaytimeByMapRow, Record as WorldRecord, RushUserMap, UserCapRow, UserPersonalBestRow } from '../app/utils/api'
+import { rushRatingFixture } from '../app/utils/fixtures/rushRatingFixtures'
 import { horizontalOverflow } from './layout'
 
 const USER_ID = '1'
@@ -77,6 +78,20 @@ function mapRow(name: string, difficulty: number): ApiMap {
     }
 }
 
+function rushMap(map: string, place: number, seconds: number, points: number): RushUserMap {
+    return {
+        map,
+        place,
+        players: 40,
+        place_points: 100,
+        current_points: points,
+        cap_id: `rush-${place}`,
+        cap_time_seconds: seconds,
+        set_at: '2026-03-05T12:00:00+00:00',
+        age_days: place * 365,
+    }
+}
+
 const CAPS = [cap('a1', LONG_MAP, 'Bronze Medal', false, true), cap('a2', SHORT_MAP, 'Gold Medal', true, false)]
 const PERSONAL_BESTS = CAPS.map(personalBest)
 const DISALLOWED = [
@@ -87,6 +102,7 @@ const WORLD_RECORDS = [worldRecord('w1', LONG_MAP, 41.27), worldRecord('w2', SHO
 const PLAYTIME = [playtime(LONG_MAP, 360_000, 1250), playtime(SHORT_MAP, 1800, 3)]
 const UNCAPPED = [mapRow(LONG_MAP, 7), mapRow(SHORT_MAP, 2)]
 const AUTHORED = [mapRow(LONG_MAP, 5), mapRow(SHORT_MAP, 1)]
+const RUSH_MAPS = [rushMap(LONG_MAP, 1, 97.5, 50), rushMap(SHORT_MAP, 2, 52.25, 25)]
 
 const PROGRESSION = [
     { cap_id: 'w2', user_id: USER_ID, alias: 'Tester', cap_time_seconds: 1234.5, added: '2026-02-10T08:30:00Z', active_title: null },
@@ -105,6 +121,7 @@ const SUMMARY = {
     },
     recentCaps: [],
     recentWrs: [],
+    rush: { rating: 75, rank: 9, maps_counted: RUSH_MAPS.length },
 }
 
 interface ProfileTab {
@@ -140,6 +157,18 @@ const TABS: ProfileTab[] = [
         panel: [['Actions', null]],
         sortBy: 'Map',
         sortRequest: { path: `/v2/summary/user/${USER_ID}/caps`, field: ['sort', 'map'], direction: 'order' },
+    },
+    {
+        button: /^Rush$/,
+        list: 'Maps that count',
+        headers: ['Map', 'Place', 'Time', 'Age', 'Points'],
+        headersAt1280: ['Map', 'Place', 'Time', 'Age', 'Points'],
+        empty: 'No maps count towards the rating yet.',
+        card: SHORT,
+        face: ['00:52.250', '2 of 40 · 2 years', '100, now 25'],
+        panel: [],
+        sortBy: 'Place',
+        sortRequest: null,
     },
     {
         button: /^Disallowed/,
@@ -229,6 +258,7 @@ function emptyTabRead(url: URL): unknown {
     const path = apiPath(url)
     if (path === `/v2/summary/user/${USER_ID}/caps`) return { total: 0, items: [] }
     if (path === `/v2/summary/user/${USER_ID}/personal_bests`) return { total: 0, items: [] }
+    if (path === `/v2/rush/users/${USER_ID}/maps`) return { total: 0, rows: [] }
     if (path === '/v2/world_records' && url.searchParams.get('user') === USER_ID && !url.searchParams.has('count')) return []
     if (path === `/playtime/by_map/${USER_ID}`) return { total: 0, items: [] }
     if (path === `/caps/uncapped/${USER_ID}` && !url.searchParams.has('count')) return []
@@ -253,6 +283,9 @@ async function serveApi(page: Page) {
         }
         if (path === `/v2/summary/user/${USER_ID}/personal_bests`) return ok({ total: PERSONAL_BESTS.length, items: PERSONAL_BESTS })
         if (path === `/v2/summary/user/${USER_ID}/activity`) return ok({ items: [] })
+        if (path === `/v2/rush/users/${USER_ID}`) return ok({ ...rushRatingFixture('user'), user_id: USER_ID })
+        if (path === `/v2/rush/users/${USER_ID}/maps`) return ok({ total: RUSH_MAPS.length, rows: RUSH_MAPS })
+        if (path === `/v2/rush/users/${USER_ID}/history`) return ok(rushRatingFixture('userHistory'))
         if (path.startsWith('/v2/world_records/progression/')) return ok(PROGRESSION)
         if (path === '/v2/world_records' && url.searchParams.get('user') === USER_ID) {
             return ok(url.searchParams.has('count') ? { count: WORLD_RECORDS.length } : WORLD_RECORDS)

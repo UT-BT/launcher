@@ -1,0 +1,27 @@
+.rush-tone-month { --rush-tone: color-mix(in oklab, var(--color-yellow-500) 12%, transparent); }
+.rush-tone-rising { --rush-tone: color-mix(in oklab, var(--color-emerald-500) 12%, transparent); }
+.rush-tone-year { --rush-tone: color-mix(in oklab, var(--color-red-500) 13%, transparent); }
+.rush-tone-gold { --rush-tone: color-mix(in oklab, var(--color-yellow-500) 20%, transparent); }
+.rush-tone-silver { --rush-tone: color-mix(in oklab, var(--color-slate-300) 12%, transparent); }
+.rush-tone-bronze { --rush-tone: color-mix(in oklab, var(--color-amber-600) 15%, transparent); }
+.rush-tone-period { --rush-tone: color-mix(in oklab, var(--color-accent-500) 12%, transparent); }
+
+.rush-wash-down { background-image: linear-gradient(to bottom, var(--rush-tone), transparent 70%); }
+.rush-wash-corner { background-image: linear-gradient(to bottom right, var(--rush-tone), transparent 65%); }
+.rush-wash-across { background-image: linear-gradient(to right, var(--rush-tone), transparent 60%); }
+
+.rush-ring-gold {
+    background-image: linear-gradient(to bottom, #fef08a, #facc15, #d97706);
+    box-shadow: 0 0 36px rgb(250 204 21 / 0.35);
+}
+.rush-ring-silver { background-image: linear-gradient(to bottom, #f1f5f9, #cbd5e1, #64748b); }
+.rush-ring-bronze { background-image: linear-gradient(to bottom, #fcd34d, #d97706, #92400e); }
+
+.rush-numeral { font-size: 6rem; }
+.rush-numeral-first { font-size: 9rem; }
+.rush-numeral-compact { font-size: 4.5rem; }
+
+.rush-skeleton { height: 18rem; }
+.rush-skeleton-first { height: 20rem; }
+.rush-skeleton-compact { height: 13rem; }
+.rush-skeleton-compact-first { height: 15rem; }

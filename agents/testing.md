@@ -93,7 +93,7 @@ add `-t "<test name>"`. `npm test -- pickBan` runs every file whose path contain
 ### Golden contract fixtures
 
 Each area under `app/utils/fixtures/` (`eventStats/`, `mapUploads/`, `pickBanVeto/`,
-`runCompare/`, `serverConfig/`, `serverControl/`, `streamSides/`) holds API responses as JSON,
+`runCompare/`, `rushRating/`, `serverConfig/`, `serverControl/`, `streamSides/`) holds API responses as JSON,
 frozen byte for byte. `runCompare/` holds the pairwise comparison bodies and the team comparison
 bodies (`team_compare_*.json`), each a copy of the API's own contract example
 ([api.md](api.md#team-comparison)):
@@ -380,6 +380,8 @@ what the views return, so a story rule goes into the view's test first.
   does it file-wide).
 - **Opt-ins.** `recap-entry.spec.ts` clears the seeded seen keys once per tab (a sessionStorage
   flag) and overrides `navigator.webdriver` the way `champions-celebration.spec.ts` does.
+- **Rush popups.** `rush-title-prompt.spec.ts` and `rush-year-celebration.spec.ts` opt back in the
+  same way; every other spec sees neither popup ([rush-rating.md](features/rush-rating.md)).
 - **Harness pages.** `e2e/storyPlayerHarness.html` + `.tsx` mounts the real `StoryPlayer` with five
   synthetic slides (records `onSlide`, `onFinish`, `onClose` on `window.storyHarness`);
   `e2e/recapFrameHarness.html` + `.tsx` mounts one test-only slide that fills every frame row for
@@ -666,6 +668,11 @@ recording holds. Their sets are built in code in
 | `home-signed-in` | `signed-in.ts` | the viewer's summary, caps history, medal hunt and reviews to write, and their `/sync/me` body from `friends.ts` (plain JSON, no envelope: four friends, two playing, two requests received, one sent, one block), over the recorded `home` set |
 | `maps-signed-in` | `maps-signed-in.ts` | the viewer's best caps on the first page's maps and two of their own reviews, over the recorded `maps` set |
 | `recap` | `recap.ts` | an anonymous live Recap status, the `community-2026` story and the `full` player story from the app's synthetic Recap fixtures, for the three Recap routes |
+| `rush-rating` | `rush.ts` | the `/v2/rush` reads for the Rush Rating page, built from the `rushRating/` golden fixtures |
+
+`rush.ts` also exports `withRush`, which `fixtures/index.ts` applies to every set: the sets named
+in `EXTENDED_SETS` get the `/v2/rush` reads and the Rush fields on their Players, player summary
+and cap detail bodies, so a recorded set needs no new recording for them.
 
 - Builders are typed with the app's API types, so a contract change breaks `typecheck:e2e`.
 - Identities are synthetic: long player ids start `9000000000` (`syntheticId`), the reused golden
@@ -868,7 +875,7 @@ spec that is red today is marked `test.fail()`, with a note naming the ticket th
   A server card keeps name, players n/max, flag and status on its face, and its panel lists the
   player and spectator names with the spectator count. A sort field and direction picked on the
   Servers and Players cards reorder the cards (Players: the request carries the new sort) and show
-  as the header's `aria-sort` at 1920 px. The Players face holds rank, points and WRs; the panel
+  as the header's `aria-sort` at 1920 px. The Players face holds Rush rank, Rush Rating and WRs; the panel
   lists Role, the four medal counts and Member Since, and the card sort every sortable column,
   although the medals and Member Since are hidden on the table by default. At 844×390 the Players
   table stays a table with its five shown columns rather than switching to cards for the hidden
@@ -895,7 +902,7 @@ spec that is red today is marked `test.fail()`, with a note naming the ticket th
   WebKit has no multi-touch input, so there the spread is synthetic pointer events on the frame.
   The double tap uses the touchscreen on both engines. `e2e/map-screenshot-viewer.spec.ts`
   checks that desktop keeps the plain hero and that Change still opens the screenshot editor.
-- `tap-tooltips.spec.ts`: a tap on the Rank pill of a player's page opens its tooltip; a tap on the
+- `tap-tooltips.spec.ts`: a tap on the Rush rank pill of a player's page opens its tooltip; a tap on the
   page heading, a second tap on the pill, and a scroll made by code each close it. A tap on the
   disabled Watch in an unverified cap's card panel opens "No replay — cap not verified" and stays on
   the page. Signed in with a team of their own, a viewer of an open team sees Join disabled with
@@ -953,7 +960,7 @@ spec that is red today is marked `test.fail()`, with a note naming the ticket th
   queue card keeps match, status and its actions, with stage, schedule, streamer and Ready / Online
   in the panel, and Open Page opens the match page. Both manage cards' bodies open the match page.
 - `leaderboard-cards.spec.ts`: the map leaderboards on a phone. A solo card shows rank, medal and
-  time on its face and Team, Date, Watch replay and Download demo in its panel; Watch opens the
+  time on its face and Points, Team, Date, Watch replay and Download demo in its panel; Watch opens the
   replay video and Download fetches the card's demo (the demo read is routed in the spec). The
   card sort flips the shown ranks, and a field picked on the cards shows as the header's
   `aria-sort` at 1920 px. A team card's panel holds Status and Date, and its sort lists Rank, Team

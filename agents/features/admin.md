@@ -23,6 +23,7 @@ Paths starting `admin/` are under `app/components/pages/`.
 | `e2e/admin-streamers.spec.ts`, `e2e/admin-maps-video.spec.ts`, `e2e/admin-featured-tags.spec.ts`, `e2e/admin-server-operations.spec.ts` | Playwright with a mocked staff session |
 | `e2e/mobile/admin-cards.spec.ts` | the phone cards of the tiered admin tables ([Tables on phones](#tables-on-phones)) |
 | `e2e/recap-admin.spec.ts` | the Recap owner page on a stubbed API, owner and non-owner |
+| `e2e/admin-ban-category.spec.ts` | the ban category in the user dialog, and a system row in the audit log |
 
 ## Access
 
@@ -174,6 +175,21 @@ always lists them. Both render `ExpandedDetail`, with Roll back.
 Hidden columns: `tbl.responsiveColumns` returns every column, and marks the ones a user hid
 through the Columns menu `hiddenByUser`. The table skips them; the card panel and the card sort
 still list them, since the Columns menu is hidden on cards.
+
+## Bans
+
+User Management's user dialog (`sections/UserDetailModal.tsx`) bans a player. Every ban has a
+`category`, `cheating` ("Cheating") or `other` ("Other").
+
+- **Issuing.** Neither is preselected, and the Ban button stays disabled until one is picked, next
+  to a reason and a length. Picking Cheating warns "The player loses every Rush title and trophy
+  they have won, and lifting the ban does not give them back.", in the form and again in the
+  confirmation.
+- **Changing.** Every active ban is listed with its own category radios (a ban that arrives
+  without one reads Other). A change asks first, with the same warning for Cheating, and sends
+  `updateBanCategory` (`PATCH /admin/bans/<ban id>`).
+- **Removing** lifts all of the player's active bans at once ("Remove all N active bans").
+- The dialog shows "Loading…" after it opens or switches player, never the previous player's data.
 
 ## Map authors
 
@@ -423,8 +439,8 @@ The tags the in-game mapvote lists first, in this order, for events and seasons.
   first 8 characters of its id. The row's tooltip keeps the server-written summary.
 - The game password never shows as a value. The diff shows `game_password` as "Changed" on a
   settings change and "Hidden" on a seed, whatever the row holds.
-- A row with no actor (`actor_id` and `actor_alias` null) was written by the system. The row,
-  the card and the expanded detail show "System", with no role badge.
+- A row with no `actor_id`, whose `actor_alias` is null or `System`, was written by the system
+  (`isSystemActor`). The row, the card and the expanded detail show "System", with no role badge.
 - Roll back shows when the server says `can_rollback`; the server re-checks roles. A
   `server.ruleset` rollback asks for a required reason and sends it as `{reason}`. When the
   answer lists `skipped: ["game_password"]`, the section says "Rolled back. The game password

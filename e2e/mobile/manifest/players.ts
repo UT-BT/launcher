@@ -11,7 +11,7 @@ export const players: MobileRouteEntry = {
     storage: seen('utbt:playersPageTutorial:v1'),
     ready: listed({
         heading: 'Players',
-        rows: data => rowsOf(data.api('/v2/players', 'limit=10&offset=0&order=asc&sort=rank')),
+        rows: data => rowsOf(data.api('/v2/players', 'limit=10&offset=0&order=asc&sort=rush_rank')),
         label: row => row.alias,
         empty: 'No players found.',
     }),

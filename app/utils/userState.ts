@@ -16,6 +16,7 @@ const SYNCED_KEYS = new Set([
     'utbt:celebrationsSeen:v1',
     'utbt:recapPopupSeen:v1',
     'utbt:recapBannerDismissed:v1',
+    'utbt:rushTitlesAsked:v1',
 ])
 
 export function isSyncedKey(key: string): boolean {

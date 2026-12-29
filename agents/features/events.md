@@ -554,7 +554,10 @@ When an event ends, every visitor gets one celebratory popup with its podium, on
 - **Automated browsers never see it.** `isAutomatedBrowser()` (`navigator.webdriver`) keeps it out of
   every e2e and mobile-suite run, which talk to the live API; `e2e/champions-celebration.spec.ts` opts back
   in by overriding `webdriver`. `CELEBRATION_SHOTS_DIR=<dir>` makes that spec save preview frames.
-- **The popup** (`ChampionsCelebration.tsx`, lazy, its CSS alongside) is a `useModalBehaviour` overlay in
+- **The popup** (`ChampionsCelebration.tsx`, lazy) is drawn on `CelebrationStage.tsx`, a
+  `useModalBehaviour` overlay with its CSS, with the pieces in `celebrationParts.tsx`; the
+  [Rusher of the Year celebration](rush-rating.md#rusher-of-the-year) shares both, and the same host
+  shows it after this one. The popup is in
   the broadcast language of the post-match Winner scene ([stream-kit.md](stream-kit.md)): `font-pickban`
   display type (the host waits up to `FONT_WAIT_MS` for `BROADCAST_FONTS` so the name never flashes in the
   system face), the pick/ban gold `PICK_BAN_HUES.gold` for glows, `tint()` washes and a masked grid on a
@@ -573,7 +576,9 @@ When an event ends, every visitor gets one celebratory popup with its podium, on
 The Recap's one-time popup is armed the same way (same delayed `Suspense`, automated-browser skip,
 synced-state wait and seen key written on open; [recap.md](recap.md#entry-points-and-sources)).
 Nothing orders the two: if a celebration and a featured Recap year are both due, a first-time
-visitor sees both popups stacked. The story's cup slide reuses `getMedalIcon` and `PlayerInfo`.
+visitor sees both popups stacked. The Rusher of the Year celebration does wait: it opens only once
+no other dialog has been open for 1.5 s. The story's cup slide reuses `getMedalIcon` and
+`PlayerInfo`.
 
 ## Adding an event tab
 

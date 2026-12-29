@@ -18,7 +18,8 @@ only Home, in [styling.md](../styling.md#seasonal-theme).
 | `app/components/pages/Home.tsx` | the page: `HomePageCaches`, the main parallel load, Refresh, the layout, the modals, Join/Spec through `useServerJoin` |
 | `home/SpotlightSection.tsx` | the section frame: title, tick colour (from `ACCENTS` in `Home.tsx`), optional "See All" `NavLink` |
 | `home/YouDoorway.tsx`, `CommunityStatsRow.tsx` | top row: profile card with Change title; Players and Maps totals with online / new links |
-| `home/PersonalProgressSnapshot.tsx`, `capItAllProgress.ts` | Your Progress tiles; `capItAllTiles`, the Cap It All tiles' values from the user summary |
+| `home/PersonalProgressSnapshot.tsx`, `capItAllProgress.ts`, `rushProgress.ts` | Your Progress tiles; `capItAllTiles` and `rushTiles`, the Cap It All and Rush tiles' values from the user summary |
+| `home/RushTitlesCard.tsx`, `rushTitles.ts` | the [Rush titles card](#rush-titles-card): its reads and row view (`rushTitles.test.ts`) |
 | `home/AchievementProgressPreview.tsx` | the six achievements closest to their next tier |
 | `home/MedalHuntCard.tsx` | Medal Hunt: client-side filters, sort and paging, hidden maps, replay picker |
 | `app/utils/medalHunt.ts` | pure row normalisation; `medalHunt.fixture.json` + `medalHunt.test.ts` pin the server contract |
@@ -31,6 +32,7 @@ only Home, in [styling.md](../styling.md#seasonal-theme).
 | `home/SeasonalThemeNotice.tsx`, `seasonalNoticeStorage.ts` | the one-time [new-theme notice](#new-theme-notice); its key, dismissal and visibility rule |
 | `e2e/seasonal-notice.spec.ts` | Playwright: the notice shows on Classic, "Try it" and × retire it across a reload, picking Seasonal retires it, never on a saved Seasonal, 360 px fit and 44 px targets |
 | `e2e/home-freshness.spec.ts` | Playwright: the News New pill, a reviewed map leaving Maps to Review, the step back from an emptied page, the silent revisit of cached reviews and counts |
+| `e2e/rush-home.spec.ts` | Playwright: the Rush tiles and the Rush titles card |
 
 ## What renders for whom
 
@@ -48,11 +50,12 @@ Signed in, top to bottom, two widgets per row:
 5. Medal Hunt · Hottest Maps
 6. Newest Maps · Maps to Review
 7. Latest World Records · Your Latest Caps
+8. [Rush titles](#rush-titles-card), full width (only once there is something to show)
 
 Signed out on the web: a "Make UTBT yours" sign-in strip and the community stats, then
 `anonymousSections` (Latest News when present, Your Favorite Servers as a sign-in prompt,
 Hottest Maps, Newest Maps, Latest World Records), two-up with the last one widened when the
-count is odd. On desktop (no `capabilities.anonymousBrowse`) a signed-out Home shows only a
+count is odd, then the Rush titles card. On desktop (no `capabilities.anonymousBrowse`) a signed-out Home shows only a
 log-in message.
 
 Personal widgets live only in the signed-in branch and take `userProfile.accessToken`.
@@ -67,9 +70,9 @@ Personal widgets live only in the signed-in branch and take `userProfile.accessT
   Try Again). Every other feed has a `.catch` to an empty value, so it degrades its own widget.
 - **Cached data renders at once and the main load runs anyway** (stale-while-revalidate).
 - **Self-fetching widgets keep their data in `caches`**: Medal Hunt rows (`medalHunt`), the
-  community counts (`mapsCount`, `playersCount`) and the first Maps to Review page
-  (`pendingReviews`). Medal Hunt, the counts and Maps to Review render what is cached at once
-  and refetch in the background on every mount and every `refreshKey` bump, without a
+  community counts (`mapsCount`, `playersCount`), the first Maps to Review page
+  (`pendingReviews`) and the Rush titles (`rushTitles`). Medal Hunt, the counts, Maps to Review
+  and the Rush titles render what is cached at once and refetch in the background on every mount and every `refreshKey` bump, without a
   skeleton or spinner over the shown data. A failed count refetch keeps the cached count.
 - **Not cached**: the closing-soon strip (refetched each mount), Maps to Review pages after
   the first, and Medal Hunt's filters, sort and page (component state, reset on every visit).
@@ -78,7 +81,8 @@ Personal widgets live only in the signed-in branch and take `userProfile.accessT
   forced by Refresh.
 - **Refresh** is throttled by `useRefreshCooldown` (3 s). It nulls `medalHunt`, `mapsCount`,
   `playersCount` and `pendingReviews`, reruns `loadData`, forces achievements, and bumps
-  `refreshKey` / `reviewsRefreshKey`, which children watch.
+  `refreshKey` / `reviewsRefreshKey`, which children watch. It leaves `rushTitles` in place: the
+  card keeps showing while `refreshKey` makes it read again.
 - A submitted review (`ReviewModal.onSuccess`) reruns `loadData` and bumps
   `reviewsRefreshKey`; `MapsToReviewCard` refetches its current page, so the reviewed map
   leaves the list without Refresh. A page left empty by the refetch steps back to the last
@@ -98,8 +102,12 @@ Personal widgets live only in the signed-in branch and take `userProfile.accessT
   `spectateSeconds`; the grid shows the first six.
 - `GET /v2/summary/pending_reviews?limit&offset` (`fetchPendingReviews`) →
   `{ total, items }`, paged by the server, five per page on Home.
-- `GET /v2/summary/user/<id>` (`fetchUserSummary`) → `medals`, `counts` and `capItAll` for
-  Your Progress, and the doorway's WR pill.
+- `GET /v2/summary/user/<id>` (`fetchUserSummary`) → `medals`, `counts`, `capItAll` and `rush`
+  for Your Progress, and the doorway's WR pill.
+- `GET /v2/rush/winners` (`fetchRushWinners`, `limit: 1`) → the current title `holders` and the
+  `provisional` winners of an ended, not yet awarded period. With provisional winners the card
+  also reads that period (`fetchRushPeriod`) for its `awards_at`
+  ([rush-rating.md](rush-rating.md#periods-and-awards)).
 - `capItAll` and Medal Hunt: [api.md](../api.md). Upcoming prediction markets:
   [events.md](events.md).
 
@@ -107,8 +115,11 @@ Personal widgets live only in the signed-in branch and take `userProfile.accessT
 
 ### Your Progress
 
-Nine tiles, all from `fetchUserSummary`, so they load and refresh with the main load. A
-medal rank of `0` reads "Unranked".
+Nine tiles, all from `fetchUserSummary`, so they load and refresh with the main load.
+
+The Rush Rank and Rush Rating tiles read the summary's `rush` through `rushTiles`
+(`rushProgress.ts`): a `rank` of `null` reads "Unranked", a rating of zero reads "—", and a
+summary without `rush` shows both as `—` with "Currently unavailable".
 
 The Cap It All rank and Team Maps Capped tiles read the summary's `capItAll` through
 `capItAllTiles` (`capItAllProgress.ts`): a `rank` of `null` reads "Unranked", and a summary
@@ -116,6 +127,18 @@ whose `capItAll` is missing or malformed (`null` after `fetchUserSummary`) shows
 with "Currently unavailable", never a made-up zero or rank. `capItAllProgress.test.ts` feeds
 the ranked, unranked, rankless and missing responses in `capItAllProgress.fixture.json`
 through `fetchUserSummary`.
+
+### Rush titles card
+
+A "Rusher of the Month" section, last on Home, signed in or out, loaded as its own lazy chunk. It
+has one tile per title (Rusher of the Month, Rising Rusher, Rusher of the Year) with the period,
+the player and the score or rating gained, and a Past Winners link to
+`/rush-rating?tab=winners`.
+
+- A provisional winner replaces the holder of the same title and carries a "Provisional" chip;
+  under the tiles, "The titles are awarded on …" gives the time in the viewer's time zone.
+- It renders nothing until there is a holder or a provisional winner, so it leaves no gap, and it
+  has no loading or error state: a failed read keeps what is cached.
 
 ### Achievement Progress
 
@@ -221,7 +244,8 @@ nothing cached stays a skeleton.
   partner is conditional ([web-target.md](../web-target.md)).
 - Each widget draws its own loading and empty states inside the card shell
   (`bg-card/30 border border-hairline/5 rounded-xl`, an icon and one line). Only the strips in the
-  banner slot (closing-soon, the Recap banner, the new-theme notice) return `null`.
+  banner slot (closing-soon, the Recap banner, the new-theme notice) and the Rush titles card
+  return `null`.
 - Bound each widget's height so paired sections stay level: lists cap at five rows, Medal Hunt
   and Maps to Review page, News shows two and scrolls, Favorite servers scrolls past a max
   height, Achievement Progress scrolls below `sm`.

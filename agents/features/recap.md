@@ -69,7 +69,8 @@ Nothing appears while `status` is `null`.
   `isAutomatedBrowser()`, waits for the status to settle and for `userStateSettled()` (at most 4 s), then
   checks and writes `utbt:recapPopupSeen:v1` before showing a `Modal`. When the first page of the session
   is the story itself, the year is marked seen and no popup shows. Nothing coordinates it with the
-  champions popup: if both are due they stack.
+  champions popup: if both are due they stack. The
+  [Rusher of the Year celebration](rush-rating.md#rusher-of-the-year) waits for it to close.
 - **Banner dismissal** writes `utbt:recapBannerDismissed:v1`; the banner subscribes to the key, so a
   dismissal on another device hides it once synced state arrives.
 - **Profile chip** (`RecapProfileChip.tsx`, in `HeroSection`'s pill row): it asks for years only after a

@@ -211,7 +211,7 @@ function userDetail(id: string): AdminUserDetail {
         flag: person(index).flag,
         twitch_url: 'https://twitch.tv/example',
         cap_count: 412,
-        active_bans: row.banned ? [{ id: 'ban-1', reason: 'Repeated griefing on public servers', start: daysAgo(3), end: daysAgo(-7) }] : [],
+        active_bans: row.banned ? [{ id: 'ban-1', reason: 'Repeated griefing on public servers', start: daysAgo(3), end: daysAgo(-7), category: 'other' }] : [],
         warns: Array.from({ length: row.warn_count }, (_, warn) => ({ id: `warn-${warn}`, reason: 'Spawn blocking', warned_at: daysAgo(20 + warn) })),
         titles: [{ title_id: TITLE.id, name: TITLE.name, rarity: TITLE.rarity, color: TITLE.color, color_r: TITLE.color_r, color_g: TITLE.color_g, color_b: TITLE.color_b, selected: true }],
         ip_history: Array.from({ length: 4 }, (_, ip) => ({ value: documentationIp(index * 4 + ip), count: 40 - ip * 9, last_seen: daysAgo(ip) })),

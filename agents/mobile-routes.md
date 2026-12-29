@@ -17,7 +17,7 @@ doesn't run on the surfaces it names.
 | `maps` | `maps` | public | `/maps` | `maps` | 1 | 3 |
 | `maps-detail` | `maps-detail` | public | `/maps/CTF-BT-HumanResources` | `maps-detail` | 4 | 7 |
 | `players` | `players` | public | `/players` | `players` | 0 | 1 |
-| `player-detail` | `player-detail` | public | `/players/778035658224697377` | `player-detail` | 7 | 5 |
+| `player-detail` | `player-detail` | public | `/players/778035658224697377` | `player-detail` | 8 | 5 |
 | `teams` | `teams` | public | `/teams` | `teams` | 0 | 0 |
 | `team-detail` | `team-detail` | public | `/teams/9ca5c141-f968-4bf1-b05f-2bd2af0611b3` | `team-detail` | 0 | 0 |
 | `events` | `events` | public | `/events` | `events` | 0 | 0 |
@@ -26,6 +26,7 @@ doesn't run on the surfaces it names.
 | `event-team` | `event-team` | public | `/events/2v2-cup-2026/teams/01c942d8-95ac-49cd-85be-791b18e24b86` | `event-team` | 0 | 0 |
 | `world-records` | `world-records` | public | `/world-records` | `world-records` | 1 | 2 |
 | `cap-it-all` | `cap-it-all` | public | `/cap-it-all` | `cap-it-all` | 0 | 0 |
+| `rush-rating` | `rush-rating` | public | `/rush-rating` | `rush-rating` | 3 | 0 |
 | `cap-detail` | `cap-detail` | public | `/caps/258021df-51b1-4ed3-99cc-62d4e75892a7` | `cap-detail` | 2 | 1 |
 | `team-cap-detail` | `team-cap-detail` | public | `/team-caps/2ac2a87f-1030-45ed-b281-bdcbf926717d` | `team-cap-detail` | 1 | 1 |
 | `achievements` | `achievements` | public | `/achievements` | `achievements` | 0 | 0 |
@@ -149,7 +150,7 @@ No skipped rules.
 ### Skipped rules
 
 - `tap-targets-44px` on `maps-detail/compare-selection`, its modals and its stress variants: the page around the selection keeps the small targets every maps-detail surface is ledgered for; the checkbox labels and the Compare button are 44 px, pinned by e2e/map-compare-selection.spec.ts
-- `axe-critical-serious` on `maps-detail/compare-selection`, its modals and its stress variants: on a landscape phone the table keeps the unnamed Watch and Download buttons every maps-detail surface is ledgered for at 915x412; the selection adds only named checkboxes and the Compare button
+- `axe-critical-serious` on `maps-detail/compare-selection`, its modals and its stress variants: on a landscape phone the table keeps the unnamed Watch and Download buttons every maps-detail surface is ledgered for at 956x440; the selection adds only named checkboxes and the Compare button
 
 ## players
 
@@ -187,6 +188,7 @@ No skipped rules.
 
 | Surface | Label | Reached by | Stress variant (PR subset) |
 |---|---|---|---|
+| `player-detail/rush` | Rush | a step on `/players/778035658224697377` | none |
 | `player-detail/disallowed` | Disallowed | a step on `/players/778035658224697377` | none |
 | `player-detail/personal-bests` | Personal Bests | a step on `/players/778035658224697377` | `long-text` |
 | `player-detail/world-records` | World Records | a step on `/players/778035658224697377` | `most-columns` |
@@ -382,6 +384,31 @@ No skipped rules.
 ### Sub-views
 
 No sub-views.
+
+### Modals
+
+No modals.
+
+### Skipped rules
+
+No skipped rules.
+
+## rush-rating
+
+- **View:** `rush-rating`
+- **Tier:** public
+- **Path:** `/rush-rating`
+- **Fixture set:** `rush-rating`
+- **Stress variant (PR subset):** `long-text`
+- **Decorative columns:** none
+
+### Sub-views
+
+| Surface | Label | Reached by | Stress variant (PR subset) |
+|---|---|---|---|
+| `rush-rating/month` | This Month | URL `/rush-rating?tab=month` | none |
+| `rush-rating/year` | This Year | URL `/rush-rating?tab=year` | none |
+| `rush-rating/winners` | Past Winners | URL `/rush-rating?tab=winners` | none |
 
 ### Modals
 

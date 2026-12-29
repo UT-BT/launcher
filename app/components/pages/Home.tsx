@@ -30,6 +30,7 @@ import { AchievementProgressPreview } from './home/AchievementProgressPreview'
 import { FavoriteServersCard } from './home/FavoriteServersCard'
 import { MedalHuntCard } from './home/MedalHuntCard'
 import { ClosingSoonBanner } from './home/ClosingSoonBanner'
+import type { RushTitles } from './home/rushTitles'
 import { useRecapStatus } from '@/app/components/recap/RecapStatusProvider'
 import { capabilities, fetchGatewayServers } from '@/app/platform'
 import { requestLogin } from '@/app/components/shared/AuthRequiredModal'
@@ -40,6 +41,10 @@ const ReplayVideoModal = lazy(() => import('@/app/components/shared/ReplayVideoM
 const RecapBanner = lazy(() => import('@/app/components/recap/recapEntryPoints').then(m => ({ default: m.RecapBanner })))
 const SeasonalThemeNotice = lazy(() => import('./home/SeasonalThemeNotice').then(
     m => ({ default: m.SeasonalThemeNotice }),
+    () => ({ default: () => null }),
+))
+const RushTitlesCard = lazy(() => import('./home/RushTitlesCard').then(
+    m => ({ default: m.RushTitlesCard }),
     () => ({ default: () => null }),
 ))
 
@@ -54,6 +59,7 @@ const ACCENTS: Record<string, SectionAccent> = {
     medalHunt: { tick: 'bg-red-500 shadow-[0_0_10px_rgba(248,113,113,0.65)]' },
     achievements: { tick: 'bg-emerald-400' },
     favoriteServers: { tick: 'bg-violet-400' },
+    rushTitles: { tick: 'bg-amber-400' },
 }
 
 export interface HomePageCaches {
@@ -67,6 +73,7 @@ export interface HomePageCaches {
     mapsCount: number | null
     playersCount: number | null
     pendingReviews: PendingReviewsPage | null
+    rushTitles: RushTitles | null
     lastRefreshIso: string | null
 }
 
@@ -81,6 +88,7 @@ export const DEFAULT_HOME_CACHES: HomePageCaches = {
     mapsCount: null,
     playersCount: null,
     pendingReviews: null,
+    rushTitles: null,
     lastRefreshIso: null,
 }
 
@@ -203,6 +211,10 @@ export function Home({
 
     const handlePendingReviewsLoaded = useCallback((page: PendingReviewsPage) => {
         onCachesChange(prev => ({ ...prev, pendingReviews: page }))
+    }, [onCachesChange])
+
+    const handleRushTitlesLoaded = useCallback((titles: RushTitles) => {
+        onCachesChange(prev => ({ ...prev, rushTitles: titles }))
     }, [onCachesChange])
 
     useRegisterPageRefresh({
@@ -543,6 +555,16 @@ export function Home({
                     </SpotlightSection>
                 </div>
                 </>)}
+                <Suspense fallback={null}>
+                    <RushTitlesCard
+                        accent={ACCENTS.rushTitles}
+                        accessToken={userProfile?.accessToken}
+                        viewerId={userProfile?.id}
+                        refreshKey={refreshKey}
+                        titles={caches.rushTitles}
+                        onTitlesLoaded={handleRushTitlesLoaded}
+                    />
+                </Suspense>
             </div>
 
             {userProfile && (<>

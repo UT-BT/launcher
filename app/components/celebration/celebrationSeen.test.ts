@@ -52,6 +52,15 @@ describe('celebration seen state', () => {
         expect(seen.hasSeenCelebration('keyrun-2026')).toBe(true)
     })
 
+    it('remembers a rusher of the year beside the cups', async () => {
+        const { seen, localStorage } = await freshModule({ 'utbt:celebrationsSeen:v1': JSON.stringify(['2v2-cup-2027']) })
+        expect(seen.hasSeenCelebration('rush-2027')).toBe(false)
+        seen.markCelebrationSeen('rush-2027')
+        expect(seen.hasSeenCelebration('rush-2027')).toBe(true)
+        expect(seen.hasSeenCelebration('rush-2028')).toBe(false)
+        expect(JSON.parse(localStorage.values.get(seen.CELEBRATIONS_SEEN_KEY)!)).toEqual(['2v2-cup-2027', 'rush-2027'])
+    })
+
     it('reads a damaged value as nothing seen', async () => {
         const { seen } = await freshModule({ 'utbt:celebrationsSeen:v1': JSON.stringify({ slug: 'x' }) })
         expect(seen.hasSeenCelebration('x')).toBe(false)

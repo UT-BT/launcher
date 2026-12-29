@@ -32,7 +32,7 @@ export function buildSteps(refs: StepRefs, actions: StepActions): TutorialStep[]
         {
             id: 'sort',
             title: 'Sort columns',
-            body: 'Click any column header to sort by it — rank, points, medals, and more. Click again to reverse direction.\n\nThe list starts sorted by rank, best players first.',
+            body: 'Click any column header to sort by it — Rush Rank, Rush Rating, world records, and more. Click again to reverse direction.\n\nThe list starts sorted by Rush Rank, best players first.',
             targetRef: refs.sortHeaderRef as React.RefObject<HTMLElement | null>,
             onEnter: () => {
                 // Lift the sticky header above the tutorial dim overlay for this step.

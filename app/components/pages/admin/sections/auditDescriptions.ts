@@ -51,7 +51,7 @@ export function auditDiffRow(key: string, before: unknown, after: unknown): Audi
 }
 
 export function isSystemActor(e: Pick<AuditEntry, 'actor_id' | 'actor_alias'>): boolean {
-  return !e.actor_id && !e.actor_alias
+  return !e.actor_id && (!e.actor_alias || e.actor_alias === SYSTEM_ACTOR)
 }
 
 export function auditActorName(e: Pick<AuditEntry, 'actor_id' | 'actor_alias'>): string {

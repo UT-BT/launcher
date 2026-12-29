@@ -3,6 +3,7 @@ export const PAGE_LOADERS = {
     maps: () => import('@/app/components/pages/MapsPage').then(m => ({ default: m.MapsPage })),
     players: () => import('@/app/components/pages/PlayersPage').then(m => ({ default: m.PlayersPage })),
     'cap-it-all': () => import('@/app/components/pages/CapItAllPage').then(m => ({ default: m.CapItAllPage })),
+    'rush-rating': () => import('@/app/components/pages/rushRating/RushRatingPage').then(m => ({ default: m.RushRatingPage })),
     'world-records': () => import('@/app/components/pages/WorldRecordsPage').then(m => ({ default: m.WorldRecordsPage })),
     achievements: () => import('@/app/components/pages/AchievementsPage').then(m => ({ default: m.AchievementsPage })),
     teams: () => import('@/app/components/pages/TeamsPage').then(m => ({ default: m.TeamsPage })),

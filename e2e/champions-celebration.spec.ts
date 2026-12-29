@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { historyAtPageEntry } from './layout'
 import type { Celebration } from '../app/utils/api'
 
 const SHOTS_DIR = process.env.CELEBRATION_SHOTS_DIR
@@ -120,6 +121,7 @@ test('a visitor sees the champions once, and never again', async ({ page, contex
     await popup.getByRole('button', { name: 'Close' }).first().click()
     await expect(popup).toBeHidden()
 
+    await historyAtPageEntry(page)
     await page.reload()
     await page.waitForTimeout(SETTLE_MS)
     await expect(dialog(page)).toBeHidden()

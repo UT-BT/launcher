@@ -541,7 +541,9 @@ Phones parse the web entry chunk on first visit, so it stays lean.
   is in the entry, and Rollup keeps a fetcher there once anything imports it, lazy callers
   included. With little headroom, the Recap's lazy-only reads and writes are built on the
   already-exported `apiGet` / `apiRequest` inside their own chunks instead
-  ([api.md](api.md#recap)). Do the same for a new call only a lazy surface makes.
+  ([api.md](api.md#recap)). Do the same for a new call only a lazy surface makes. A whole
+  domain only lazy surfaces call gets its own module, which `api.ts` re-exports so importers and
+  tests stay unchanged: `app/utils/mapUploadsApi.ts` and `app/utils/rushApi.ts`.
 - **A lazy chunk with CSS costs entry bytes too.** The entry's preload map names every
   dynamically imported chunk and its CSS, so a new lazy import (or a lazy file that gains a
   stylesheet) adds a few bytes to the entry, and hashed file names move its gzip size by roughly

@@ -31,13 +31,15 @@ import { PaginationBar } from '@/app/components/ui/pagination'
 import type { LeaderboardEntry, TeamLeaderboardEntry, MapMetadata } from '@/app/utils/api'
 import { isCertifiedCap } from '@/app/utils/capTypes'
 import { teamRunStateLabel } from '@/app/utils/teamRunState'
+import { formatRush } from '@/app/utils/rush'
 import { canTick, soloCandidate, teamCandidate, toggled, type CompareCandidate, type CompareSelection } from './compareSelection'
+import { compareRushPoints, rushPointsOf, type RushPointsByPlayer } from './rushPoints'
 
 const ReplayVideoModal = lazy(() => import('@/app/components/shared/ReplayVideoModal').then(m => ({ default: m.ReplayVideoModal })))
 const DemoDownloadStatusModal = lazy(() => import('@/app/components/shared/DemoDownloadStatusModal').then(m => ({ default: m.DemoDownloadStatusModal })))
 
 type Tab = 'verified' | 'certified' | 'all'
-type SortField = 'rank' | 'player' | 'time' | 'date'
+type SortField = 'rank' | 'player' | 'time' | 'points' | 'date'
 type SortDir = 'asc' | 'desc'
 
 interface LeaderboardCardProps {
@@ -49,6 +51,7 @@ interface LeaderboardCardProps {
     currentUserId?: string | number
     wrCapId?: string | null
     onShowWrHistory?: () => void
+    rushPoints: RushPointsByPlayer | null
     compare: LeaderboardCompare
 }
 
@@ -78,9 +81,10 @@ const TABS: { value: Tab; label: string }[] = [
     { value: 'all', label: 'All' },
 ]
 
-type LeaderboardColumnId = 'select' | 'rank' | 'player' | 'team' | 'medal' | 'time' | 'date' | 'watch' | 'download'
+type LeaderboardColumnId = 'select' | 'rank' | 'player' | 'team' | 'medal' | 'time' | 'points' | 'date' | 'watch' | 'download'
 
-const LEADERBOARD_COLUMNS: LeaderboardColumnId[] = ['select', 'rank', 'player', 'medal', 'time', 'team', 'date', 'watch', 'download']
+const LEADERBOARD_COLUMNS: LeaderboardColumnId[] = ['select', 'rank', 'player', 'medal', 'time', 'points', 'team', 'date', 'watch', 'download']
+const COLUMNS_WITHOUT_POINTS = LEADERBOARD_COLUMNS.filter(id => id !== 'points')
 
 const COLUMN_WIDTH: Record<LeaderboardColumnId, string | undefined> = {
     select: '3rem',
@@ -89,12 +93,14 @@ const COLUMN_WIDTH: Record<LeaderboardColumnId, string | undefined> = {
     team: '5rem',
     medal: '3rem',
     time: '8rem',
+    points: '6rem',
     date: '8rem',
     watch: '3rem',
     download: '3rem',
 }
 
 const COLUMN_PRIORITY: Partial<Record<LeaderboardColumnId, number>> = {
+    points: 45,
     date: 40,
     team: 35,
     medal: 30,
@@ -110,6 +116,7 @@ const COLUMN_TIER: Record<LeaderboardColumnId, ColumnTier> = {
     player: 'essential',
     medal: 'essential',
     time: 'essential',
+    points: 'detail',
     team: 'detail',
     date: 'detail',
     watch: 'detail',
@@ -122,6 +129,7 @@ const COLUMN_LABEL: Record<LeaderboardColumnId, string> = {
     player: 'Player',
     medal: 'Medal',
     time: 'Time',
+    points: 'Points',
     team: 'Team',
     date: 'Date',
     watch: 'Watch replay',
@@ -132,6 +140,7 @@ const SORT_FIELD: Partial<Record<LeaderboardColumnId, SortField>> = {
     rank: 'rank',
     player: 'player',
     time: 'time',
+    points: 'points',
     date: 'date',
 }
 
@@ -142,6 +151,7 @@ const CELL_LAYOUT: Partial<Record<LeaderboardColumnId, CellLayout>> = {
     rank: { align: 'right' },
     medal: { align: 'center' },
     time: { align: 'right' },
+    points: { align: 'right' },
     team: { align: 'center' },
     date: { align: 'right' },
     watch: { align: 'center', className: 'px-2' },
@@ -210,11 +220,14 @@ function CardSkeleton({ height }: { height: string }) {
 }
 
 function SoloLeaderboardTable({
-    leaderboard, map, loading, currentUserId, wrCapId, onShowWrHistory, compare,
+    leaderboard, map, loading, currentUserId, wrCapId, onShowWrHistory, rushPoints, compare,
 }: LeaderboardCardProps) {
     const [tab, setTab] = useNavState<Tab>('leaderboard.tab', 'verified')
-    const [sortBy, setSortBy] = useNavState<SortField>('leaderboard.sortBy', 'rank')
-    const [sortDir, setSortDir] = useNavState<SortDir>('leaderboard.sortDir', 'asc')
+    const [chosenSortBy, setSortBy] = useNavState<SortField>('leaderboard.sortBy', 'rank')
+    const [chosenSortDir, setSortDir] = useNavState<SortDir>('leaderboard.sortDir', 'asc')
+    const sortsByMissingPoints = chosenSortBy === 'points' && !rushPoints
+    const sortBy = sortsByMissingPoints ? 'rank' : chosenSortBy
+    const sortDir = sortsByMissingPoints ? 'asc' : chosenSortDir
     const [page, setPage] = useNavState('leaderboard.page', 1)
     const [pageSize, setPageSize] = useNavState('leaderboard.pageSize', 10)
 
@@ -225,8 +238,9 @@ function SoloLeaderboardTable({
     const handleResolve = useCallback((ids: Set<string>) => {
         setResolved(ids as Set<LeaderboardColumnId>)
     }, [])
-    const isVisible = (id: LeaderboardColumnId) => !resolved || resolved.has(id)
-    const visibleColumnCount = LEADERBOARD_COLUMNS.reduce((n, id) => n + (isVisible(id) ? 1 : 0), 0)
+    const columns = rushPoints ? LEADERBOARD_COLUMNS : COLUMNS_WITHOUT_POINTS
+    const visibleColumns = columns.filter(id => !resolved || resolved.has(id))
+    const isVisible = (id: LeaderboardColumnId) => visibleColumns.includes(id)
 
     const filtered = useMemo(() => {
         if (tab === 'verified') return leaderboard.filter(e => e.verified)
@@ -253,6 +267,8 @@ function SoloLeaderboardTable({
                 case 'time':
                     cmp = a.entry.cap_time_seconds - b.entry.cap_time_seconds
                     break
+                case 'points':
+                    return compareRushPoints(rushPointsOf(rushPoints, a.entry.user), rushPointsOf(rushPoints, b.entry.user), sortDir)
                 case 'date':
                     cmp = new Date(a.entry.added).getTime() - new Date(b.entry.added).getTime()
                     break
@@ -260,17 +276,17 @@ function SoloLeaderboardTable({
             return sortDir === 'asc' ? cmp : -cmp
         })
         return arr
-    }, [ranked, sortBy, sortDir])
+    }, [ranked, sortBy, sortDir, rushPoints])
 
     const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
     const safePage = Math.min(page, totalPages)
     const pageRows = sorted.slice((safePage - 1) * pageSize, safePage * pageSize)
 
     const handleSort = (field: SortField) => {
+        setSortBy(field)
         if (sortBy === field) {
             setSortDir(sortDir === 'asc' ? 'desc' : 'asc')
         } else {
-            setSortBy(field)
             setSortDir(field === 'player' ? 'asc' : (field === 'time' || field === 'rank') ? 'asc' : 'desc')
         }
         setPage(1)
@@ -331,6 +347,14 @@ function SoloLeaderboardTable({
                         )}
                     />
                 )
+            case 'points': {
+                const points = rushPointsOf(rushPoints, entry.user)
+                return (
+                    <span className={cn('text-sm font-mono tabular-nums', points === null ? 'text-muted-foreground' : 'text-foreground')}>
+                        {formatRush(points)}
+                    </span>
+                )
+            }
             case 'team':
                 return entry.team == null ? (
                     <span className="text-xs text-muted-foreground">—</span>
@@ -370,7 +394,7 @@ function SoloLeaderboardTable({
         }
     }
 
-    const responsiveColumns: ResponsiveColumn<SoloRow>[] = LEADERBOARD_COLUMNS.map(id => ({
+    const responsiveColumns: ResponsiveColumn<SoloRow>[] = columns.map(id => ({
         id,
         width: COLUMN_WIDTH[id],
         priority: COLUMN_PRIORITY[id],
@@ -486,6 +510,17 @@ function SoloLeaderboardTable({
                                 Time
                             </DataTableHeaderCell>
                         )}
+                        {isVisible('points') && (
+                            <DataTableHeaderCell
+                                sortable
+                                sortDirection={dir('points')}
+                                onSort={() => handleSort('points')}
+                                align="right"
+                                width="6rem"
+                            >
+                                Points
+                            </DataTableHeaderCell>
+                        )}
                         {isVisible('team') && (
                             <DataTableHeaderCell align="center" width="5rem">Team</DataTableHeaderCell>
                         )}
@@ -510,14 +545,14 @@ function SoloLeaderboardTable({
                     <tbody>
                         {loading ? (
                             Array.from({ length: 5 }).map((_, i) => (
-                                <DataTableSkeletonRow key={i} columnCount={visibleColumnCount} />
+                                <DataTableSkeletonRow key={i} columnCount={visibleColumns.length} />
                             ))
                         ) : pageRows.length === 0 ? (
-                            <DataTableEmpty colSpan={visibleColumnCount} message="No caps yet." />
+                            <DataTableEmpty colSpan={visibleColumns.length} message="No caps yet." />
                         ) : (
                             pageRows.map(row => (
                                 <DataTableRow key={row.entry.id} className={cn(isOwnEntry(row.entry) && 'bg-emerald-500/[0.05]')}>
-                                    {LEADERBOARD_COLUMNS.filter(isVisible).map(id => (
+                                    {visibleColumns.map(id => (
                                         <DataTableCell key={id} align={CELL_LAYOUT[id]?.align} className={CELL_LAYOUT[id]?.className}>
                                             {soloCell(id, row)}
                                         </DataTableCell>

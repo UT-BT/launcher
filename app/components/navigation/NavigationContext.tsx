@@ -10,6 +10,8 @@ export interface NavParams {
     teamId?: string
     eventSlug?: string
     eventTab?: string
+    rushTab?: string
+    rushPeriod?: string
     matchId?: string
     eventTeamId?: string
     mapsNewOnly?: boolean
@@ -59,6 +61,8 @@ export function paramsEqual(a: NavParams, b: NavParams): boolean {
         && a.teamId === b.teamId
         && a.eventSlug === b.eventSlug
         && a.eventTab === b.eventTab
+        && a.rushTab === b.rushTab
+        && a.rushPeriod === b.rushPeriod
         && a.matchId === b.matchId
         && a.eventTeamId === b.eventTeamId
         && !!a.mapsNewOnly === !!b.mapsNewOnly

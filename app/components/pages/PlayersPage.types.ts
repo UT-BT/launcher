@@ -3,20 +3,20 @@ import type { PlayerListRow, PlayerSortField } from '@/app/utils/api'
 export type SortDir = 'asc' | 'desc'
 
 export type PlayerColumnId =
-    | 'rank' | 'player' | 'role' | 'points' | 'world_records'
+    | 'rush_rank' | 'player' | 'role' | 'rush_rating' | 'world_records'
     | 'champion_medals' | 'gold_medals' | 'silver_medals' | 'bronze_medals'
     | 'registered_at'
 
 export const DEFAULT_COLUMN_ORDER: PlayerColumnId[] = [
-    'rank', 'player', 'role', 'points', 'world_records',
+    'rush_rank', 'player', 'role', 'rush_rating', 'world_records',
     'champion_medals', 'gold_medals', 'silver_medals', 'bronze_medals', 'registered_at',
 ]
 
 export const DEFAULT_COLUMN_VISIBILITY: Record<PlayerColumnId, boolean> = {
-    rank: true,
+    rush_rank: true,
     player: true,
     role: true,
-    points: true,
+    rush_rating: true,
     world_records: true,
     champion_medals: false,
     gold_medals: false,
@@ -44,7 +44,7 @@ export interface PlayersPageCaches {
 
 export const DEFAULT_PLAYERS_STATE: PlayersPageState = {
     search: '',
-    sortBy: 'rank',
+    sortBy: 'rush_rank',
     sortDir: 'asc',
     columnVisibility: DEFAULT_COLUMN_VISIBILITY,
     columnOrder: DEFAULT_COLUMN_ORDER,

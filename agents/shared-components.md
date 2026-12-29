@@ -347,6 +347,10 @@ whole thead through the `theadDataAttr` hook:
   Cancel close it, a backdrop tap does not) and the tutorial card use it. Reach for `Modal` first;
   the hook is for an overlay whose look must not change. The Settings loading placeholder in
   `AppLayout` is a `Modal` with the Settings modal's own props, so it already has the header close.
+- **Popups that open by themselves** take turns through `rushTitles/dialogTurn.ts`:
+  `celebrationTurn(signal)` and `useClearOfDialogs` wait until no other dialog has been open for
+  1.5 s, and `holdTitlePrompt()` keeps the wear-your-title prompt back while a celebration is due
+  ([rush-rating.md](features/rush-rating.md#wearing-a-title)).
 - **Popovers.** `ui/dropdown-menu` content portals at `z-[1000]`, above every modal and overlay
   (modals sit at `z-50`, the tutorial card at `z-80`, the Settings modal at `z-[100]`), so a menu
   opened inside one stacks over it.

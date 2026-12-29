@@ -16,6 +16,7 @@ import {
     fetchWorldRecordProgression,
     fetchUserCapCountForMap,
     fetchUserTeamMapStats,
+    fetchRushMapPoints,
     type LeaderboardEntry,
     type TeamLeaderboardEntry,
     type TeamMapUserStats,
@@ -38,6 +39,7 @@ import { MedalCard } from './mapDetail/MedalCard'
 import { LeaderboardCard } from './mapDetail/LeaderboardCard'
 import { ReviewsCard } from './mapDetail/ReviewsCard'
 import { compareQueryOf, compareSelection, soloCandidates, teamCandidates, type CompareSelection } from './mapDetail/compareSelection'
+import { earnsRushPoints, rushPointsByPlayer, type RushPointsByPlayer } from './mapDetail/rushPoints'
 
 const ReviewModal = lazy(() => import('@/app/components/modals/ReviewModal').then(m => ({ default: m.ReviewModal })))
 const MapScreenshotModal = lazy(() => import('@/app/components/modals/MapScreenshotModal').then(m => ({ default: m.MapScreenshotModal })))
@@ -102,6 +104,7 @@ export function MapDetailPage({
     const [wrProgression, setWrProgression] = useState<WorldRecordProgressionEntry[]>([])
     const [userCapCount, setUserCapCount] = useState<number | null>(null)
     const [teamStats, setTeamStats] = useState<TeamMapUserStats | null>(null)
+    const [rushPoints, setRushPoints] = useState<RushPointsByPlayer | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [reviewModalOpen, setReviewModalOpen] = useState(false)
@@ -127,15 +130,26 @@ export function MapDetailPage({
     useEffect(() => {
         let cancelled = false
 
+        const loadRushPoints = async () => {
+            try {
+                const points = await fetchRushMapPoints(browseToken, mapName)
+                if (!cancelled) setRushPoints(rushPointsByPlayer(points))
+            } catch (e) {
+                console.error('Failed to load map points:', e)
+            }
+        }
+
         setLoading(true)
         setError(null)
         setUserCapCount(null)
         setTeamStats(null)
+        setRushPoints(null)
         ;(async () => {
             try {
                 const matched = await fetchMap(browseToken, mapName, MAP_METADATA_COLUMNS)
                 if (!matched) throw new Error(`Map metadata not found for ${mapName}`)
                 const teamMap = matched.required_players > 1
+                if (!cancelled && earnsRushPoints(matched)) void loadRushPoints()
                 const [lb, teamLb, rv, pt, wr, capCount, teamUserStats] = await Promise.all([
                     fetchMapLeaderboard(browseToken, mapName, false),
                     teamMap
@@ -302,6 +316,7 @@ export function MapDetailPage({
                             currentUserId={currentUserId ?? undefined}
                             wrCapId={wrHolder?.cap_id ?? null}
                             onShowWrHistory={wrProgression.length > 0 ? () => setWrModalOpen(true) : undefined}
+                            rushPoints={rushPoints}
                             compare={{ selection, onChange: setCompareIds }}
                         />
                     </div>

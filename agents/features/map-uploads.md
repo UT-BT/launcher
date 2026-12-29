@@ -5,7 +5,7 @@ file, and keeps the result as a **draft** until someone publishes or discards it
 publish then installs the files on every host and makes the map live. This doc is the
 client contract: routes, shapes, error codes, states, polling, the draft form and
 publishing. Read it before touching `app/components/pages/admin/sections/mapUploads/` or a
-map-upload function in `app/utils/api.ts`. The rest of the admin dashboard:
+map-upload function in `app/utils/mapUploadsApi.ts`. The rest of the admin dashboard:
 [admin.md](admin.md).
 
 ## Where the code lives
@@ -18,7 +18,7 @@ Paths starting `mapUploads/` are under `app/components/pages/admin/sections/`.
 | `mapUploads/*.tsx` | the screens: upload panel, draft list, report, checks, form, screenshot, publishing list and detail, drift |
 | `mapUploads/*.ts` (not hooks) | pure rules, each with a `.test.ts`: `uploadState`, `draftFormState`, `reportView`, `reportLabels`, `publishState`, `publishLabels`, `driftView`. New rules go here, not in a component |
 | `mapUploads/useArchiveUpload.ts`, `usePollWhile.ts` | the archive upload with abort; every poll ([Polling](#polling)) |
-| `app/utils/api.ts`, `app/utils/mapUploadTypes.ts` | the map-upload fetchers (`uploadMapArchive` through `fetchMapUploadDrift`); the shapes and `MAP_UPLOAD_ERROR_CODES` |
+| `app/utils/mapUploadsApi.ts` (re-exported by `app/utils/api.ts`), `app/utils/mapUploadTypes.ts` | the map-upload fetchers (`uploadMapArchive` through `fetchMapUploadDrift`); the shapes and `MAP_UPLOAD_ERROR_CODES` |
 | `app/utils/fixtures/mapUploads/`, `app/utils/fixtures/mapUploadFixtures.ts` | API payload fixtures and their loader ([Tests](#tests)) |
 | `app/components/modals/MapScreenshotModal.tsx`, `mapScreenshotCrop.ts` | the screenshot crop the draft shares with Maps Management |
 | `app/components/pages/admin/components/AuthorPicker.tsx`, `TagEditor.tsx` | form pieces the draft shares with Maps Management |
@@ -47,7 +47,7 @@ Paths starting `mapUploads/` are under `app/components/pages/admin/sections/`.
 
 ## Routes
 
-All under `/admin/map-uploads`; functions in `app/utils/api.ts`.
+All under `/admin/map-uploads`; functions in `app/utils/mapUploadsApi.ts`.
 
 | Route | Function | Answer |
 |---|---|---|

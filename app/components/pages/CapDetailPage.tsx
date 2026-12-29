@@ -206,6 +206,7 @@ export function CapDetailPage({ capId, userProfile, onMapSelect }: CapDetailPage
                                 capAlias={cap.alias}
                                 capTitle={cap.active_title}
                                 neighbors={detail.neighbors}
+                                rush={detail.rush}
                                 currentUserId={currentUserId}
                             />
                             <MovementAnalyticsCard cap={cap} />

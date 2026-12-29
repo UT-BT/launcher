@@ -15,6 +15,7 @@
     { "path": "/events/:eventSlug/teams/:eventTeamId", "view": "event-team", "kind": "event-team", "params": ["eventSlug", "eventTeamId"] },
     { "path": "/world-records", "view": "world-records", "kind": "list.world-records" },
     { "path": "/cap-it-all", "view": "cap-it-all", "kind": "list.cap-it-all" },
+    { "path": "/rush-rating", "view": "rush-rating", "kind": "list.rush-rating" },
     { "path": "/caps/:capId", "view": "cap-detail", "kind": "cap", "params": ["capId"] },
     { "path": "/team-caps/:teamCapId", "view": "team-cap-detail", "kind": "team-cap", "params": ["teamCapId"] },
     { "path": "/achievements", "view": "achievements", "kind": "list.achievements" },

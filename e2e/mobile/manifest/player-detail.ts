@@ -53,6 +53,7 @@ export const playerDetail: MobileRouteEntry = {
         watchRun,
     ],
     subViews: [
+        tableTab('rush', 'Rush', /^Rush$/, 'Maps that count', /^No maps count/),
         tableTab('disallowed', 'Disallowed', /^Disallowed/, 'Disallowed caps', /^No disallowed caps/),
         { ...tableTab('personal-bests', 'Personal Bests', /^Personal Bests/, 'Personal bests', /^No personal bests/), stress: { pr: 'long-text' }, modals: [watchRun] },
         {
