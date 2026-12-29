@@ -58,6 +58,9 @@ const DailyMapCard = lazy(() => import('./home/DailyMapCard').then(
 ))
 
 const DAILY_MAP_SPACE = {
+    signedInUnanswered: capabilities.game
+        ? 'min-h-[35.5rem]'
+        : 'min-h-[58.75rem] touch:min-h-[66rem] sm:min-h-[43.75rem] sm:touch:min-h-[49.5rem] xl:min-h-[32.5rem] xl:touch:min-h-[36.5rem]',
     signedIn: 'min-h-[52rem] touch:min-h-[58.5rem] sm:min-h-[38.5rem] sm:touch:min-h-[44rem] xl:min-h-[24.25rem] xl:touch:min-h-[27.5rem]',
     signedOut: 'min-h-[42.5rem] touch:min-h-[48rem] sm:min-h-[29.5rem] sm:touch:min-h-[33.5rem] xl:min-h-[21rem] xl:touch:min-h-[25.25rem]',
 }
@@ -155,6 +158,7 @@ export function Home({
     const { summary, hotMaps, news, newsCategories, userSummary, servers } = caches
     const hasCachedData = summary !== null
     const [firstVisit] = useState(!hasCachedData)
+    const [returnedUnanswered] = useState(hasCachedData && caches.dailyMap === undefined)
     const [loading, setLoading] = useState(!hasCachedData)
     const [error, setError] = useState<string | null>(null)
     const [reviewOpen, setReviewOpen] = useState(false)
@@ -324,7 +328,8 @@ export function Home({
         )
     }
 
-    const dailyMapSpace = userProfile ? DAILY_MAP_SPACE.signedIn : DAILY_MAP_SPACE.signedOut
+    const signedInSpace = returnedUnanswered ? DAILY_MAP_SPACE.signedInUnanswered : DAILY_MAP_SPACE.signedIn
+    const dailyMapSpace = userProfile ? signedInSpace : DAILY_MAP_SPACE.signedOut
     const dailyMapPlaceholder = <div className={cn(dailyMapSpace, 'animate-pulse rounded-2xl bg-hairline/5')} />
     const dailyMapCard = (
         <Suspense fallback={dailyMapPlaceholder}>

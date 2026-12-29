@@ -130,7 +130,10 @@ click.
 - **The page never moves under the reader.** `caches.dailyMap` is `undefined` until the first answer
   and `null` for "no card". On a first visit Home keeps its skeleton until that answer is in; a
   return visit shows the cached page at once. `DAILY_MAP_SPACE` reserves the height of the card,
-  signed in and signed out: adjust it when the card's content changes.
+  signed in and signed out: adjust it when the card's content changes. A signed-in viewer who
+  returns before the first answer gets `signedInUnanswered`, with room for the rating question and,
+  on desktop, Play, because either can still appear. That visit keeps the room even when the answer
+  brings no question; every other visit reserves none for it.
 - `e2e/daily-map-home.spec.ts` checks the content, the warning, that nothing moves, and the day
   change.
 

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { DailyMapToday } from '../app/utils/dailyMapApi'
 import { dailyMapFixture } from '../app/utils/fixtures/dailyMapFixtures'
+import { displayMapName } from '../app/utils/format'
 import { ROLE } from '../app/utils/roles'
 import { horizontalOverflow } from './layout'
 import { serveFixtureSet } from './mobile/fixtures/router'
@@ -224,7 +225,7 @@ test.describe('Loading Home', () => {
         expect(asked()).toBeGreaterThan(before)
     })
 
-    for (const name of ['todayLive', 'todaySignedOut'] as const) {
+    for (const name of ['todayLive', 'todayLiveNotDone', 'todayGoalReached', 'todaySignedOut'] as const) {
         test(`a return before the first answer shows the cached Home at once: ${name}`, async ({ page, isMobile }) => {
             const signedIn = name !== 'todaySignedOut'
             let release = () => {}
@@ -243,8 +244,22 @@ test.describe('Loading Home', () => {
             const rowUnderTheCard = main(page).locator('.items-stretch').first()
             const before = await rowUnderTheCard.boundingBox()
             release()
-            await expect(card(page).getByRole('heading', { name: 'Example', exact: true })).toBeVisible()
+            await expect(card(page).getByRole('heading', { name: displayMapName(dailyMapFixture(name).day!.map.name), exact: true })).toBeVisible()
             expect(Math.abs((await rowUnderTheCard.boundingBox())!.y - before!.y)).toBeLessThanOrEqual(1)
+        })
+    }
+
+    for (const name of ['todayLiveNotDone', 'todayGoalReached'] as const) {
+        test(`a card without the rating question keeps no space for it: ${name}`, async ({ page }) => {
+            await openHome(page, dailyMapFixture(name))
+            await expect(firstSection(page)).toBeVisible()
+            await expect(card(page).getByRole('region', { name: 'Your rating' })).toHaveCount(0)
+            const spare = await card(page).evaluate(node => {
+                const shown = node.getBoundingClientRect().height
+                node.style.minHeight = '0'
+                return shown - node.getBoundingClientRect().height
+            })
+            expect(spare).toBeLessThan(60)
         })
     }
 
