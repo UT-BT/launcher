@@ -178,6 +178,59 @@ describe('Play together after the click', () => {
     })
 })
 
+describe('the optional partner', () => {
+    const play = (deps: FlowDeps, id: string | null, signal = new AbortController().signal) =>
+        runPlayTogether(deps, { server: SERVER, target: { id, mapName: 'CTF-BT-Their' } }, () => undefined, signal)
+
+    it('starts with the hold alone when there is nobody to link with', async () => {
+        const { deps } = fakeDeps({ start: { hold: HOLD, state: 'ready' } })
+        expect(await play(deps, null)).toEqual({ status: 'started' })
+        expect(deps.createHold).toHaveBeenCalledWith({ serverId: 'srv-4', mapName: 'CTF-BT-Their' }, expect.any(AbortSignal))
+        expect(vi.mocked(deps.launch).mock.calls).toStrictEqual([[SERVER, { syncHold: HOLD }]])
+    })
+
+    it('asks right before the start whether the partner is still there, and links only then', async () => {
+        const { deps } = fakeDeps({ reads: [{ state: 'ready', reason: null }] })
+        const partnerStays = vi.fn(async () => {
+            expect(deps.readHold).toHaveBeenCalledTimes(1)
+            return true
+        })
+        expect(await play({ ...deps, partnerStays }, '42')).toEqual({ status: 'started' })
+        expect(partnerStays).toHaveBeenCalledWith('42', expect.any(AbortSignal))
+        expect(deps.launch).toHaveBeenCalledWith(SERVER, { syncHold: HOLD, syncJoin: '42-4821' })
+    })
+
+    it('starts with the hold alone, without an error, when the partner has left', async () => {
+        const { deps } = fakeDeps({ start: { hold: HOLD, state: 'ready' } })
+        expect(await play({ ...deps, partnerStays: async () => false }, '42')).toEqual({ status: 'started' })
+        expect(vi.mocked(deps.launch).mock.calls).toStrictEqual([[SERVER, { syncHold: HOLD }]])
+    })
+
+    it('never starts on a server of the group the partner was in once they have left', async () => {
+        const { deps } = fakeDeps({ start: { hold: HOLD, state: 'ready' } })
+        const grouped: Server = { ...SERVER, sync_group: { id: 9, map_name: 'CTF-BT-Their', member_count: 2 } }
+        const outcome = await runPlayTogether(
+            { ...deps, partnerStays: async () => false },
+            { server: grouped, target: { id: '42', mapName: 'CTF-BT-Their' } },
+            () => undefined,
+            new AbortController().signal,
+        )
+        expect(outcome).toEqual({ status: 'failed', error: { kind: 'partner_left', message: FLOW_MESSAGES.noneLeft } })
+        expect(deps.launch).not.toHaveBeenCalled()
+    })
+
+    it('never starts the game when it is cancelled during that check', async () => {
+        const controller = new AbortController()
+        const { deps } = fakeDeps({ start: { hold: HOLD, state: 'ready' } })
+        const partnerStays = async () => {
+            controller.abort()
+            return false
+        }
+        expect(await play({ ...deps, partnerStays }, '42', controller.signal)).toEqual({ status: 'cancelled' })
+        expect(deps.launch).not.toHaveBeenCalled()
+    })
+})
+
 const LISTED = [{ id: 'listed' } as Server]
 
 function linkDeps(reads: (boolean | Error)[], onSleep: (clock: number) => void = () => undefined) {

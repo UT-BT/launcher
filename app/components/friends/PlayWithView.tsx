@@ -38,7 +38,7 @@ export interface PlayWithBodyProps {
     showPing: boolean
 }
 
-function Header({ mapName, line }: { mapName: string; line: string }) {
+export function Header({ mapName, line }: { mapName: string; line: string }) {
     return (
         <div className="flex items-center gap-3">
             <MapThumbnail mapName={mapName} alt="" className="size-16 shrink-0 rounded-lg" />
@@ -59,7 +59,7 @@ function stepState(index: number, done: number, active: boolean): 'done' | 'curr
     return index === done && active ? 'current' : 'waiting'
 }
 
-function Steps({ steps, done, phase, retry }: { steps: PlayStep[]; done: number; phase: PlayWithPhase; retry: string | null }) {
+export function Steps({ steps, done, phase, retry }: { steps: PlayStep[]; done: number; phase: PlayWithPhase; retry: string | null }) {
     const active = ACTIVE_PHASES.includes(phase)
     return (
         <div className="space-y-2">
@@ -94,7 +94,7 @@ function Steps({ steps, done, phase, retry }: { steps: PlayStep[]; done: number;
     )
 }
 
-function ErrorLine({ error }: { error: string }) {
+export function ErrorLine({ error }: { error: string }) {
     return <p role="alert" className="rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p>
 }
 
