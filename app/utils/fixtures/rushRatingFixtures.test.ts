@@ -124,7 +124,7 @@ const RATING_ROW_KEYS = {
     firsts: true,
     podiums: true,
 } satisfies KeyMap<RushRatingRow>
-const SCORE_ROW_KEYS = { ...PLAYER_KEYS, score: true, maps_counted: true } satisfies KeyMap<RushScoreRow>
+const SCORE_ROW_KEYS = { ...PLAYER_KEYS, score: true, maps_counted: true } satisfies KeyMap<Omit<RushScoreRow, 'bonus'>>
 const RISING_ROW_KEYS = { ...PLAYER_KEYS, gained: true, rating_start: true, rating_end: true } satisfies KeyMap<RushRisingRow>
 const PERIOD_KEYS = {
     key: true,
@@ -158,7 +158,7 @@ const USER_KEYS = {
     held_titles: true,
 } satisfies KeyMap<RushUser>
 const YEAR_KEYS = { key: true, score: true, rank: true, maps_counted: true } satisfies KeyMap<RushUserYear>
-const MONTH_KEYS = { ...YEAR_KEYS, gained: true, rising_rank: true } satisfies KeyMap<RushUserMonth>
+const MONTH_KEYS = { ...YEAR_KEYS, gained: true, rising_rank: true } satisfies KeyMap<Omit<RushUserMonth, 'bonus'>>
 const TROPHY_KEYS = { kind: true, period: true, value: true, awarded_at: true } satisfies KeyMap<RushTrophy>
 const HELD_TITLE_KEYS = { kind: true, period: true, awarded_at: true, selected: true, title: true } satisfies KeyMap<RushHeldTitle>
 const USER_MAPS_KEYS = { total: true, rows: true } satisfies KeyMap<RushUserMaps>
