@@ -45,6 +45,12 @@ import {
   type RushRatingPageCaches,
 } from '@/app/components/pages/rushRating/RushRatingPage.types'
 import {
+  DEFAULT_DAILY_MAP_STATE,
+  DEFAULT_DAILY_MAP_CACHES,
+  type DailyMapPageState,
+  type DailyMapPageCaches,
+} from '@/app/components/pages/dailyMap/DailyMapPage.types'
+import {
   DEFAULT_WORLD_RECORDS_STATE,
   DEFAULT_WORLD_RECORDS_CACHES,
   type WorldRecordsPageState,
@@ -74,6 +80,7 @@ const ServerBrowserPage = lazy(PAGE_LOADERS.servers)
 const MapsPage = lazy(PAGE_LOADERS.maps)
 const PlayersPage = lazy(PAGE_LOADERS.players)
 const CapItAllPage = lazy(PAGE_LOADERS['cap-it-all'])
+const DailyMapPage = lazy(PAGE_LOADERS['map-of-the-day'])
 const RushRatingPage = lazy(PAGE_LOADERS['rush-rating'])
 const WorldRecordsPage = lazy(PAGE_LOADERS['world-records'])
 const AchievementsPage = lazy(PAGE_LOADERS.achievements)
@@ -93,6 +100,7 @@ const NewsDetailPage = lazy(() => import('@/app/components/pages/NewsDetailPage'
 const RunComparePage = lazy(() => import('@/app/components/pages/runCompare/RunComparePage').then(m => ({ default: m.RunComparePage })))
 const AdminPage = lazy(() => import('@/app/components/pages/admin/AdminPage').then(m => ({ default: m.AdminPage })))
 const RecapPage = lazy(() => import('@/app/components/pages/recap/RecapPage').then(m => ({ default: m.RecapPage })))
+const PatreonModal = lazy(() => import('@/app/components/modals/PatreonModal').then(m => ({ default: m.PatreonModal })))
 const ConfirmModal = lazy(() => import('@/app/components/shared/ConfirmModal').then(m => ({ default: m.ConfirmModal })))
 const FavoritesSyncModal = lazy(() => import('@/app/components/shared/FavoritesSyncModal').then(m => ({ default: m.FavoritesSyncModal })))
 const CelebrationHost = lazy(() => import('@/app/components/celebration/CelebrationHost').then(m => ({ default: m.CelebrationHost })))
@@ -101,7 +109,8 @@ const RushTitlePromptHost = lazy(() => import('@/app/components/rushTitles/RushT
 import { InstallationBanner } from '@/app/components/InstallationBanner'
 import { UpdateBanner } from '@/app/components/updater/UpdateBanner'
 import { AuthRequiredModal, LOGIN_REQUIRED_EVENT, type LoginRequest } from '@/app/components/shared/AuthRequiredModal'
-import { PatreonModal } from '@/app/components/modals/PatreonModal'
+import { LazyModalGate } from '@/app/components/shared/LazyModalGate'
+import { PATREON_EVENT } from '@/app/components/shared/PatreonBadge'
 import { DevImpersonateModal, DevImpersonationBanner } from '@/app/components/modals/DevImpersonateModal'
 import type { ServerPreset } from '@/app/utils/server-utils'
 import { useFavorites } from '@/app/hooks/useFavorites'
@@ -127,6 +136,7 @@ const MAPS_STATE_STORAGE_KEY = 'utbt:mapsPageState:v1'
 const SERVERS_STATE_STORAGE_KEY = 'utbt:serversState:v1'
 const PLAYERS_STATE_STORAGE_KEY = 'utbt:playersState:v2'
 const CAP_IT_ALL_STATE_STORAGE_KEY = 'utbt:capItAllState:v1'
+const DAILY_MAP_STATE_STORAGE_KEY = 'utbt:dailyMapState:v1'
 const RUSH_RATING_STATE_STORAGE_KEY = 'utbt:rushRatingState:v1'
 const WORLD_RECORDS_STATE_STORAGE_KEY = 'utbt:worldRecordsState:v1'
 const ACHIEVEMENTS_STATE_STORAGE_KEY = 'utbt:achievementsState:v1'
@@ -170,6 +180,7 @@ const MAPS_PREF_KEYS: readonly (keyof MapsPageState)[] = ['filtersPanelOpen', 'p
 const SERVERS_PREF_KEYS: readonly (keyof ServerBrowserState)[] = []
 const PLAYERS_PREF_KEYS: readonly (keyof PlayersPageState)[] = ['columnVisibility', 'columnOrder', 'pageSizePreference']
 const CAP_IT_ALL_PREF_KEYS: readonly (keyof CapItAllPageState)[] = ['pageSizePreference']
+const DAILY_MAP_PREF_KEYS: readonly (keyof DailyMapPageState)[] = ['pageSizePreference']
 const RUSH_RATING_PREF_KEYS: readonly (keyof RushRatingPageState)[] = ['pageSizePreference']
 const WORLD_RECORDS_PREF_KEYS: readonly (keyof WorldRecordsPageState)[] = ['columnVisibility', 'columnOrder', 'pageSizePreference', 'filtersPanelOpen']
 const ACHIEVEMENTS_PREF_KEYS: readonly (keyof AchievementsPageState)[] = []
@@ -251,6 +262,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
   const [serversCaches, setServersCaches] = useState<ServerBrowserCaches>(DEFAULT_SERVERS_CACHES)
   const [playersCaches, setPlayersCaches] = useState<PlayersPageCaches>(DEFAULT_PLAYERS_CACHES)
   const [capItAllCaches, setCapItAllCaches] = useState<CapItAllPageCaches>(DEFAULT_CAP_IT_ALL_CACHES)
+  const [dailyMapCaches, setDailyMapCaches] = useState<DailyMapPageCaches>(DEFAULT_DAILY_MAP_CACHES)
   const [rushRatingCaches, setRushRatingCaches] = useState<RushRatingPageCaches>(DEFAULT_RUSH_RATING_CACHES)
   const [worldRecordsCaches, setWorldRecordsCaches] = useState<WorldRecordsPageCaches>(DEFAULT_WORLD_RECORDS_CACHES)
   const [achievementsCaches, setAchievementsCaches] = useState<AchievementsPageCaches>(DEFAULT_ACHIEVEMENTS_CACHES)
@@ -260,6 +272,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
   const [serverPresets, setServerPresets] = useState<ServerPreset[]>(loadPersistedServerPresets)
   const achievementsInFlightRef = useRef<Promise<void> | null>(null)
   const [loginRequest, setLoginRequest] = useState<LoginRequest | null>(null)
+  const [patreonOpen, setPatreonOpen] = useState(false)
   const [viewMounts, setViewMounts] = useState(0)
   const [celebrationArmed, setCelebrationArmed] = useState(false)
 
@@ -278,6 +291,12 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
     const onLoginRequired = (event: Event) => setLoginRequest((event as CustomEvent<LoginRequest>).detail)
     window.addEventListener(LOGIN_REQUIRED_EVENT, onLoginRequired)
     return () => window.removeEventListener(LOGIN_REQUIRED_EVENT, onLoginRequired)
+  }, [])
+
+  useEffect(() => {
+    const onPatreonInfo = () => setPatreonOpen(true)
+    window.addEventListener(PATREON_EVENT, onPatreonInfo)
+    return () => window.removeEventListener(PATREON_EVENT, onPatreonInfo)
   }, [])
 
   useEffect(() => {
@@ -629,6 +648,7 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
   const [serversState, setServersState] = usePageState(SERVERS_STATE_STORAGE_KEY, DEFAULT_SERVERS_STATE, SERVERS_PREF_KEYS, getEntryState, updateEntryState)
   const [playersState, setPlayersState] = usePageState(PLAYERS_STATE_STORAGE_KEY, DEFAULT_PLAYERS_STATE, PLAYERS_PREF_KEYS, getEntryState, updateEntryState)
   const [capItAllState, setCapItAllState] = usePageState(CAP_IT_ALL_STATE_STORAGE_KEY, DEFAULT_CAP_IT_ALL_STATE, CAP_IT_ALL_PREF_KEYS, getEntryState, updateEntryState)
+  const [dailyMapState, setDailyMapState] = usePageState(DAILY_MAP_STATE_STORAGE_KEY, DEFAULT_DAILY_MAP_STATE, DAILY_MAP_PREF_KEYS, getEntryState, updateEntryState)
   const [rushRatingState, setRushRatingState] = usePageState(RUSH_RATING_STATE_STORAGE_KEY, DEFAULT_RUSH_RATING_STATE, RUSH_RATING_PREF_KEYS, getEntryState, updateEntryState)
   const [worldRecordsState, setWorldRecordsState] = usePageState(WORLD_RECORDS_STATE_STORAGE_KEY, DEFAULT_WORLD_RECORDS_STATE, WORLD_RECORDS_PREF_KEYS, getEntryState, updateEntryState)
   const [achievementsState, setAchievementsState] = usePageState(ACHIEVEMENTS_STATE_STORAGE_KEY, DEFAULT_ACHIEVEMENTS_STATE, ACHIEVEMENTS_PREF_KEYS, getEntryState, updateEntryState)
@@ -828,6 +848,19 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
           onStateChange={setCapItAllState}
           caches={capItAllCaches}
           onCachesChange={setCapItAllCaches}
+        />
+      case 'map-of-the-day':
+        return <DailyMapPage
+          tab={entry.params.dailyTab}
+          board={entry.params.dailyBoard}
+          month={entry.params.dailyMonth}
+          day={entry.params.dailyDay}
+          userProfile={userProfile}
+          state={dailyMapState}
+          onStateChange={setDailyMapState}
+          caches={dailyMapCaches}
+          onCachesChange={setDailyMapCaches}
+          onMapSelect={openMap}
         />
       case 'rush-rating':
         return <RushRatingPage
@@ -1044,7 +1077,9 @@ export function Main({ userProfile }: { userProfile?: import('@/app/utils/api').
             />
           </Suspense>
         )}
-        <PatreonModal />
+        <LazyModalGate open={patreonOpen}>
+          <PatreonModal isOpen={patreonOpen} onClose={() => setPatreonOpen(false)} />
+        </LazyModalGate>
         {celebrationArmed && (
           <Suspense fallback={null}>
             <CelebrationHost onOpenStats={eventSlug => navigate('event-detail', { eventSlug, eventTab: 'teams' })} onOpenPastWinners={() => navigate('rush-rating', { rushTab: 'winners' })} />

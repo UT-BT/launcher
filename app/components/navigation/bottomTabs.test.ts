@@ -16,7 +16,7 @@ describe('activeBottomTab', () => {
         expect(activeBottomTab(view)).toBe(tab)
     })
 
-    it.each(['news', 'news-detail', 'players', 'player-detail', 'cap-detail', 'teams', 'servers', 'cap-it-all', 'rush-rating', 'achievements', 'admin', 'unknown', 'constructor', ''])(
+    it.each(['news', 'news-detail', 'players', 'player-detail', 'cap-detail', 'teams', 'servers', 'cap-it-all', 'map-of-the-day', 'rush-rating', 'achievements', 'admin', 'unknown', 'constructor', ''])(
         'highlights no tab on the %s view',
         view => {
             expect(activeBottomTab(view)).toBeNull()

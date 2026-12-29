@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
 import { Heart } from 'lucide-react'
 import { Modal } from '@/app/components/ui/modal'
 import { Button } from '@/app/components/ui/button'
-import { PatreonBadge, PATREON_EVENT } from '@/app/components/shared/PatreonBadge'
+import { PatreonBadge } from '@/app/components/shared/PatreonBadge'
 import { openExternal } from '@/app/platform'
 
 const PATREON_URL = 'https://patreon.com/utbt'
@@ -19,28 +18,19 @@ const STEPS = [
     'Your heart appears next to your name on our website, launcher and servers as a thank you for your support.',
 ]
 
-export function PatreonModal() {
-    const [isOpen, setIsOpen] = useState(false)
-
-    useEffect(() => {
-        const open = () => setIsOpen(true)
-        window.addEventListener(PATREON_EVENT, open)
-        return () => window.removeEventListener(PATREON_EVENT, open)
-    }, [])
-
-    const close = () => setIsOpen(false)
+export function PatreonModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     const openPatreon = () => openExternal(PATREON_URL)
 
     return (
         <Modal
             isOpen={isOpen}
-            onClose={close}
+            onClose={onClose}
             title="Support UTBT"
             maxWidth="40rem"
             offsetSidebar
             footer={
                 <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2 shrink-0">
-                    <Button variant="secondary" onClick={close}>
+                    <Button variant="secondary" onClick={onClose}>
                         Maybe later
                     </Button>
                     <Button onClick={openPatreon} className="bg-rose-500 text-white hover:bg-rose-500/90">

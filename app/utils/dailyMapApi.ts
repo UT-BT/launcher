@@ -107,6 +107,7 @@ export interface DailyMapPrevious {
 
 export interface DailyMapToday {
     state: DailyMapTodayState
+    server_now: string
     next_starts_at: string
     day: DailyMapDay | null
     top: DailyMapRow[]
@@ -309,6 +310,7 @@ function normaliseToday(raw: any): DailyMapToday {
     const previous = asNonEmptyObj<DailyMapPrevious>(raw.previous)
     return {
         state: raw.state,
+        server_now: asStr(raw.server_now),
         next_starts_at: asStr(raw.next_starts_at),
         day: day && normaliseDay(day),
         top: asArray(raw.top).map(normaliseRow),

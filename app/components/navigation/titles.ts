@@ -41,6 +41,8 @@ export function titleForRoute(view: string, params: NavParams): string {
             return `World Records — ${SITE_NAME}`
         case 'cap-it-all':
             return `Cap It All — ${SITE_NAME}`
+        case 'map-of-the-day':
+            return `Map of the Day — ${SITE_NAME}`
         case 'rush-rating':
             return `Rush — ${SITE_NAME}`
         case 'cap-detail':

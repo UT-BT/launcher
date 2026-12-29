@@ -105,6 +105,7 @@ function today(signedIn: boolean): DailyMapToday {
     const previous = pastDay(0)
     return {
         ...LIVE,
+        server_now: isoUtc(Date.now()),
         next_starts_at: RUNNING.ends_at,
         day: RUNNING,
         top: rows.slice(0, LIVE.top.length),

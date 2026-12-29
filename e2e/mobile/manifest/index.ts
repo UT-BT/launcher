@@ -7,6 +7,7 @@ import { achievements } from './achievements'
 import { admin } from './admin'
 import { capDetail } from './cap-detail'
 import { capItAll } from './cap-it-all'
+import { dailyMap } from './daily-map'
 import { eventDetail } from './event-detail'
 import { eventDetailManager } from './event-detail-manager'
 import { eventTeam } from './event-team'
@@ -47,6 +48,7 @@ export const MOBILE_MANIFEST: readonly MobileRouteEntry[] = [
     eventTeam,
     worldRecords,
     capItAll,
+    dailyMap,
     rushRating,
     capDetail,
     teamCapDetail,

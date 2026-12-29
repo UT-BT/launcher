@@ -26,6 +26,7 @@ doesn't run on the surfaces it names.
 | `event-team` | `event-team` | public | `/events/2v2-cup-2026/teams/01c942d8-95ac-49cd-85be-791b18e24b86` | `event-team` | 0 | 0 |
 | `world-records` | `world-records` | public | `/world-records` | `world-records` | 1 | 2 |
 | `cap-it-all` | `cap-it-all` | public | `/cap-it-all` | `cap-it-all` | 0 | 0 |
+| `map-of-the-day` | `map-of-the-day` | public | `/map-of-the-day` | `daily-map` | 5 | 0 |
 | `rush-rating` | `rush-rating` | public | `/rush-rating` | `rush-rating` | 3 | 0 |
 | `cap-detail` | `cap-detail` | public | `/caps/258021df-51b1-4ed3-99cc-62d4e75892a7` | `cap-detail` | 2 | 1 |
 | `team-cap-detail` | `team-cap-detail` | public | `/team-caps/2ac2a87f-1030-45ed-b281-bdcbf926717d` | `team-cap-detail` | 1 | 1 |
@@ -384,6 +385,33 @@ No skipped rules.
 ### Sub-views
 
 No sub-views.
+
+### Modals
+
+No modals.
+
+### Skipped rules
+
+No skipped rules.
+
+## map-of-the-day
+
+- **View:** `map-of-the-day`
+- **Tier:** public
+- **Path:** `/map-of-the-day`
+- **Fixture set:** `daily-map`
+- **Stress variant (PR subset):** `long-text`
+- **Decorative columns:** none
+
+### Sub-views
+
+| Surface | Label | Reached by | Stress variant (PR subset) |
+|---|---|---|---|
+| `map-of-the-day/streak` | Current streak | URL `/map-of-the-day?tab=leaderboards` | none |
+| `map-of-the-day/month` | This month | URL `/map-of-the-day?tab=leaderboards&board=month` | none |
+| `map-of-the-day/total` | All time | URL `/map-of-the-day?tab=leaderboards&board=total` | none |
+| `map-of-the-day/past` | Past Maps | URL `/map-of-the-day?tab=past` | `long-text` |
+| `map-of-the-day/past-day` | Opened past day | a step on `/map-of-the-day` | none |
 
 ### Modals
 
