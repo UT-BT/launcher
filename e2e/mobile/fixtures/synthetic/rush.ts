@@ -19,6 +19,8 @@ const RATINGS = rushRatingFixture('ratings')
 const USER = rushRatingFixture('user')
 const EXAMPLE_POINTS = rushRatingFixture('mapPoints').rows.map(row => row.place_points)
 
+const EXAMPLE_BONUSES = [100, 0, 45]
+
 const oneDecimal = (value: number) => Math.round(value * 10) / 10
 
 function ratingRow(index: number): RushRatingRow {
@@ -99,7 +101,10 @@ function periodReply(url: URL): FixtureReply {
     }
     const month = times.state === 'open' ? 'periodMonthOpen' : 'periodMonthFinal'
     const score = rushRatingFixture(key.includes('-') ? month : 'periodYearOpen')
-    return ok({ ...score, ...times, ...ranking(score.rows, url) })
+    const rows = key.includes('-')
+        ? score.rows.map((row, index) => ({ ...row, bonus: Math.min(row.score, EXAMPLE_BONUSES[index % EXAMPLE_BONUSES.length]) }))
+        : score.rows
+    return ok({ ...score, ...times, ...ranking(rows, url) })
 }
 
 function winnersReply(url: URL): FixtureReply {
@@ -112,7 +117,7 @@ function userReply(url: URL): FixtureReply {
         ...USER,
         user_id: lastSegment(url),
         calculated_at: CALCULATED_AT,
-        month: { ...USER.month, key: CURRENT_MONTH },
+        month: { ...USER.month, key: CURRENT_MONTH, bonus: EXAMPLE_BONUSES[0] },
         year: { ...USER.year, key: CURRENT_YEAR },
         held_titles: [],
     })

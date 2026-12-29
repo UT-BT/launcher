@@ -18,6 +18,7 @@ interface PeriodRaceProps<Race extends RushRace> {
     kind: RushKind
     race: Race
     rule: string
+    bonusRule?: string
     periodKey: string
     onMissing: () => void
     layout: RushRankingLayout<RaceRow<Race>>
@@ -26,7 +27,7 @@ interface PeriodRaceProps<Race extends RushRace> {
     list: RushList<RaceRow<Race>, RankedPeriod>
 }
 
-export function PeriodRace<Race extends RushRace>({ kind, race, rule, periodKey, onMissing, layout, podium, compact, list }: PeriodRaceProps<Race>) {
+export function PeriodRace<Race extends RushRace>({ kind, race, rule, bonusRule, periodKey, onMissing, layout, podium, compact, list }: PeriodRaceProps<Race>) {
     const period = cacheOfList(list.cache, periodKey).about
     const look = KIND_LOOKS[kind]
     const Icon = look.icon
@@ -48,6 +49,7 @@ export function PeriodRace<Race extends RushRace>({ kind, race, rule, periodKey,
                 <div className="min-w-0">
                     <h3 className={cn('text-lg font-bold leading-tight', look.text)}>{RUSH_KIND_LABELS[kind]}</h3>
                     <p className="text-sm text-muted-foreground">{rule}</p>
+                    {bonusRule && <p className="text-sm text-muted-foreground">{bonusRule}</p>}
                 </div>
             </div>
             {period && <PeriodStandingLine kind={kind} period={period} viewerId={list.viewerId} />}

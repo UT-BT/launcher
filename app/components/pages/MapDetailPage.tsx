@@ -35,6 +35,7 @@ import { PlaytimeBreakdownModal } from '@/app/components/modals/PlaytimeBreakdow
 import { HeroSection } from './mapDetail/HeroSection'
 import { StatsRow } from './mapDetail/StatsRow'
 import { YourStatsCard } from './mapDetail/YourStatsCard'
+import { DailyMapDaysCard } from './mapDetail/DailyMapDaysCard'
 import { MedalCard } from './mapDetail/MedalCard'
 import { LeaderboardCard } from './mapDetail/LeaderboardCard'
 import { ReviewsCard } from './mapDetail/ReviewsCard'
@@ -297,6 +298,13 @@ export function MapDetailPage({
                             loading={loading}
                             requiredPlayers={requiredPlayers}
                             teamLeaderboard={teamLeaderboard}
+                        />
+                        <DailyMapDaysCard
+                            key={mapName}
+                            accessToken={browseToken}
+                            mapName={mapName}
+                            currentUserId={currentUserId}
+                            refreshKey={refreshKey}
                         />
                         <ReviewsCard
                             reviews={reviews}

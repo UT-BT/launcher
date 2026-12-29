@@ -12,8 +12,8 @@ export interface RushTrophyView {
 
 const KIND_ORDER: RushTrophy['kind'][] = ['year', 'month', 'rising']
 
-export function hasRushResults({ rating, trophies }: Pick<RushUser, 'rating' | 'trophies'>): boolean {
-    return rating > 0 || trophies.length > 0
+export function hasRushResults({ rating, trophies, month }: Pick<RushUser, 'rating' | 'trophies' | 'month'>): boolean {
+    return rating > 0 || trophies.length > 0 || formatRushBonus(month.bonus) !== null
 }
 
 export function formatRushPeriod(key: string): string {
@@ -25,6 +25,10 @@ export function formatRushGain(gained: number): string {
     const amount = formatRush(Math.abs(gained))
     if (amount === '0') return amount
     return `${gained > 0 ? '+' : '−'}${amount}`
+}
+
+export function formatRushBonus(bonus: number | undefined): string | null {
+    return bonus ? formatRushGain(bonus) : null
 }
 
 function lastMonth(period: string): string {

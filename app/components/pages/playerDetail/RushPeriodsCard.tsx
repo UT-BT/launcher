@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import type { RushPeriodKind, RushUser, RushUserYear } from '@/app/utils/api'
 import { formatRush, RUSH_COUNTED_MAPS } from '@/app/utils/rush'
 import { KIND_LOOKS, PLACE_LOOKS } from '@/app/components/pages/rushRating/kindLook'
-import { formatRushGain, formatRushPeriod } from './rushResults'
+import { formatRushBonus, formatRushGain, formatRushPeriod } from './rushResults'
 
 interface RushPeriodsCardProps {
     results: RushUser | undefined
@@ -22,7 +22,14 @@ function Figure({ label, className, children }: { label: string; className?: str
     )
 }
 
-function PeriodSection({ kind, period, gained }: { kind: RushPeriodKind; period: RushUserYear | undefined; gained?: number }) {
+interface PeriodSectionProps {
+    kind: RushPeriodKind
+    period: RushUserYear | undefined
+    gained?: number
+    bonus?: string | null
+}
+
+function PeriodSection({ kind, period, gained, bonus }: PeriodSectionProps) {
     const { icon: Icon, text } = KIND_LOOKS[kind]
     return (
         <section aria-label={TITLES[kind]} className="min-w-0 space-y-3 p-4">
@@ -35,6 +42,7 @@ function PeriodSection({ kind, period, gained }: { kind: RushPeriodKind; period:
                 <dl className="flex flex-wrap gap-x-6 gap-y-2">
                     <Figure label="Rank" className={PLACE_LOOKS[period.rank ?? 0]?.text}>{period.rank === null ? '—' : `#${formatRush(period.rank)}`}</Figure>
                     <Figure label="Score">{formatRush(period.score)}</Figure>
+                    {bonus && <Figure label="Map of the Day">{bonus}</Figure>}
                     <Figure label="Maps">{period.maps_counted}/{RUSH_COUNTED_MAPS[kind]}</Figure>
                     {gained !== undefined && <Figure label="Rating gained" className={gained > 0 ? 'text-emerald-300' : undefined}>{formatRushGain(gained)}</Figure>}
                 </dl>
@@ -55,7 +63,7 @@ export function RushPeriodsCard({ results, loading, error }: RushPeriodsCardProp
     }
     return (
         <div className="bg-card/30 border border-hairline/5 rounded-xl grid grid-cols-1 sm:grid-cols-2 max-sm:divide-y sm:divide-x divide-hairline/5">
-            <PeriodSection kind="month" period={results?.month} gained={results?.month.gained} />
+            <PeriodSection kind="month" period={results?.month} gained={results?.month.gained} bonus={formatRushBonus(results?.month.bonus)} />
             <PeriodSection kind="year" period={results?.year} />
         </div>
     )

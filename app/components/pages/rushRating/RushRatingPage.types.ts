@@ -30,6 +30,7 @@ export interface RushRatingPageCaches extends RushListCaches {
     likelyWinners: Partial<Record<RushPeriodKind, RushProvisionalWinner | null>>
     races: TitleRace[] | null
     holders: RushHolder[]
+    bonusPeriod?: string
 }
 
 const LIST_START: RushListPlace = { search: '', currentPage: 1 }

@@ -16,6 +16,9 @@ import { useRefreshCooldown } from '@/app/hooks/useRefreshCooldown'
 import { useRegisterPageRefresh } from '@/app/components/navigation/PageRefreshContext'
 import { useAsync } from '@/app/hooks/useAsync'
 import { HeroSection } from './playerDetail/HeroSection'
+import { DailyMapCard } from './playerDetail/DailyMapCard'
+import { authoredDaysText } from './playerDetail/dailyMapStats'
+import { useDailyMapUser } from './playerDetail/useDailyMapUser'
 import { MedalShowcaseCard } from './playerDetail/MedalShowcaseCard'
 import { RecentCapsCard } from './playerDetail/RecentCapsCard'
 import { DisallowedCapsCard } from './playerDetail/DisallowedCapsCard'
@@ -104,6 +107,7 @@ export function PlayerDetailPage({
         return () => { cancelled = true }
     }, [accessToken, userId, summary, refreshKey])
 
+    const dailyMap = useDailyMapUser(accessToken, userId, refreshKey)
     const hasRushResults = useHasRushResults(accessToken, userId, summary, refreshKey)
 
     const counts = summary?.counts ?? null
@@ -142,6 +146,7 @@ export function PlayerDetailPage({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                     <div className="lg:col-span-4 space-y-4">
                         <MedalShowcaseCard medals={medals} loading={loading} />
+                        <DailyMapCard user={dailyMap} />
                         <ReviewsAuthoredCard
                             accessToken={accessToken}
                             userId={userId}
@@ -245,6 +250,7 @@ export function PlayerDetailPage({
                                 accessToken={accessToken}
                                 userId={userId}
                                 isSelf={isSelf}
+                                dailyMapNote={dailyMap && authoredDaysText(dailyMap)}
                                 onMapSelect={onMapSelect}
                                 tabsSlot={<MainSectionTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />}
                             />
