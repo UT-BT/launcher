@@ -1,6 +1,8 @@
 [
   { "surface": "admin/anti-cheat/shared-detail", "viewport": "1180x820", "engine": "chromium" },
   { "surface": "admin/anti-cheat/shared-detail", "viewport": "1180x820", "engine": "webkit" },
+  { "surface": "admin/daily-map/cancel", "viewport": "1180x820", "engine": "chromium" },
+  { "surface": "admin/daily-map/cancel", "viewport": "1180x820", "engine": "webkit" },
   { "surface": "maps-detail/sign-in-to-review", "viewport": "744x1133", "engine": "chromium" },
   { "surface": "maps-detail/sign-in-to-review", "viewport": "820x1180", "engine": "chromium" },
   { "surface": "maps-detail/sign-in-to-review", "viewport": "1180x820", "engine": "chromium" },

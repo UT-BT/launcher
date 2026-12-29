@@ -25,7 +25,7 @@ import {
 } from '@/app/components/shared/DataTable'
 import { DataTableExpandRow } from '@/app/components/shared/DataTableExpandRow'
 import {
-  SERVER_AUDIT_ACTIONS, auditActorName, auditDiffRow, isNotReversible, rollbackNeedsReason, rollbackNotice,
+  DAILY_MAP_AUDIT_ACTIONS, SERVER_AUDIT_ACTIONS, auditActorName, auditDiffRow, dailyMapAuditDescription, isNotReversible, rollbackNeedsReason, rollbackNotice,
   serverAuditDescription,
 } from './auditDescriptions'
 
@@ -34,7 +34,7 @@ const ACTIONS = [
   'title.create', 'title.update', 'title.delete', 'cap.disallow', 'cap.reallow', 'cap.verify', 'cap.unverify', 'cap.verify_demo',
   'map.create', 'map.update', 'map.difficulty_sync', 'map.author_link', 'map.author_unlink',
   'patch.create', 'patch.update', 'patch.activate', 'patch.deactivate', 'patch.delete',
-  'mapvote.regenerate', 'mapvote.announcement',
+  'mapvote.regenerate', 'mapvote.announcement', ...DAILY_MAP_AUDIT_ACTIONS,
   'host.create', 'host.update', 'host.servers',
   'host.token.issue', 'host.token.replace', 'host.token.revoke',
   'server.update', ...SERVER_AUDIT_ACTIONS,
@@ -42,7 +42,7 @@ const ACTIONS = [
 ]
 const ACTION_OPTIONS = ACTIONS.map((a) => ({ value: a, label: a || 'All actions' }))
 
-const TARGET_TYPES = ['', 'user', 'cap', 'title', 'map', 'map_author', 'patch', 'mapvote', 'game_host', 'service_token', 'public_server', 'server_alert']
+const TARGET_TYPES = ['', 'user', 'cap', 'title', 'map', 'map_author', 'patch', 'mapvote', 'daily_map', 'game_host', 'service_token', 'public_server', 'server_alert']
 const TARGET_OPTIONS = TARGET_TYPES.map((t) => ({ value: t, label: t || 'All targets' }))
 
 const ACTORS_OPTIONS = [
@@ -276,7 +276,7 @@ function AuditDescription({ e, onMapSelect }: { e: AuditEntry; onMapSelect?: (ma
     case 'server.config':
     case 'server.config.seed':
       return <span>{serverAuditDescription(e)}</span>
-    default: return <span>{e.summary || e.action}</span>
+    default: return <span>{dailyMapAuditDescription(e) ?? (e.summary || e.action)}</span>
   }
 }
 

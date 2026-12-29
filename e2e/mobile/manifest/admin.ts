@@ -81,6 +81,17 @@ const SERVER_OPERATIONS_MODALS: MobileModal[] = [
     },
 ]
 
+const DAILY_MAP_MODALS: MobileModal[] = [
+    {
+        id: 'cancel',
+        label: 'Cancel this day',
+        open: steps(
+            opens(page => page.getByRole('main').getByRole('button', { name: 'Cancel this day' }), 'Cancel today’s Map of the Day?'),
+            inModal('Reason'),
+        ),
+    },
+]
+
 function mapUploadsTab(id: string, label: string, data: string | RegExp): MobileSubView {
     return {
         id: `map-uploads-${id}`,
@@ -112,6 +123,7 @@ export const admin: MobileRouteEntry = {
         mapUploadsTab('publishing', 'Publishing / Recent', 'CTF-BT-Foo'),
         mapUploadsTab('drift', 'Drift', 'FooTex.utx'),
         section('featured-tags', 'Featured Tags', 'Featured Tags', 'Test Winter Cup'),
+        { ...section('daily-map', 'Map of the Day', 'Map of the Day', 'CTF-BT-ExampleSecret'), modals: DAILY_MAP_MODALS },
         section('patches-management', 'Patch Releases', 'Patch Releases', 'v4.8.0'),
         { ...section('anti-cheat', 'Anti-Cheat', 'Anti-Cheat', fakeHwid(0)), modals: ANTI_CHEAT_MODALS },
         antiCheatTab('cap-delta', 'High Cap Delta', person(6).alias),

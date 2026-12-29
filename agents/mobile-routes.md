@@ -39,7 +39,7 @@ doesn't run on the surfaces it names.
 | `recap-player` | `recap-player` | public | `/recap/2026/900000000000010001` | `recap` | 0 | 0 |
 | `home:signed-in` | `home` | role-gated | `/` | `home-signed-in` | 0 | 3 |
 | `maps:signed-in` | `maps` | role-gated | `/maps` | `maps-signed-in` | 0 | 0 |
-| `admin` | `admin` | role-gated | `/admin` | `admin` | 21 | 5 |
+| `admin` | `admin` | role-gated | `/admin` | `admin` | 22 | 6 |
 | `event-detail:manager` | `event-detail` | role-gated | `/events/test-cup-manage?tab=manage` | `event-manager` | 7 | 1 |
 | `match-pickban:captain` | `match-pickban` | role-gated | `/events/test-cup-pickban/matches/5d0c8e2a-7b41-5f93-a6d2-3e9f10b7c4a1` | `match-pickban-captain` | 0 | 0 |
 | `match-pickban:manager` | `match-pickban` | role-gated | `/events/test-cup-pickban/matches/5d0c8e2a-7b41-5f93-a6d2-3e9f10b7c4a1` | `match-pickban-manager` | 0 | 0 |
@@ -732,6 +732,7 @@ No skipped rules.
 | `admin/map-uploads-publishing` | Map Uploads › Publishing / Recent | a step on `/admin` | none |
 | `admin/map-uploads-drift` | Map Uploads › Drift | a step on `/admin` | none |
 | `admin/featured-tags` | Featured Tags | a step on `/admin` | none |
+| `admin/daily-map` | Map of the Day | a step on `/admin` | none |
 | `admin/patches-management` | Patch Releases | a step on `/admin` | none |
 | `admin/anti-cheat` | Anti-Cheat | a step on `/admin` | none |
 | `admin/anti-cheat-cap-delta` | Anti-Cheat › High Cap Delta | a step on `/admin` | none |
@@ -748,6 +749,7 @@ No skipped rules.
 | `admin/maps-management/difficulty-sync` | Difficulty Sync | `admin/maps-management` |
 | `admin/maps-management/map-authors` | Map authors | `admin/maps-management` |
 | `admin/maps-management/map-authors-linked` | Map authors › Linked players | `admin/maps-management` |
+| `admin/daily-map/cancel` | Cancel this day | `admin/daily-map` |
 | `admin/anti-cheat/shared-detail` | Shared identifier detail | `admin/anti-cheat` |
 | `admin/server-operations/settings` | Server settings | `admin/server-operations` |
 

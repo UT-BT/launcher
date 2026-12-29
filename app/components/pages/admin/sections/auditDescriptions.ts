@@ -1,6 +1,19 @@
 import { ApiError, type AuditEntry } from '@/app/utils/api'
+import { dailyMapDayLabel } from '@/app/utils/dailyMap'
+import { monthLabel } from './dailyMapPlan'
 
 export const SERVER_AUDIT_ACTIONS = ['server.ruleset', 'server.config', 'server.config.seed']
+
+export const DAILY_MAP_AUDIT_ACTIONS = [
+  'daily_map.plan', 'daily_map.unplan', 'daily_map.skip', 'daily_map.cancel',
+  'daily_map.exclude', 'daily_map.lift', 'daily_map.settings',
+]
+
+const DAILY_MAP_SETTING_NAMES: Record<string, string> = {
+  goal_players: 'shared goal',
+  goal_players_hard: 'shared goal on a hard day',
+  bonus_from: 'first bonus month',
+}
 
 export const SYSTEM_ACTOR = 'System'
 
@@ -93,6 +106,50 @@ export function serverAuditDescription(e: AuditEntry): string | null {
       const previous = text(record(details?.renamed)?.before)
       return previous ? `Seeded settings for ${name}, renamed from ${previous}` : `Seeded settings for ${name}`
     }
+    default:
+      return null
+  }
+}
+
+function dailyMapSettingValue(key: string, value: unknown): string {
+  if (value === null || value === undefined) return 'none'
+  return key === 'bonus_from' ? monthLabel(String(value)) : String(value)
+}
+
+function dailyMapSettingChanges(before: Record<string, unknown> | null, after: Record<string, unknown> | null): string | null {
+  if (!before || !after) return null
+  const changes = Object.keys(DAILY_MAP_SETTING_NAMES)
+    .filter((key) => key in after && after[key] !== before[key])
+    .map((key) => `${DAILY_MAP_SETTING_NAMES[key]} from ${dailyMapSettingValue(key, before[key])} to ${dailyMapSettingValue(key, after[key])}`)
+  return changes.length > 0 ? `Changed the Map of the Day settings: ${changes.join(', ')}` : null
+}
+
+export function dailyMapAuditDescription(e: AuditEntry): string | null {
+  const details = record(e.details)
+  const before = record(details?.before)
+  const after = record(details?.after)
+  const from = text(before?.map)
+  const to = text(after?.map)
+  const dayKey = text(after?.day) ?? text(before?.day) ?? e.target_id
+  const day = dailyMapDayLabel(dayKey) === '—' ? null : dailyMapDayLabel(dayKey)
+  const nowMap = to ? `, now ${to}` : ''
+  switch (e.action) {
+    case 'daily_map.plan':
+      return to && day && `Forced ${to} as Map of the Day for ${day}${from ? `, instead of ${from}` : ''}`
+    case 'daily_map.unplan':
+      return from && day && `Took back ${from} for ${day}${nowMap}`
+    case 'daily_map.skip':
+      return from && day && `Skipped ${from} for ${day}${nowMap}`
+    case 'daily_map.cancel': {
+      const map = to ?? from
+      return map && day && `Cancelled the Map of the Day of ${day} (${map})`
+    }
+    case 'daily_map.exclude':
+      return e.target_id && `Excluded ${e.target_id} from Map of the Day`
+    case 'daily_map.lift':
+      return e.target_id && `Lifted the exclusion of ${e.target_id} from Map of the Day`
+    case 'daily_map.settings':
+      return dailyMapSettingChanges(before, after)
     default:
       return null
   }

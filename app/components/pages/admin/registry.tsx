@@ -1,4 +1,4 @@
-import { LayoutDashboard, Tag, UserCog, Flag, Map as MapIcon, Package, ShieldAlert, ScrollText, Newspaper, Swords, Trophy, ShieldCheck, Activity, Server, Radio, FileUp, ServerCog, Star } from 'lucide-react'
+import { LayoutDashboard, Tag, UserCog, Flag, Map as MapIcon, Package, ShieldAlert, ScrollText, Newspaper, Swords, Trophy, ShieldCheck, Activity, Server, Radio, FileUp, ServerCog, Star, CalendarDays } from 'lucide-react'
 import { lazy } from 'react'
 import { ADMIN_DASHBOARD_ROLES, ADMIN_ONLY_ROLES } from '@/app/utils/roles'
 import type { AdminSection, AdminGroup, AdminSectionId, AdminOwnerPage } from './types'
@@ -21,6 +21,7 @@ const StreamersSection = lazy(() => import('./sections/StreamersSection').then((
 const MapUploadsSection = lazy(() => import('./sections/mapUploads/MapUploadsSection').then((m) => ({ default: m.MapUploadsSection })))
 const ServerOperationsSection = lazy(() => import('./sections/ServerOperationsSection').then((m) => ({ default: m.ServerOperationsSection })))
 const FeaturedTagsSection = lazy(() => import('./sections/FeaturedTagsSection').then((m) => ({ default: m.FeaturedTagsSection })))
+const DailyMapSection = lazy(() => import('./sections/DailyMapSection').then((m) => ({ default: m.DailyMapSection })))
 
 export const ADMIN_GROUPS: AdminGroup[] = [
   { id: 'overview', title: 'Overview' },
@@ -45,6 +46,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { id: 'maps-management', label: 'Maps Management', icon: MapIcon, group: 'game-content', roles: ADMIN_DASHBOARD_ROLES, Component: MapsManagementSection },
   { id: 'map-uploads', label: 'Map Uploads', icon: FileUp, group: 'game-content', roles: ADMIN_DASHBOARD_ROLES, Component: MapUploadsSection },
   { id: 'featured-tags', label: 'Featured Tags', icon: Star, group: 'game-content', roles: ADMIN_DASHBOARD_ROLES, Component: FeaturedTagsSection },
+  { id: 'daily-map', label: 'Map of the Day', icon: CalendarDays, group: 'game-content', roles: ADMIN_DASHBOARD_ROLES, Component: DailyMapSection },
   { id: 'patches-management', label: 'Patch Releases', icon: Package, group: 'system', roles: ADMIN_ONLY_ROLES, Component: PatchesManagementSection },
   { id: 'anti-cheat', label: 'Anti-Cheat', icon: ShieldAlert, group: 'integrity', roles: ADMIN_DASHBOARD_ROLES, Component: AntiCheatSection },
   { id: 'audit-logs', label: 'Audit Logs', icon: ScrollText, group: 'system', roles: ADMIN_DASHBOARD_ROLES, Component: AuditLogsSection },
