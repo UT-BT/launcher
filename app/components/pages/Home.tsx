@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react'
 import { LazyModalGate } from '@/app/components/shared/LazyModalGate'
+import { cn } from '@/lib/utils'
 import { Activity, AlertTriangle, RefreshCw } from 'lucide-react'
 import {
     UserProfile, fetchSummary, fetchHotMaps, fetchNews, fetchNewsCategories,
@@ -29,8 +30,8 @@ import { PersonalProgressSnapshot } from './home/PersonalProgressSnapshot'
 import { AchievementProgressPreview } from './home/AchievementProgressPreview'
 import { FavoriteServersCard } from './home/FavoriteServersCard'
 import { MedalHuntCard } from './home/MedalHuntCard'
-import { ClosingSoonBanner } from './home/ClosingSoonBanner'
 import type { RushTitles } from './home/rushTitles'
+import type { DailyMapTodayCache } from '@/app/components/dailyMap/useDailyMapToday'
 import { useRecapStatus } from '@/app/components/recap/RecapStatusProvider'
 import { capabilities, fetchGatewayServers } from '@/app/platform'
 import { requestLogin } from '@/app/components/shared/AuthRequiredModal'
@@ -43,12 +44,26 @@ const SeasonalThemeNotice = lazy(() => import('./home/SeasonalThemeNotice').then
     m => ({ default: m.SeasonalThemeNotice }),
     () => ({ default: () => null }),
 ))
+const ClosingSoonBanner = lazy(() => import('./home/ClosingSoonBanner').then(
+    m => ({ default: m.ClosingSoonBanner }),
+    () => ({ default: () => null }),
+))
 const RushTitlesCard = lazy(() => import('./home/RushTitlesCard').then(
     m => ({ default: m.RushTitlesCard }),
     () => ({ default: () => null }),
 ))
+const DailyMapCard = lazy(() => import('./home/DailyMapCard').then(
+    m => ({ default: m.DailyMapCard }),
+    () => ({ default: NoDailyMap }),
+))
+
+const DAILY_MAP_SPACE = {
+    signedIn: 'min-h-[52rem] touch:min-h-[58.5rem] sm:min-h-[38.5rem] sm:touch:min-h-[44rem] xl:min-h-[24.25rem] xl:touch:min-h-[27.5rem]',
+    signedOut: 'min-h-[42.5rem] touch:min-h-[48rem] sm:min-h-[29.5rem] sm:touch:min-h-[33.5rem] xl:min-h-[21rem] xl:touch:min-h-[25.25rem]',
+}
 
 const ACCENTS: Record<string, SectionAccent> = {
+    dailyMap: { tick: 'bg-accent-400' },
     worldRecords: { tick: 'bg-blue-400' },
     hotMaps: { tick: 'bg-accent-400' },
     newMaps: { tick: 'bg-accent-400' },
@@ -74,6 +89,7 @@ export interface HomePageCaches {
     playersCount: number | null
     pendingReviews: PendingReviewsPage | null
     rushTitles: RushTitles | null
+    dailyMap: DailyMapTodayCache | null | undefined
     lastRefreshIso: string | null
 }
 
@@ -89,6 +105,7 @@ export const DEFAULT_HOME_CACHES: HomePageCaches = {
     playersCount: null,
     pendingReviews: null,
     rushTitles: null,
+    dailyMap: undefined,
     lastRefreshIso: null,
 }
 
@@ -121,6 +138,11 @@ const EMPTY_SUMMARY: Summary = {
     newMaps: [],
 }
 
+function NoDailyMap({ onCacheChange }: { onCacheChange: (cache: null) => void }) {
+    useEffect(() => onCacheChange(null), [onCacheChange])
+    return null
+}
+
 export function Home({
     userProfile, installationStatus, newsSeenIso, favoriteMapNames, favoriteServerIds,
     favoriteServersLoadFailed,
@@ -132,6 +154,7 @@ export function Home({
     const refreshCooldown = useRefreshCooldown()
     const { summary, hotMaps, news, newsCategories, userSummary, servers } = caches
     const hasCachedData = summary !== null
+    const [firstVisit] = useState(!hasCachedData)
     const [loading, setLoading] = useState(!hasCachedData)
     const [error, setError] = useState<string | null>(null)
     const [reviewOpen, setReviewOpen] = useState(false)
@@ -217,6 +240,15 @@ export function Home({
         onCachesChange(prev => ({ ...prev, rushTitles: titles }))
     }, [onCachesChange])
 
+    const handleDailyMapChange = useCallback((dailyMap: DailyMapTodayCache | null) => {
+        onCachesChange(prev => ({ ...prev, dailyMap }))
+    }, [onCachesChange])
+
+    const handleReviewed = () => {
+        loadData()
+        setReviewsRefreshKey(k => k + 1)
+    }
+
     useRegisterPageRefresh({
         onRefresh: () => refreshCooldown.trigger(() => {
             onCachesChange(prev => ({
@@ -278,23 +310,6 @@ export function Home({
         )
     }
 
-    if (loading && !summary) {
-        return (
-            <div className="space-y-6 pb-12 pt-2">
-                <div className="h-64 bg-hairline/5 rounded-2xl animate-pulse" />
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                        <div key={i} className="h-16 bg-hairline/5 rounded-xl animate-pulse" />
-                    ))}
-                </div>
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                    <div className="lg:col-span-4 h-72 bg-hairline/5 rounded-xl animate-pulse" />
-                    <div className="lg:col-span-8 h-72 bg-hairline/5 rounded-xl animate-pulse" />
-                </div>
-            </div>
-        )
-    }
-
     if (error && !summary) {
         return (
             <div className="flex h-full items-center justify-center">
@@ -304,6 +319,42 @@ export function Home({
                     <Button onClick={() => loadData()} variant="outline" className="gap-2">
                         <RefreshCw className="size-4" /> Try Again
                     </Button>
+                </div>
+            </div>
+        )
+    }
+
+    const dailyMapSpace = userProfile ? DAILY_MAP_SPACE.signedIn : DAILY_MAP_SPACE.signedOut
+    const dailyMapPlaceholder = <div className={cn(dailyMapSpace, 'animate-pulse rounded-2xl bg-hairline/5')} />
+    const dailyMapCard = (
+        <Suspense fallback={dailyMapPlaceholder}>
+            <DailyMapCard
+                accent={ACCENTS.dailyMap}
+                userProfile={userProfile}
+                cache={caches.dailyMap}
+                onCacheChange={handleDailyMapChange}
+                refreshCount={refreshKey + reviewsRefreshKey}
+                onMapSelect={onMapSelect}
+                onReviewed={handleReviewed}
+                placeholder={dailyMapPlaceholder}
+                className={dailyMapSpace}
+            />
+        </Suspense>
+    )
+
+    if ((loading && !summary) || (firstVisit && caches.dailyMap === undefined)) {
+        return (
+            <div className="space-y-6 pb-12 pt-2">
+                {dailyMapCard}
+                <div className="h-64 bg-hairline/5 rounded-2xl animate-pulse" />
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                        <div key={i} className="h-16 bg-hairline/5 rounded-xl animate-pulse" />
+                    ))}
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div className="lg:col-span-4 h-72 bg-hairline/5 rounded-xl animate-pulse" />
+                    <div className="lg:col-span-8 h-72 bg-hairline/5 rounded-xl animate-pulse" />
                 </div>
             </div>
         )
@@ -426,11 +477,16 @@ export function Home({
     ]
 
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-0 duration-500 pb-12 pt-2">
+        <div className="space-y-6 pb-12 pt-2">
+            {dailyMapCard}
             <Suspense fallback={null}>
                 <SeasonalThemeNotice />
             </Suspense>
-            {userProfile && <ClosingSoonBanner accessToken={userProfile.accessToken} />}
+            {userProfile && (
+                <Suspense fallback={null}>
+                    <ClosingSoonBanner accessToken={userProfile.accessToken} />
+                </Suspense>
+            )}
             {recapFeatured && (
                 <Suspense fallback={null}>
                     <RecapBanner />
@@ -588,10 +644,7 @@ export function Home({
                     accessToken={userProfile.accessToken}
                     userId={userProfile.id ?? undefined}
                     mapName={activeReviewMap}
-                    onSuccess={() => {
-                        loadData()
-                        setReviewsRefreshKey(k => k + 1)
-                    }}
+                    onSuccess={handleReviewed}
                 />
             </LazyModalGate>
             </>)}
