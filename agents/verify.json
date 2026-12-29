@@ -32,7 +32,8 @@
     "app/utils/server-utils.ts",
     "lib/conveyor/handlers/favorites-handler.ts",
     "lib/main/app.ts",
-    "lib/main/demo-watcher-service.ts"
+    "lib/main/demo-watcher-service.ts",
+    "app/utils/dailyMapApi.ts"
   ],
   "agents/build.md": [
     ".prettierignore",
@@ -145,7 +146,8 @@
     "app/utils/scoreColors.ts",
     "app/utils/server-utils.ts",
     "app/utils/titleStyles.ts",
-    "app/components/rushTitles/dialogTurn.ts"
+    "app/components/rushTitles/dialogTurn.ts",
+    "app/components/modals/PatreonModal.tsx"
   ],
   "agents/state-patterns.md": [
     "app/app.tsx",
@@ -403,7 +405,9 @@
     "tsconfig.json",
     "tsconfig.web.json",
     "vitest.config.ts",
-    "e2e/mobile/fixtures/synthetic/rush.ts"
+    "e2e/mobile/fixtures/synthetic/rush.ts",
+    "e2e/dailyMapPlayHarness.tsx",
+    "e2e/mobile/fixtures/synthetic/dailyMap.ts"
   ],
   "agents/web-target.md": [
     ".github/workflows/web.yml",
@@ -481,7 +485,10 @@
     "electron.vite.config.ts",
     "scripts/check-web-bundle.mjs",
     "vite.config.web.ts",
-    "vite.entry.ts"
+    "vite.entry.ts",
+    "app/utils/dailyMapApi.ts",
+    "app/components/modals/PatreonModal.tsx",
+    "app/components/pages/Home.tsx"
   ],
   "agents/mobile.md": [
     ".github/workflows/ci.yml",
@@ -592,7 +599,11 @@
     "e2e/mobile/manifest/admin.ts",
     "scripts/check-web-bundle.mjs",
     "app/components/pages/admin/sections/UserDetailModal.tsx",
-    "e2e/admin-ban-category.spec.ts"
+    "e2e/admin-ban-category.spec.ts",
+    "app/components/pages/admin/sections/DailyMapSection.tsx",
+    "app/components/pages/admin/sections/dailyMapPlan.ts",
+    "app/utils/dailyMapApi.ts",
+    "e2e/admin-daily-map.spec.ts"
   ],
   "agents/features/event-scheduling.md": [
     "app/components/main/Main.tsx",
@@ -738,7 +749,8 @@
     "lib/main/game-processes.ts",
     "lib/main/game-service.ts",
     "lib/main/installation-service.ts",
-    "lib/main/patch-service.ts"
+    "lib/main/patch-service.ts",
+    "app/utils/dailyMapPlay.ts"
   ],
   "agents/features/home.md": [
     "app/components/main/Main.tsx",
@@ -767,7 +779,10 @@
     "app/components/pages/home/rushProgress.ts",
     "app/components/pages/home/rushTitles.ts",
     "app/components/pages/home/RushTitlesCard.tsx",
-    "e2e/rush-home.spec.ts"
+    "e2e/rush-home.spec.ts",
+    "app/components/pages/home/DailyMapCard.tsx",
+    "app/components/pages/home/dailyMapCardView.ts",
+    "e2e/daily-map-home.spec.ts"
   ],
   "agents/features/map-uploads.md": [
     "app/components/modals/MapScreenshotModal.tsx",
@@ -1019,7 +1034,13 @@
     "app/components/pages/playerDetail/rushVisibility.ts",
     "e2e/rush-points.spec.ts",
     "e2e/rush-profile.spec.ts",
-    "e2e/rush-players.spec.ts"
+    "e2e/rush-players.spec.ts",
+    "app/components/pages/playerDetail/DailyMapCard.tsx",
+    "app/components/pages/playerDetail/dailyMapStats.ts",
+    "app/components/pages/playerDetail/useDailyMapUser.ts",
+    "app/components/pages/mapDetail/DailyMapDaysCard.tsx",
+    "app/components/pages/mapDetail/dailyMapDays.ts",
+    "e2e/daily-map-places.spec.ts"
   ],
   "agents/features/rush-rating.md": [
     "app/components/pages/rushRating/MonthTab.tsx",
@@ -1059,7 +1080,59 @@
     "app/utils/fixtures/rushRatingFixtures.ts",
     "e2e/rush-rating.spec.ts",
     "e2e/rush-title-prompt.spec.ts",
-    "e2e/rush-year-celebration.spec.ts"
+    "e2e/rush-year-celebration.spec.ts",
+    "app/components/pages/playerDetail/rushResults.ts",
+    "app/components/pages/rushRating/RushPodium.tsx",
+    "e2e/daily-map-places.spec.ts"
+  ],
+  "agents/features/map-of-the-day.md": [
+    "app/components/dailyMap/DailyMapCountdown.tsx",
+    "app/components/dailyMap/DailyMapGoalProgress.tsx",
+    "app/components/dailyMap/DailyMapOwnStatus.tsx",
+    "app/components/dailyMap/DailyMapPlayModal.tsx",
+    "app/components/dailyMap/PlayButton.tsx",
+    "app/components/dailyMap/RatingPrompt.tsx",
+    "app/components/dailyMap/UnverifiedMark.tsx",
+    "app/components/dailyMap/dailyMapClock.ts",
+    "app/components/dailyMap/dailyMapStatus.ts",
+    "app/components/dailyMap/ratingPromptView.ts",
+    "app/components/dailyMap/useDailyMapToday.ts",
+    "app/components/dailyMap/useInstallationStatus.ts",
+    "app/components/dailyMap/useListedServers.ts",
+    "app/components/dailyMap/useServerClock.ts",
+    "app/components/pages/dailyMap/DailyMapPage.tsx",
+    "app/components/pages/dailyMap/DailyMapPage.types.ts",
+    "app/components/pages/dailyMap/DayCard.tsx",
+    "app/components/pages/dailyMap/DayMapPicture.tsx",
+    "app/components/pages/dailyMap/DayMarks.tsx",
+    "app/components/pages/dailyMap/HowItWorks.tsx",
+    "app/components/pages/dailyMap/LeaderboardsTab.tsx",
+    "app/components/pages/dailyMap/MissingPlace.tsx",
+    "app/components/pages/dailyMap/PastDayView.tsx",
+    "app/components/pages/dailyMap/PastTab.tsx",
+    "app/components/pages/dailyMap/PlaceLink.tsx",
+    "app/components/pages/dailyMap/RankingPanel.tsx",
+    "app/components/pages/dailyMap/TodayTab.tsx",
+    "app/components/pages/dailyMap/monthView.ts",
+    "app/components/pages/dailyMap/pastView.ts",
+    "app/components/pages/dailyMap/rankingLayouts.tsx",
+    "app/components/pages/dailyMap/rankings.ts",
+    "app/components/pages/dailyMap/tabs.ts",
+    "app/components/pages/dailyMap/todayView.ts",
+    "app/components/pages/dailyMap/useDailyMapList.ts",
+    "app/components/pages/dailyMap/useMissingPlace.ts",
+    "app/utils/dailyMapApi.ts",
+    "app/utils/dailyMap.ts",
+    "app/utils/dailyMapPlay.ts",
+    "app/utils/fixtures/dailyMapFixtures.ts",
+    "e2e/dailyMapPlayHarness.html",
+    "e2e/dailyMapPlayHarness.tsx",
+    "e2e/daily-map-home.spec.ts",
+    "e2e/daily-map-places.spec.ts",
+    "e2e/daily-map-play.spec.ts",
+    "e2e/daily-map-review.spec.ts",
+    "e2e/daily-map.spec.ts",
+    "e2e/admin-daily-map.spec.ts"
   ],
   "agents/features/run-compare.md": [
     "app/components/layout/sidebarPreference.ts",
@@ -1385,6 +1458,7 @@
     "e2e/mobile/fixtures/synthetic/friends.ts",
     "e2e/friendRowsHarness.tsx",
     "e2e/mobile/manifest/home-signed-in.ts",
-    "e2e/playWithHarness.tsx"
+    "e2e/playWithHarness.tsx",
+    "app/utils/dailyMapPlay.ts"
   ]
 }

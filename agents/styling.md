@@ -868,9 +868,9 @@ scale animate.
 - **Rail tile** (`SidebarNavItem`): icon over caption, at least 44px tall, full nav
   width, keeping the expanded row's active overlay and hover:
   `flex-col items-center justify-center gap-1 min-h-11 px-1 py-1.5 [@media(max-height:800px)]:py-1`.
-- **Caption** (`navItemCaption(item)`), one line, centred, nothing before it:
-  `max-w-full truncate text-[10px] leading-tight font-medium`. A caption has about
-  59px at 10px; give a longer label a `shortLabel` ("Achievements" captions as
+- **Caption** (`navItemCaption(item)`), at most two lines, centred, nothing before it:
+  `max-w-full line-clamp-2 text-center text-[10px] leading-tight font-medium`. A line has about
+  59px at 10px, and only a caption of several words can wrap ("Map of the Day"); give a longer label a `shortLabel` ("Achievements" captions as
   "Awards"). The rail e2e fails on any overflowing caption.
 - **Icon marks**: one corner per signal, each `aria-hidden` with `ring-2 ring-card`.
   - Live, top-left, the collapsed status tag: a static red dot,

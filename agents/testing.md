@@ -92,7 +92,7 @@ add `-t "<test name>"`. `npm test -- pickBan` runs every file whose path contain
 
 ### Golden contract fixtures
 
-Each area under `app/utils/fixtures/` (`eventStats/`, `mapUploads/`, `pickBanVeto/`,
+Each area under `app/utils/fixtures/` (`dailyMap/`, `eventStats/`, `mapUploads/`, `pickBanVeto/`,
 `runCompare/`, `rushRating/`, `serverConfig/`, `serverControl/`, `streamSides/`) holds API responses as JSON,
 frozen byte for byte. `runCompare/` holds the pairwise comparison bodies and the team comparison
 bodies (`team_compare_*.json`), each a copy of the API's own contract example
@@ -151,7 +151,9 @@ the website, and desktop-only UI is reached through harness pages.
 - **App specs** `page.goto` a real route (`/events/<slug>?tab=stream`, `/admin`, a scene path).
 - **Harness pages** (`e2e/<name>Harness.html` + `.ts`) mount one component tree with stub
   providers and, for desktop-only panels, a fake `window.conveyor` (`camToolHarness.ts` records
-  every call on `window.camHarness`). The dev server's root is `app/`, so specs load a harness by
+  every call on `window.camHarness`; `dailyMapPlayHarness.tsx` mounts the Map of the Day's
+  `PlayButton` as on the desktop app and records each game start on `window.dailyMapPlayHarness`,
+  and `?app=web` shows it as on the website). The dev server's root is `app/`, so specs load a harness by
   absolute file path through Vite's `/@fs/` prefix: copy the `HARNESS` constant from
   `e2e/stream-cams-panel.spec.ts`.
 - **Port.** `reuseExistingServer` is `false`: a dev server left alive by an aborted run fails the
@@ -596,7 +598,7 @@ both.
 
 | Entry | Signed in as | Crawls |
 |---|---|---|
-| `admin` | Admin, so every section shows | Overview, then one sub-view per section in `ADMIN_SECTIONS`, picked in the section `<select>` (or the side nav from `lg`), plus the Anti-Cheat High Cap Delta and Low FPS WRs tabs and the Map Uploads Publishing / Recent and Drift tabs; modals: Maps Management's Difficulty Sync and Map authors (both tabs), Anti-Cheat's shared-identifier detail, Server Operations' Server settings |
+| `admin` | Admin, so every section shows | Overview, then one sub-view per section in `ADMIN_SECTIONS`, picked in the section `<select>` (or the side nav from `lg`), plus the Anti-Cheat High Cap Delta and Low FPS WRs tabs and the Map Uploads Publishing / Recent and Drift tabs; modals: Maps Management's Difficulty Sync and Map authors (both tabs), Anti-Cheat's shared-identifier detail, Server Operations' Server settings, Map of the Day's Cancel this day |
 | `home:signed-in` | a user | the signed-in Home, the Recent Caps History modal (See More), Settings (drawer, user card menu), and the Friends dock's sheet (the pill) |
 | `maps:signed-in` | a user | the Maps page with the viewer's medals, PBs and reviews in the cards and table |
 | `event-detail:manager` | an event manager (`/tournaments/<slug>/me` with `can_manage`) | the Manage tab and its Signups, Format, Bracket, Matches (plus the match editor), Picks & Bans, Schedule and Predictions sub-tabs, and the Stream tab as a manager sees it |
@@ -668,11 +670,14 @@ recording holds. Their sets are built in code in
 | `home-signed-in` | `signed-in.ts` | the viewer's summary, caps history, medal hunt and reviews to write, and their `/sync/me` body from `friends.ts` (plain JSON, no envelope: four friends, two playing, two requests received, one sent, one block), over the recorded `home` set |
 | `maps-signed-in` | `maps-signed-in.ts` | the viewer's best caps on the first page's maps and two of their own reviews, over the recorded `maps` set |
 | `recap` | `recap.ts` | an anonymous live Recap status, the `community-2026` story and the `full` player story from the app's synthetic Recap fixtures, for the three Recap routes |
-| `rush-rating` | `rush.ts` | the `/v2/rush` reads for the Rush Rating page, built from the `rushRating/` golden fixtures |
+| `rush-rating` | `rush.ts` | the `/v2/rush` reads for the Rush Rating page, built from the `rushRating/` golden fixtures; this month's rows and the player's month carry a Map of the Day bonus |
+| `daily-map` | `dailyMap.ts` | the signed-out `/v2/daily-map` reads for the Map of the Day page, built from the `dailyMap/` golden fixtures and moved to the day the suite runs |
 
 `rush.ts` also exports `withRush`, which `fixtures/index.ts` applies to every set: the sets named
 in `EXTENDED_SETS` get the `/v2/rush` reads and the Rush fields on their Players, player summary
-and cap detail bodies, so a recorded set needs no new recording for them.
+and cap detail bodies, so a recorded set needs no new recording for them. `dailyMap.ts` does the same
+with `withDailyMap`: the home, player and map page sets and the `admin` set get the `/v2/daily-map`
+reads, and `admin` also the staff routes.
 
 - Builders are typed with the app's API types, so a contract change breaks `typecheck:e2e`.
 - Identities are synthetic: long player ids start `9000000000` (`syntheticId`), the reused golden

@@ -126,7 +126,7 @@ is `'Unsupported'`.
   `^[a-zA-Z0-9.-]+$`, and spawns the exe with `unreal://<ip>:<port>` as its only argument.
   The schema requires a positive integer port, so a server whose `hostport` normalised to
   `0` fails before main runs. Join passes no password or URL options except the hold and join
-  options (below), which only Play together sends, and the follow option, which only a Watch on a
+  options (below), which only Play together and the Map of the Day's Play button send, and the follow option, which only a Watch on a
   person sends; the stream cams are the only launch that sends a server password
   (lib/main/README.md).
 - **The hold and join options.** `joinServer(port, server, asSpectator, { syncJoin, syncHold })`
@@ -134,7 +134,8 @@ is `'Unsupported'`.
   characters), each `null` when absent, to both `launchGame` and `joinRunningGame`, so they reach
   the game whether it runs or not. Main appends `?SyncHold=<id>` then `?SyncJoin=<value>` after any
   class option, so the join option stays last, and refuses any other shape. Play together sends
-  both ([friends.md](friends.md#play-together)); Watch sends neither.
+  both ([friends.md](friends.md#play-together)). The Map of the Day sends both with a partner and
+  the hold alone without one ([map-of-the-day.md](map-of-the-day.md#play-button)). Watch sends neither.
 - **The follow option.** `joinServer(…, true, { follow })` passes `follow` (a player's account id,
   digits only, up to 25) as the last argument of `launchGame` and `joinRunningGame`, or `null`; a
   Join as a player always passes `null`. Main appends `?UTBTFollow=<id>` last, and refuses any other
@@ -348,7 +349,7 @@ is `'Unsupported'`.
   `game.joinRunningGame(ip, hostport, asSpectator, syncJoin, syncHold, follow)`, which hands the running game the link
   and starts no second client (lib/main/README.md). The link carries the class: Spec joins
   as a spectator, Join as a player, even in a game that started as a spectator.
-- Limit: the link sends only `OverrideClass` (and `SyncHold` and `SyncJoin` for Play together, `UTBTFollow` for a Watch on a person). A game that holds `Class=Botpack.CHSpectator`
+- Limit: the link sends only `OverrideClass` (and `SyncHold` and `SyncJoin` for Play together and the Map of the Day, `UTBTFollow` for a Watch on a person). A game that holds `Class=Botpack.CHSpectator`
   keeps it on a running-game Join; only the closed-game path resets `Class`.
 - The channel refuses while stream cams run, since the link could reach a cam instead of
   the player's game; its error shows as the "Launch Error" notice.

@@ -21,6 +21,7 @@ client shows of it in [rush-rating.md](rush-rating.md).
 | `app/components/pages/PlayerDetailPage.tsx` | profile entry: the summary read, the active tab's card, the lazy activity chart |
 | `app/components/pages/playerDetail/` | one card per profile tab plus the hero and sidebar cards, each fetching for itself; `activityChart.ts` is the pure chart default and hour labels (`activityChart.test.ts`); `playerDetailTabs.ts` is the tab list, which tabs hide and the stored tab's fallback (`playerDetailTabs.test.ts`) |
 | `playerDetail/RushTab.tsx` and its cards (`RushGraphCard`, `RushPeriodsCard`, `RushTrophiesCard`, `RushMapsCard`, the lazy `RushHistoryChart`) | the profile's Rush tab; `rushHistory.ts`, `rushMaps.ts` and `rushResults.ts` are its pure views (each with a `.test.ts`), `rushVisibility.ts` decides whether the tab shows |
+| `playerDetail/DailyMapCard.tsx` + `dailyMapStats.ts`, `useDailyMapUser.ts`; `mapDetail/DailyMapDaysCard.tsx` + `dailyMapDays.ts` | the [Map of the Day](map-of-the-day.md) cards of the profile and the map page (`dailyMapStats.test.ts`, `dailyMapDays.test.ts`) |
 | `mapDetail/rushPoints.ts`, `capDetail/rushPlace.ts` | the map leaderboard's Points column and the cap page's Rush line (each with a `.test.ts`) |
 | `app/components/pages/MapDetailPage.tsx` + `mapDetail/` | map detail: one load of every read, then cards that derive stats, ranks and team medal thresholds from the fetched rows; `mapDetail/compareSelection.ts` is the leaderboard's compare selection (`compareSelection.test.ts`) |
 | `app/components/pages/CapDetailPage.tsx` | one cap: hero, the checkpoint card, the Compare and Watch Side by Side links |
@@ -162,15 +163,20 @@ They read and write the shared `/sync/me` store and show nothing until it has lo
   non-zero. A stored `disallowed` or `maps` tab whose count has loaded as zero falls back to
   `caps`, and the All Caps button shows active; while its count is still loading the stored tab
   stays. Both show to every viewer, not only on your own profile.
-  Rush shows when the player has a rating above zero or a trophy (`useHasRushResults`): the
-  summary's rating settles it when above zero, else `fetchRushUser` is asked for trophies. It is
-  hidden while unknown and after a failed read, and a stored `rush` tab falls back to `caps` once
+  Rush shows when the player has a rating above zero, a trophy or a Map of the Day bonus this
+  month (`useHasRushResults`): the summary's rating settles it when above zero, else
+  `fetchRushUser` is asked for the other two. It is hidden while unknown and after a failed read, and a stored `rush` tab falls back to `caps` once
   it is known to be empty.
 - **Rush tab**, top to bottom: the Rush Rating graph (3 months, 1 year, All; days without a rating
   are gaps); this month's and this year's score, rank and maps counted, the month with the rating
-  gained; Trophies, only when there are any; and Maps that count. That table searches, sorts (by
+  gained and, when there is one, its [Map of the Day bonus](rush-rating.md#map-of-the-day-bonus);
+  Trophies, only when there are any; and Maps that count. That table searches, sorts (by
   points at first) and pages (25 rows at first) in the client over one read. Its points read "100, now 25"
   when age has lowered them.
+- **Map of the Day** (sidebar, under the medals): current and longest streak, maps done and wins,
+  from `fetchDailyMapUser`. It renders nothing before the player's first day, while loading and
+  after a failed read. Its heading opens the Map of the Day page. The same read gives Maps Authored
+  the line "Map of the Day 3 times", when a map of theirs was picked.
 - **Disallowed caps.** All Caps includes them, dimmed, with the Disallowed chip and no
   watch/download. Its filter offers All / Verified / Certified / Casual; disallowed caps have
   their own tab, which shows `disallow_reason` and sorts by `disallowed_at` (newest first).
@@ -224,7 +230,8 @@ They read and write the shared `/sync/me` store and show nothing until it has lo
 (`fetchMapLeaderboard`, unfiltered), the team leaderboard on team maps, reviews, playtime, the WR
 progression, and for a signed-in viewer their cap count and team stats. A solo map in rotation
 also reads its Rush points (`fetchRushMapPoints`) beside that load, so a slow or failed read never
-holds the page. Every card derives from those rows; none fetches for itself except the version bar.
+holds the page. Every card derives from those rows; none fetches for itself except the version bar
+and the Map of the Day card.
 
 - **Compare Runs** in the hero, beside Download Map, opens the compare start view with this map
   picked (`CompareStartLink`, [run-compare.md](run-compare.md#entry-points)).
@@ -234,6 +241,10 @@ holds the page. Every card derives from those rows; none fetches for itself exce
   client-side; the rank is the row's position by time within the tab. Each row's medal comes from
   `computeMedalTier`. The row whose id equals the newest WR progression entry's `cap_id` carries
   the WR history trigger.
+- **Map of the Day** (sidebar, under the medals): the days this map was picked, each with its date,
+  winner and number of players, from `fetchDailyMapMapDays`. It renders nothing for a map without a
+  day, and after a failed read. When there are days it also reads today: the running day is marked
+  and names no winner yet, and a day that hasn't started is left out.
 - **Points column** (after Time, on all three tabs): the Rush points the row's player holds on this
   map, a dash for a player with none. Team maps, maps out of rotation and maps whose read returns
   no rows have no column. It sorts, highest first on the first click, and drops out on a narrow

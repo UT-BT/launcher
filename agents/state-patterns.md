@@ -235,7 +235,7 @@ as `utbt:login-required`). Page pref keys are the `*_STATE_STORAGE_KEY` constant
   page's `*_PREF_KEYS`, never the query state. The Servers page has no pref keys (no column
   menu, no filter panel), so `utbt:serversState:v1` is no longer written. `MapsPage` keeps its column visibility and
   order in its own keys (`utbt:mapsColumns:v1`, `utbt:mapsColumnOrder:v1`).
-- `utbt:rushRatingState:v1` persists only the rows-per-page preference. `utbt:playersState:v2`
+- `utbt:rushRatingState:v1` and `utbt:dailyMapState:v1` persist only the rows-per-page preference. `utbt:playersState:v2`
   is version 2 because the Players columns and default sort changed to Rush Rank and Rush Rating.
 - Admin sections: column layout in `utbt:admin:<section>:cols:v2` (device-local, via
   `useAdminTable`), saved filters in `utbt:admin:<section>:filters:v1` (synced, via

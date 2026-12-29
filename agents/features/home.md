@@ -27,7 +27,8 @@ only Home, in [styling.md](../styling.md#seasonal-theme).
 | `home/HottestPosterGrid.tsx`, `NewestMapsCard.tsx`, `MapsToReviewCard.tsx` | map poster grid and map lists |
 | `home/LatestRecordsCard.tsx`, `RecentCapsCard.tsx` | tiered `DataTable` widgets ([shared-components.md](../shared-components.md#column-tiers-and-phone-cards)): every column is essential, so a phone card shows them all and has no panel; tapping the card body opens the cap, as a row click does |
 | `home/news/` | `NewsCard`, `ArticleCard`, `CategoryChip`; also used by the News pages and Admin → News |
-| `home/ClosingSoonBanner.tsx` | the "Predictions closing" strip |
+| `home/DailyMapCard.tsx`, `dailyMapCardView.ts` | the [Map of the Day card](#map-of-the-day-card), lazy; its pure view (`dailyMapCard.test.ts`) |
+| `home/ClosingSoonBanner.tsx` | the "Predictions closing" strip, lazy |
 | `app/components/recap/RecapBanner.tsx` | the [Recap banner](#recap-banner), lazy through `recapEntryPoints.ts` |
 | `home/SeasonalThemeNotice.tsx`, `seasonalNoticeStorage.ts` | the one-time [new-theme notice](#new-theme-notice); its key, dismissal and visibility rule |
 | `e2e/seasonal-notice.spec.ts` | Playwright: the notice shows on Classic, "Try it" and × retire it across a reload, picking Seasonal retires it, never on a saved Seasonal, 360 px fit and 44 px targets |
@@ -36,8 +37,9 @@ only Home, in [styling.md](../styling.md#seasonal-theme).
 
 ## What renders for whom
 
-Above both branches, signed in or out and on both targets, the one-time
-[new-theme notice](#new-theme-notice) shows while it is live, and the
+Above both branches, signed in or out and on both targets: first the
+[Map of the Day card](#map-of-the-day-card), then the one-time
+[new-theme notice](#new-theme-notice) while it is live, and the
 [Recap banner](#recap-banner) while a Recap year is featured (below the closing-soon strip when
 both show).
 
@@ -71,7 +73,7 @@ Personal widgets live only in the signed-in branch and take `userProfile.accessT
 - **Cached data renders at once and the main load runs anyway** (stale-while-revalidate).
 - **Self-fetching widgets keep their data in `caches`**: Medal Hunt rows (`medalHunt`), the
   community counts (`mapsCount`, `playersCount`), the first Maps to Review page
-  (`pendingReviews`) and the Rush titles (`rushTitles`). Medal Hunt, the counts, Maps to Review
+  (`pendingReviews`), the Rush titles (`rushTitles`) and today's Map of the Day (`dailyMap`). Medal Hunt, the counts, Maps to Review
   and the Rush titles render what is cached at once and refetch in the background on every mount and every `refreshKey` bump, without a
   skeleton or spinner over the shown data. A failed count refetch keeps the cached count.
 - **Not cached**: the closing-soon strip (refetched each mount), Maps to Review pages after
@@ -81,9 +83,9 @@ Personal widgets live only in the signed-in branch and take `userProfile.accessT
   forced by Refresh.
 - **Refresh** is throttled by `useRefreshCooldown` (3 s). It nulls `medalHunt`, `mapsCount`,
   `playersCount` and `pendingReviews`, reruns `loadData`, forces achievements, and bumps
-  `refreshKey` / `reviewsRefreshKey`, which children watch. It leaves `rushTitles` in place: the
-  card keeps showing while `refreshKey` makes it read again.
-- A submitted review (`ReviewModal.onSuccess`) reruns `loadData` and bumps
+  `refreshKey` / `reviewsRefreshKey`, which children watch. It leaves `rushTitles` and `dailyMap` in
+  place: those cards keep showing while `refreshKey` makes them read again.
+- A submitted review (`handleReviewed`, from Maps to Review and from the Map of the Day card) reruns `loadData` and bumps
   `reviewsRefreshKey`; `MapsToReviewCard` refetches its current page, so the reviewed map
   leaves the list without Refresh. A page left empty by the refetch steps back to the last
   page.
@@ -108,10 +110,29 @@ Personal widgets live only in the signed-in branch and take `userProfile.accessT
   `provisional` winners of an ended, not yet awarded period. With provisional winners the card
   also reads that period (`fetchRushPeriod`) for its `awards_at`
   ([rush-rating.md](rush-rating.md#periods-and-awards)).
+- `GET /v2/daily-map/today` (`fetchDailyMapToday`): [map-of-the-day.md](map-of-the-day.md#reads).
 - `capItAll` and Medal Hunt: [api.md](../api.md). Upcoming prediction markets:
   [events.md](events.md).
 
 ## Widget rules
+
+### Map of the Day card
+
+The day's map with its countdown, shared goal, the viewer's own status, Play, the rating question,
+the first three and a link to the full leaderboard. It shares `DayCard` and `useDailyMapToday` with
+the page ([map-of-the-day.md](map-of-the-day.md)), so the new day replaces the old one without a
+click.
+
+- **Streak warning.** A signed-in viewer who isn't done, has a streak and no freeze left reads that
+  it ends unless they cap the map. Not on a hard or cancelled day, and not once the day is over.
+- **No card and no gap** when there is no day, or when the first read or the chunk fails. A cached
+  card stays when a later read fails.
+- **The page never moves under the reader.** `caches.dailyMap` is `undefined` until the first answer
+  and `null` for "no card". On a first visit Home keeps its skeleton until that answer is in; a
+  return visit shows the cached page at once. `DAILY_MAP_SPACE` reserves the height of the card,
+  signed in and signed out: adjust it when the card's content changes.
+- `e2e/daily-map-home.spec.ts` checks the content, the warning, that nothing moves, and the day
+  change.
 
 ### Your Progress
 
@@ -207,7 +228,7 @@ and a 44 px dismiss ×. It is signed-in or signed-out alike, and stacks below 64
 
 ### New-theme notice
 
-`SeasonalThemeNotice` is a one-line card at the top of the page, above the closing-soon strip:
+`SeasonalThemeNotice` is a one-line card under the Map of the Day card, above the closing-soon strip:
 a Sparkles icon, "New: Seasonal theme · Follows the seasons and holidays where you are.", a
 "Try it" button and a ×, both 44 px, in the inline notice style with theme tokens only and no
 animation ([styling.md](../styling.md#seasonal-theme)).
@@ -244,8 +265,8 @@ nothing cached stays a skeleton.
   partner is conditional ([web-target.md](../web-target.md)).
 - Each widget draws its own loading and empty states inside the card shell
   (`bg-card/30 border border-hairline/5 rounded-xl`, an icon and one line). Only the strips in the
-  banner slot (closing-soon, the Recap banner, the new-theme notice) and the Rush titles card
-  return `null`.
+  banner slot (closing-soon, the Recap banner, the new-theme notice), the Rush titles card and the Map of
+  the Day card return `null`.
 - Bound each widget's height so paired sections stay level: lists cap at five rows, Medal Hunt
   and Maps to Review page, News shows two and scrolls, Favorite servers scrolls past a max
   height, Achievement Progress scrolls below `sm`.

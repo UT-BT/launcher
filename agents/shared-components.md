@@ -65,7 +65,7 @@ Title styling outside `PlayerInfo` (a hero panel) imports the helpers from
 identity by hand (`playerDetail/HeroSection.tsx`) call `usePatreonTier` and render
 `<PatreonBadge tier={tier} />` from `app/components/shared/PatreonBadge.tsx` rather than
 drawing a heart. Clicking a badge stops propagation and fires the `open-patreon` window
-event; `PatreonModal` (mounted once in `Main.tsx`) shows the "Support UTBT" info.
+event; `Main.tsx` listens for it and opens `PatreonModal`, lazy behind `LazyModalGate`, which shows the "Support UTBT" info.
 Open it from elsewhere with `openPatreonInfo()` from `PatreonBadge.tsx`.
 
 ## Links to players, caps and maps

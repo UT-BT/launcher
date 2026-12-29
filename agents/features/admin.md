@@ -14,13 +14,13 @@ Paths starting `admin/` are under `app/components/pages/`.
 | `admin/registry.tsx`, `admin/types.ts` | `ADMIN_GROUPS`, `ADMIN_SECTIONS`, the `AdminSectionId` union and `AdminSectionProps`; `registry.test.ts` pins groups, order and roles |
 | `admin/AdminLayout.tsx`, `admin/AdminGuard.tsx` | the grouped section nav (a `<select>` below `lg`); the Restricted card |
 | `admin/components/` | the kit every section is built from: `SectionShell`, `TableControls` + `useAdminTable`, `AdminCardFace`, `controls.tsx`, `useAdminFilterPresets`, `AuthorPicker`, `TagEditor` |
-| `admin/sections/` | one `<Name>Section.tsx` per section, its modals, and pure helpers with tests (`streamerRoster.ts`, `mapVideoFile.ts`, `featuredTags.ts`) |
+| `admin/sections/` | one `<Name>Section.tsx` per section, its modals, and pure helpers with tests (`streamerRoster.ts`, `mapVideoFile.ts`, `featuredTags.ts`, `dailyMapPlan.ts`) |
 | `admin/sections/mapUploads/` | Map Uploads ([map-uploads.md](map-uploads.md)) |
 | `admin/sections/serverSettings/` | the Server Settings dialog, its fetchers and its pure state ([Server settings](#server-settings)) |
 | `admin/recap/` | the Recap owner page ([Owner pages](#owner-pages)): `RecapAdminPage.tsx` (lazy), pure `recapAdminView.ts` + test, `recapAdminApi.ts` |
 | `app/utils/roles.ts` | `ROLE`, `isStaff` and the role allow-lists |
 | `app/utils/api.ts`, `app/utils/chartBuckets.ts` | the admin fetchers, each next to its domain; the Overview chart's ranges and buckets |
-| `e2e/admin-streamers.spec.ts`, `e2e/admin-maps-video.spec.ts`, `e2e/admin-featured-tags.spec.ts`, `e2e/admin-server-operations.spec.ts` | Playwright with a mocked staff session |
+| `e2e/admin-streamers.spec.ts`, `e2e/admin-maps-video.spec.ts`, `e2e/admin-featured-tags.spec.ts`, `e2e/admin-daily-map.spec.ts`, `e2e/admin-server-operations.spec.ts` | Playwright with a mocked staff session |
 | `e2e/mobile/admin-cards.spec.ts` | the phone cards of the tiered admin tables ([Tables on phones](#tables-on-phones)) |
 | `e2e/recap-admin.spec.ts` | the Recap owner page on a stubbed API, owner and non-owner |
 | `e2e/admin-ban-category.spec.ts` | the ban category in the user dialog, and a system row in the audit log |
@@ -244,6 +244,37 @@ The tags the in-game mapvote lists first, in this order, for events and seasons.
   "No active map" chip, since saving the list with it is refused.
 - Pure helpers and their tests: `sections/featuredTags.ts`.
 
+## Map of the Day
+
+What runs today, what comes next, and which maps are never picked. Section id `daily-map` in Game
+Content, after Featured Tags; Moderators and Admins only. The feature itself:
+[map-of-the-day.md](map-of-the-day.md).
+
+| Route | Function | Does |
+|---|---|---|
+| `GET /admin/daily-map` | `fetchDailyMapStaffOverview` | the whole state: `today`, `next`, `planned`, `plannable`, `exclusions`, `settings` |
+| `PUT /admin/daily-map/plan`, body `{ day, map }` | `planDailyMap` | forces a map on a day |
+| `DELETE /admin/daily-map/plan`, body `{ day }` | `unplanDailyMap` | takes a forced map back |
+| `POST /admin/daily-map/skip`, body `{ day }` | `skipDailyMap` | draws another map for the next day |
+| `POST /admin/daily-map/cancel`, body `{ day, reason }` | `cancelDailyMap` | cancels the running day; it can't be undone |
+| `POST` / `DELETE /admin/daily-map/exclusions`, body `{ map, reason }` / `{ map }` | `excludeFromDailyMap` / `liftDailyMapExclusion` | never pick a map, or lift that |
+| `PATCH /admin/daily-map/settings` | `updateDailyMapSettings` | the two goals and the first month with a bonus; only what changed is sent |
+
+- **The next map is a secret.** It shows only here, under an "Only staff can see this" chip. Never
+  pass it to another page or keep it in storage.
+- **Every write answers with the whole state,** and the section shows that. Every action except the
+  settings asks first in a `ConfirmDialog` (`staffActionText`); a cancel and an exclusion need a
+  reason.
+- **After a 409, a server error or no answer** the section reads the state again and says so, so
+  nobody acts on an old day. Any other refusal keeps the dialog and the typed reason.
+- Both map searches offer active solo maps. An excluded map can still be forced, and the dialog says
+  that it is on the list.
+- A bonus month can be chosen only while it hasn't started, and can't be changed after that.
+- `ConfirmDialog` takes a `cancelLabel`: "Cancel" next to "Cancel this day" would be unclear, so it
+  reads "Keep it running".
+- Days are named by their Berlin date; start times show in the viewer's own time zone.
+- Pure helpers and their tests: `sections/dailyMapPlan.ts`.
+
 ## Server operations (Moderators and Admins)
 
 - `fetchAdminServerOperations` returns every registered game server with the host it is
@@ -435,6 +466,10 @@ The tags the in-game mapvote lists first, in this order, for events and seasons.
   - `server.config`: "Changed <n> settings on <server>", counting the changed keys only;
   - `server.config.seed`: "Seeded settings for <server>", plus ", renamed from <old name>" when
     `details.renamed` is set.
+- It also lists the Map of the Day actions (`DAILY_MAP_AUDIT_ACTIONS`): `daily_map.plan`, `.unplan`,
+  `.skip`, `.cancel`, `.exclude`, `.lift` and `.settings`. `dailyMapAuditDescription` puts them in
+  words, such as "Skipped <map> for <day>, now <other map>", and falls back to the server's summary
+  when a detail is missing.
 - `<server>` is the row's `target_alias`, else the name in its details, else `server` and the
   first 8 characters of its id. The row's tooltip keeps the server-written summary.
 - The game password never shows as a value. The diff shows `game_password` as "Changed" on a
