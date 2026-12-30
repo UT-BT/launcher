@@ -68,7 +68,6 @@ export function PlaytimeBreakdownModal({
             isOpen={open}
             onClose={onClose}
             title={`Playtime — ${displayMapName(mapName)}`}
-            offsetSidebar
             maxWidth="720px"
             className="bg-card/98 border-hairline/5 backdrop-blur-3xl mx-auto"
             footer={null}

@@ -4,7 +4,6 @@ import { horizontalOverflow } from './layout'
 import {
     SIDEBAR_COLLAPSED_KEY,
     centreX,
-    contentAreaCentreX,
     mockApi,
     overflowingRailText,
     preseedCollapsedRail,
@@ -12,12 +11,13 @@ import {
     railWidth,
     sidebarRail,
     sidebarToggle,
+    windowCentreX,
 } from './sidebarRail'
 
 const MODES = ['expanded', 'collapsed'] as const
 type Mode = typeof MODES[number]
 
-async function openSidebarOffsetDialog(page: Page) {
+async function openDialog(page: Page) {
     await expect(sidebarRail(page)).toBeAttached()
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('open-patreon')))
     const panel = page.locator('[data-modal-backdrop] > div').filter({ has: page.getByRole('heading', { name: 'Support UTBT' }) })
@@ -62,27 +62,25 @@ test.beforeEach(async ({ page }) => {
 
 for (const mode of MODES) {
     for (const width of [1024, 1920]) {
-        test(`a sidebar-offset dialog is centred beside the ${mode} sidebar at ${width}px`, async ({ page, isMobile }) => {
+        test(`a dialog is centred in the window, whatever the ${mode} sidebar takes, at ${width}px`, async ({ page, isMobile }) => {
             test.skip(isMobile, 'the sidebar only takes space at desktop widths')
             await page.setViewportSize({ width, height: 900 })
             await openInMode(page, mode)
             const railRight = await sidebarRail(page).evaluate(rail => rail.getBoundingClientRect().right)
             expect(railRight).toBeGreaterThan(mode === 'collapsed' ? 70 : 200)
 
-            const panel = await openSidebarOffsetDialog(page)
-            const contentCentre = await contentAreaCentreX(page)
-            await expect.poll(async () => Math.abs(await centreX(panel) - contentCentre)).toBeLessThanOrEqual(1)
+            const panel = await openDialog(page)
+            await expect.poll(async () => Math.abs(await centreX(panel) - await windowCentreX(page))).toBeLessThanOrEqual(1)
         })
     }
 }
 
-test('a sidebar-offset dialog is centred over the full viewport at 390px', async ({ page }) => {
+test('a dialog is centred in the window at 390px', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
 
-    const panel = await openSidebarOffsetDialog(page)
-    const viewportCentre = await page.evaluate(() => document.documentElement.clientWidth / 2)
-    await expect.poll(async () => Math.abs(await centreX(panel) - viewportCentre)).toBeLessThanOrEqual(1)
+    const panel = await openDialog(page)
+    await expect.poll(async () => Math.abs(await centreX(panel) - await windowCentreX(page))).toBeLessThanOrEqual(1)
 })
 
 test.describe('the collapsible rail', () => {

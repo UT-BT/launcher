@@ -40,10 +40,10 @@ row. Lists take `limit` and `offset`; rankings also take `search`.
 
 | Fetcher | Path | Answers |
 |---|---|---|
-| `fetchRushRatings` | `ratings` | `{ calculated_at, total, rows, me }`, rows with `rank`, `rating`, `maps_counted`, `to_next` (points to the next rank), `rank_change` (places gained in 30 days, null without an earlier rank), `firsts` and `podiums` |
-| `fetchRushPeriod` | `periods/<key>` | a period (`key`, `kind`, `state`, `starts_at`, `ends_at`, `awards_at`) and its ranking; `<key>` is `current-month`, `current-year`, `2027-01` or `2027`; `race=rising` is the month's rating-gained ranking |
+| `fetchRushRatings` | `ratings` | `{ calculated_at, total, rows, me }`, rows with `rank`, `rating`, `maps_counted`, `to_next` (points to the next rank), `rank_change` (places gained in 30 days; null without an earlier rank, and then nothing shows), `firsts` and `podiums` |
+| `fetchRushPeriod` | `periods/<key>` | a period (`key`, `kind`, `state`, `starts_at`, `ends_at`, `awards_at`) and its ranking; `<key>` is `current-month`, `current-year`, `2027-01` or `2027`; `race=rising` is the month's rating-gained ranking; a month's score rows can carry `bonus` |
 | `fetchRushWinners` | `winners` | `holders` of the titles now, `provisional` winners, and past `periods` with their `total` |
-| `fetchRushUser` | `users/<id>` | rating, rank, this month and year, `trophies`, `held_titles` |
+| `fetchRushUser` | `users/<id>` | rating, rank, this month (with `bonus`) and year, `trophies`, `held_titles` |
 | `fetchRushUserMaps` | `users/<id>/maps` | the maps that count, with place, points at the place and points now |
 | `fetchRushUserHistory` | `users/<id>/history` | `days` of rating and rank |
 | `fetchRushMapPoints` | `maps/<map>` | every player's place and points on one map |
@@ -60,9 +60,25 @@ A period is `open`, then `provisional` once it has ended, then `final` once its 
 The page counts down to the end while open, shows a likely winner and the award time while provisional, and
 the winner once final. Times show in the viewer's time zone.
 
+## Map of the Day bonus
+
+A player can earn up to 100 points a month from the
+[Map of the Day](map-of-the-day.md). They are already inside `score`; `bonus` on a month's rows and
+on a player's month says how many they are. The client shows them as a number of their own
+(`formatRushBonus`) and never adds them up itself.
+
+- This Month shows "+100 Map of the Day" under the maps counted: on the podium, in the table and on
+  the phone card. The rule line adds "Map of the Day adds up to 100 points."
+- A bonus of 0, or an answer without `bonus`, shows nothing at all.
+- The rule line stays once a bonus was seen for a period (`caches.bonusPeriod`), so a search for a
+  player without one doesn't hide it.
+- The profile's Rush tab gives the month a "Map of the Day" figure. The tab also shows for a player
+  who has nothing but a bonus this month.
+- The year and Rush Rating have no bonus.
+
 ## Page and URL
 
-`/rush-rating`, "Rush", first under Leaderboards in the sidebar. Tabs: Overall, This Month, This Year, Past
+`/rush-rating`, "Rush", under Leaderboards in the sidebar, after Map of the Day. Tabs: Overall, This Month, This Year, Past
 Winners, as `?tab=month|year|winners`. On the month and year tabs `?period=2027-01` or
 `?period=2027` picks an earlier one; the running period has no parameter, and arrows step between
 them. A period before the first one is refused without a request.

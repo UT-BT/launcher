@@ -170,7 +170,6 @@ export const GameProfilesModal = ({ isOpen, onClose }: GameProfilesModalProps) =
                 title="Game Profiles"
                 maxWidth="42rem"
                 maxHeight="80dvh"
-                offsetSidebar
             >
                 <div className="space-y-4">
                     <div className="rounded-lg bg-muted/30 border border-border p-3 text-xs text-muted-foreground space-y-2">

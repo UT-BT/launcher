@@ -74,7 +74,6 @@ function SwapConfirmDialog({ swap, busy, onConfirm, onCancel }: {
             isOpen
             onClose={onCancel}
             closeOnBackdrop={false}
-            offsetSidebar
             portal
             maxWidth="30rem"
             title={swap.confirmTitle}

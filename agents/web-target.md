@@ -425,10 +425,8 @@ cap (owner decision).
   ([styling.md](styling.md#form-inputs)).
 - **Modals.** `ui/modal.tsx` portals into `document.body` and, below `sm` or on a touch
   screen under 640px tall, opens as a full-screen sheet that follows `visualViewport` and
-  pads by the safe areas ([shared-components.md](shared-components.md#modal)). As a card,
-  `offsetSidebar` pads left by the rail width plus 1rem
-  (`pl-[calc(var(--sidebar-width,0px)_+_1rem)]`), so it centres on the content area in both
-  rail modes. A modal with its own internal rail sizes by container query, not viewport:
+  pads by the safe areas ([shared-components.md](shared-components.md#modal)). As a card it
+  centres in the window, over the rail. A modal with its own internal rail sizes by container query, not viewport:
   see Settings in
   [app/components/pages/settings/README.md](../app/components/pages/settings/README.md).
   A `position: fixed` overlay inside a container-query ancestor must be portalled to
@@ -517,8 +515,9 @@ Phones parse the web entry chunk on first visit, so it stays lean.
   `MatchEditorModal`). Small modals that a single lazy page opens stay in that page's chunk
   (`PlaytimeBreakdownModal`, `MapDownloadStatusModal`, `MapReviewsModal`,
   `PlayerReviewsModal`, `PlayerFavoritesModal`, `SlotPickerModal`, `BetModal`,
-  `BackersModal`, the admin section modals). Also eager: modals that open themselves from
-  an event or at boot (`PatreonModal`, `AuthRequiredModal`, the
+  `BackersModal`, the admin section modals). `PatreonModal` opens from a window event but is
+  gated: `Main.tsx` listens for the event and opens the `LazyModalGate`. Also eager: modals that open themselves from
+  an event or at boot (`AuthRequiredModal`, the
   connection `ErrorModal` in `app.tsx`) and other desktop-only modals.
 - **Desktop promotion stays off the first-paint path.** Only the provider, the hook, the
   decision module and `desktopPromoStorage.ts` are eager. `DesktopPromoNavRow` is itself
@@ -544,6 +543,10 @@ Phones parse the web entry chunk on first visit, so it stays lean.
   ([api.md](api.md#recap)). Do the same for a new call only a lazy surface makes. A whole
   domain only lazy surfaces call gets its own module, which `api.ts` re-exports so importers and
   tests stay unchanged: `app/utils/mapUploadsApi.ts` and `app/utils/rushApi.ts`.
+  `app/utils/dailyMapApi.ts` isn't re-exported at all: its callers import it directly.
+- **Home's Map of the Day card and closing-soon strip are lazy.** Home is in the entry, so
+  `DailyMapCard` and `ClosingSoonBanner` load as their own chunks and leave room for the rest. Home
+  reserves the card's height while it loads ([home.md](features/home.md#map-of-the-day-card)).
 - **A lazy chunk with CSS costs entry bytes too.** The entry's preload map names every
   dynamically imported chunk and its CSS, so a new lazy import (or a lazy file that gains a
   stylesheet) adds a few bytes to the entry, and hashed file names move its gzip size by roughly

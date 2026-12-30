@@ -198,7 +198,7 @@ export function MembersPanel({ accessToken, team, isOwner, isManager, onTeamChan
             </div>
 
             {isManager && (
-                <Modal isOpen={requestsOpen} onClose={() => setRequestsOpen(false)} title="Requests" offsetSidebar maxWidth="34rem" footer={null}>
+                <Modal isOpen={requestsOpen} onClose={() => setRequestsOpen(false)} title="Requests" maxWidth="34rem" footer={null}>
                     <div className="space-y-4">
                         <p className="text-xs text-muted-foreground">Pending invitations, and players blocked from joining.</p>
                         <ErrorBanner message={error} />
@@ -232,7 +232,7 @@ export function MembersPanel({ accessToken, team, isOwner, isManager, onTeamChan
             )}
 
             {isManager && (
-                <Modal isOpen={manageOpen} onClose={() => setManageOpen(false)} title="Manage Members" offsetSidebar maxWidth="34rem" footer={null}>
+                <Modal isOpen={manageOpen} onClose={() => setManageOpen(false)} title="Manage Members" maxWidth="34rem" footer={null}>
                     <div className="space-y-4">
                         <p className="text-xs text-muted-foreground">
                             {isOwner ? 'Promote members to moderator, demote, or remove them.' : 'Remove members from the team.'}
@@ -274,7 +274,7 @@ export function MembersPanel({ accessToken, team, isOwner, isManager, onTeamChan
             )}
 
             {isManager && usesNumbers && (
-                <Modal isOpen={numbersOpen} onClose={() => setNumbersOpen(false)} title="Member Numbers" offsetSidebar maxWidth="34rem" footer={null}>
+                <Modal isOpen={numbersOpen} onClose={() => setNumbersOpen(false)} title="Member Numbers" maxWidth="34rem" footer={null}>
                     <div className="space-y-4">
                         <p className="text-xs text-muted-foreground">
                             {team.tag_style === 'number_only'
@@ -297,7 +297,7 @@ export function MembersPanel({ accessToken, team, isOwner, isManager, onTeamChan
             )}
 
             {isManager && (
-                <Modal isOpen={historyOpen} onClose={() => setHistoryOpen(false)} title="Audit Log" offsetSidebar maxWidth="36rem" footer={null}>
+                <Modal isOpen={historyOpen} onClose={() => setHistoryOpen(false)} title="Audit Log" maxWidth="36rem" footer={null}>
                     <div className="space-y-3">
                         <ErrorBanner message={auditError} />
                         {auditLoading ? (

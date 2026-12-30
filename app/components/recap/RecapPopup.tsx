@@ -21,7 +21,6 @@ export function RecapPopup({ year, status, onClose, onOpen }: RecapPopupProps) {
             isOpen
             onClose={onClose}
             title={copy.title}
-            offsetSidebar
             maxWidth="28rem"
             footer={
                 <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2 shrink-0">

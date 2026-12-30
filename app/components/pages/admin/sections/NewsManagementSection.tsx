@@ -144,7 +144,6 @@ function CategoriesModal({ open, onClose, token, categories, onChanged }: {
       onClose={onClose}
       closeOnBackdrop={false}
       title={mode === 'form' ? (editing ? `Edit category — ${editing.label}` : 'New category') : 'News categories'}
-      offsetSidebar
       maxWidth="34rem"
       footer={
         <div className="p-4 border-t border-border bg-muted/50 flex justify-between gap-2">
@@ -341,7 +340,6 @@ function NewsFormModal({ open, onClose, token, editing, categories, onSaved }: {
       onClose={onClose}
       closeOnBackdrop={false}
       title={isEdit ? `Edit news — ${editing?.title}` : 'Post news'}
-      offsetSidebar
       maxWidth="60rem"
       footer={
         <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2">

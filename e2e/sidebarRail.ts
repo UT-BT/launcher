@@ -19,11 +19,8 @@ export function sidebarRail(page: Page): Locator {
     return page.locator('aside#app-navigation')
 }
 
-export async function contentAreaCentreX(page: Page): Promise<number> {
-    return sidebarRail(page).evaluate(rail => {
-        const railRight = Math.max(0, rail.getBoundingClientRect().right)
-        return (railRight + document.documentElement.clientWidth) / 2
-    })
+export async function windowCentreX(page: Page): Promise<number> {
+    return page.evaluate(() => document.documentElement.clientWidth / 2)
 }
 
 export async function centreX(locator: Locator): Promise<number> {

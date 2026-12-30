@@ -137,7 +137,7 @@ render `Home`.
 
 | Kind | Views | Keyed | Why |
 |---|---|---|---|
-| Page-views | `home`, `servers`, `maps`, `players`, `teams`, `events`, `rush-rating`, `cap-it-all`, `world-records`, `achievements`, `news`, `admin` | no | One instance per view, reused across entries of that view. A view change still unmounts it. Its state and data survive because they are hoisted to `Main` (per-entry state via `usePageState`, data via a `caches` singleton); anything in the page's own `useState` refetches on every visit. |
+| Page-views | `home`, `servers`, `maps`, `players`, `teams`, `events`, `map-of-the-day`, `rush-rating`, `cap-it-all`, `world-records`, `achievements`, `news`, `admin` | no | One instance per view, reused across entries of that view. A view change still unmounts it. Its state and data survive because they are hoisted to `Main` (per-entry state via `usePageState`, data via a `caches` singleton); anything in the page's own `useState` refetches on every visit. |
 | Detail pages | `maps-detail`, `player-detail`, `cap-detail`, `team-cap-detail`, `news-detail`, `team-detail`, `event-detail`, `match-pickban`, `event-team`, `run-compare` | `key={entry.id}` | Each visit remounts, so it fetches for its new param and `useNavState` reads the right bag. Without the key the page keeps the previous visit's data and UI state. |
 | Full-window views | `recap`, `recap-year`, `recap-player` | `key={entry.id}` | One lazy `RecapPage` for all three, passed `view`, `year`, `playerId`, `source` and `userProfile`. It draws itself over the whole shell ([below](#full-window-views)). |
 
@@ -226,6 +226,13 @@ are picked ([run-compare.md](features/run-compare.md#start-view)).
 is `&period=`, read only on the month and year tabs and left out for the running period. Both are
 compared in `paramsEqual`, so each tab and period is its own history entry
 ([rush-rating.md](features/rush-rating.md#page-and-url)).
+
+`/map-of-the-day` is the `map-of-the-day` view. `params.dailyTab` is `?tab=` (`leaderboards` or
+`past`; none is Today). On the leaderboards `params.dailyBoard` is `&board=` (`month` or `total`;
+none is the current streak), and `params.dailyMonth` is `&month=`, read only for the month board.
+On the past maps `params.dailyDay` is `&day=`. A parameter that doesn't belong to its tab is
+dropped. All four are compared in `paramsEqual`
+([map-of-the-day.md](features/map-of-the-day.md#page-and-url)).
 
 The Recap paths: `/recap` is `recap`, `/recap/<year>` is `recap-year` with a numeric `params.year`
 (four digits only; anything else under `/recap` resolves to `recap`), and exactly

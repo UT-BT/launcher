@@ -24,6 +24,7 @@ export interface RushRankingLayout<Row> {
     cardNote?: (row: Row) => ReactNode
     cardRankNote?: (row: Row) => ReactNode
     cardDetail?: (row: Row, own: boolean) => ReactNode
+    cardExtra?: (row: Row) => ReactNode
 }
 
 const SKELETON_CARD = 'h-14 mx-3 my-2 rounded-lg bg-hairline/5 animate-pulse'
@@ -69,6 +70,7 @@ interface RushRankingFaceProps<Row> {
 }
 
 export function RushRankingFace<Row extends RushRankedRow>({ row, layout, viewerId, holders = [], prominent = false }: RushRankingFaceProps<Row>) {
+    const extra = layout.cardExtra?.(row)
     return (
         <div className="flex items-center gap-3">
             <span className="flex min-w-10 shrink-0 flex-col items-center gap-0.5">
@@ -78,9 +80,11 @@ export function RushRankingFace<Row extends RushRankedRow>({ row, layout, viewer
             <div className="min-w-0 flex-1">
                 <RankedPlayer row={row} viewerId={viewerId} holders={holders} size={prominent ? 'lg' : 'md'} />
                 {layout.cardDetail && <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">{layout.cardDetail(row, prominent)}</p>}
+                {extra && <div className="mt-1 leading-4 sm:hidden">{extra}</div>}
             </div>
             <div className="flex flex-col items-end shrink-0 whitespace-nowrap">
                 <span className={cn('font-mono tabular-nums font-bold text-foreground', prominent && 'text-lg leading-tight')}>{layout.cardValue(row)}</span>
+                {extra && <div className="leading-4 max-sm:hidden">{extra}</div>}
                 {layout.cardNote && <span className="font-mono tabular-nums text-[11px] text-muted-foreground">{layout.cardNote(row)}</span>}
             </div>
         </div>

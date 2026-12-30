@@ -4165,6 +4165,7 @@ export interface RushScoreRow extends RushPlayer {
     rank: number
     score: number
     maps_counted: number
+    bonus?: number
 }
 
 export interface RushRisingRow extends RushPlayer {
@@ -4245,6 +4246,7 @@ export interface RushUserYear {
 export interface RushUserMonth extends RushUserYear {
     gained: number
     rising_rank: number | null
+    bonus?: number
 }
 
 export interface RushTrophy {

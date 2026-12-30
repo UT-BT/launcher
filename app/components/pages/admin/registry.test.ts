@@ -48,6 +48,22 @@ describe('the Featured Tags section', () => {
   })
 })
 
+describe('the Map of the Day section', () => {
+  it('sits in the Game Content group, right after Featured Tags', () => {
+    const ids = ADMIN_SECTIONS.map((section) => section.id)
+    expect(findSection('daily-map')).toMatchObject({ group: 'game-content', label: 'Map of the Day' })
+    expect(ids.indexOf('daily-map')).toBe(ids.indexOf('featured-tags') + 1)
+  })
+
+  it.each([ROLE.MODERATOR, ROLE.ADMIN])('is visible to staff role %i', (role) => {
+    expect(visibleSections(role).map((section) => section.id)).toContain('daily-map')
+  })
+
+  it.each([ROLE.CUP_ADMIN, ROLE.USER])('is hidden from role %i', (role) => {
+    expect(visibleSections(role).map((section) => section.id)).not.toContain('daily-map')
+  })
+})
+
 describe('the owner pages', () => {
   const OWNER = { live: true, years: [2026], featured: null, owner: true, me: null }
 

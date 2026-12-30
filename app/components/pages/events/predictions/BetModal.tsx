@@ -156,7 +156,6 @@ export function BetModal({ slug, accessToken, market, config, wallet, onClose, o
             isOpen
             onClose={onClose}
             closeOnBackdrop={false}
-            offsetSidebar
             maxWidth="30rem"
             title={`${teamA} vs ${teamB}`}
             footer={

@@ -19,6 +19,7 @@ export type AdminSectionId =
   | 'maps-management'
   | 'map-uploads'
   | 'featured-tags'
+  | 'daily-map'
   | 'patches-management'
   | 'anti-cheat'
   | 'audit-logs'

@@ -80,6 +80,11 @@ function closeButton(page: Page): Locator {
     return page.getByRole('button', { name: 'Close', exact: true })
 }
 
+async function closeDialog(page: Page) {
+    await closeButton(page).click()
+    await page.waitForFunction(() => !(history.state as { overlay?: number } | null)?.overlay)
+}
+
 async function downloadMap(page: Page) {
     await page.goto(`/maps/${MAP}`)
     await page.waitForLoadState('networkidle')
@@ -106,7 +111,7 @@ async function downloadDemo(page: Page) {
 async function expectNoLineOnEitherDialog(page: Page) {
     await downloadMap(page)
     await expectNoNoticeOnceLoaded(page)
-    await closeButton(page).click()
+    await closeDialog(page)
 
     await downloadDemo(page)
     await expectNoNoticeOnceLoaded(page)
@@ -221,7 +226,7 @@ test.describe('on Windows 11', () => {
             await downloadMap(page)
             await expect(notice(page)).toHaveText(MAP_LINE)
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1)
-            await closeButton(page).click()
+            await closeDialog(page)
 
             await downloadDemo(page)
             await expect(notice(page)).toHaveText(DEMO_LINE)

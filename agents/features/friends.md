@@ -451,6 +451,13 @@ ends in "…"; done and waiting steps show their text without it (`playSteps`, `
      Tournament has the link. You link up once you spawn."
    - The footer says Close from step 4 on, and the backdrop closes it too. Closing stops the reads.
 
+**The Map of the Day uses the same flow** ([map-of-the-day.md](map-of-the-day.md#play-button)):
+`runPlayTogether` also takes a target without a partner (`id: null`), which launches with the hold
+and no `SyncJoin`. A caller can pass `partnerStays`, asked just before the launch. If it says no,
+you play alone, except on a server that belongs to a sync group: that run ends as `partner_left`,
+and `runInRegion` tries another server. The "Play with" dialog passes no `partnerStays`. The other
+dialog also draws `Header`, `Steps` and `ErrorLine` from `PlayWithView.tsx`.
+
 The web build can't open the dialog, so `e2e/play-together.spec.ts` drives it on
 `e2e/playWithHarness.html`, which mounts `PlayWithModal` with a stand-in game that records each
 start or switch. It checks a Play together run through a region with the game closed (the regions
@@ -484,7 +491,7 @@ Errors stay in the dialog, above the pick shown again:
 | the region has no free server left | "No free server is left in that region. Pick another one." |
 
 **Trying again by itself** (`runInRegion`; a specific server gets a single try through it): when the hold fails `taken`,
-`offline`, `unknown_map` or with the 60 s timeout, that server is marked failed and the flow runs
+`offline`, `unknown_map`, `partner_left` or with the 60 s timeout, that server is marked failed and the flow runs
 again on another server in the same region (`pickInRegion` past the failed ones), up to three
 servers in all (`REGION_TRIES`). The steps restart for the new server under a quiet line, "Trying
 another server in <region>…". After the third failure, or when the region has no other server,

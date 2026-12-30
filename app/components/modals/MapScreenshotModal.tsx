@@ -223,7 +223,6 @@ export function MapScreenshotModal(props: MapScreenshotModalProps) {
             onClose={onClose}
             closeOnBackdrop={false}
             title={displayMapName(mapName)}
-            offsetSidebar
             maxWidth="460px"
             className="bg-card/98 border-hairline/5 backdrop-blur-3xl mx-auto"
             footer={null}

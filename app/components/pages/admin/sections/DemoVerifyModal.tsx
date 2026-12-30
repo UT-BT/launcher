@@ -41,7 +41,6 @@ export function DemoVerifyModal({ open, onClose, token, cap, onVerified }: {
       onClose={onClose}
       closeOnBackdrop={false}
       title="Verify cap with demo"
-      offsetSidebar
       maxWidth="36rem"
       footer={
         <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2">

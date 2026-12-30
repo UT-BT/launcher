@@ -12,6 +12,7 @@ export interface PodiumFace {
     value: string
     unit: string
     detail: ReactNode
+    extra?: ReactNode
 }
 
 interface RushPodiumProps<Row> {
@@ -30,12 +31,14 @@ const STEP: Record<number, string> = {
 }
 
 export function RushPodium<Row extends RushRankedRow>({ label, rows, face, viewerId, holders = [], compact = false }: RushPodiumProps<Row>) {
+    const steps = rows.map(row => ({ row, face: face(row) }))
+    const reserveExtra = steps.some(step => step.face.extra)
     return (
         <div className="@container shrink-0">
             <ol aria-label={label} className="grid grid-cols-2 items-end gap-3 @xl:grid-cols-3">
-                {rows.map(row => (
+                {steps.map(({ row, face }) => (
                     <li key={row.user_id} className={cn('min-w-0', STEP[row.rank])}>
-                        <PodiumStep row={row} face={face(row)} own={row.user_id === viewerId} holders={holders} compact={compact} />
+                        <PodiumStep row={row} face={face} reserveExtra={reserveExtra} own={row.user_id === viewerId} holders={holders} compact={compact} />
                     </li>
                 ))}
             </ol>
@@ -46,12 +49,13 @@ export function RushPodium<Row extends RushRankedRow>({ label, rows, face, viewe
 interface PodiumStepProps {
     row: RushRankedRow
     face: PodiumFace
+    reserveExtra: boolean
     own: boolean
     holders: readonly RushHolder[]
     compact: boolean
 }
 
-function PodiumStep({ row, face, own, holders, compact }: PodiumStepProps) {
+function PodiumStep({ row, face, reserveExtra, own, holders, compact }: PodiumStepProps) {
     const look = PLACE_LOOKS[row.rank]
     const first = row.rank === 1
     const avatarPx = compact ? (first ? 80 : 56) : first ? 96 : 72
@@ -95,6 +99,7 @@ function PodiumStep({ row, face, own, holders, compact }: PodiumStepProps) {
             </div>
             <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{face.unit}</div>
             <div className="mt-3 flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">{face.detail}</div>
+            {reserveExtra && <div className="mt-2 min-h-5 leading-5">{face.extra}</div>}
         </article>
     )
 }

@@ -527,7 +527,7 @@ export function ServerBrowserPage({
                 <div className="min-w-0">
                     <h1 className="text-2xl font-bold text-foreground leading-tight">Servers</h1>
                     {!showSkeleton ? (
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
                             Currently {totalPlayerCount.toLocaleString()} {totalPlayerCount === 1 ? 'player' : 'players'} on {shownServers.length.toLocaleString()} {shownServers.length === 1 ? 'server' : 'servers'}
                             <i>{lastRefreshLabel && <> (Refreshed at {lastRefreshLabel})</>}</i>
                         </p>
@@ -684,7 +684,6 @@ export function ServerBrowserPage({
                 onClose={tutorial.markSeen}
                 title="First time here?"
                 className="w-[95%] sm:w-[440px] max-w-md"
-                offsetSidebar
                 footer={
                     <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2 shrink-0">
                         <Button variant="ghost" onClick={tutorial.markSeen}>

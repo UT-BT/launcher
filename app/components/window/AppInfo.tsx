@@ -21,7 +21,6 @@ export function AppInfo({ onClose }: AppInfoProps) {
       onClose={onClose}
       title="UTBT Launcher"
       maxWidth="42rem"
-      offsetSidebar
       portal
     >
       <div className="space-y-4 text-sm text-muted-foreground">

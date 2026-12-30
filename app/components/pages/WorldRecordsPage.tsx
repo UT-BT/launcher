@@ -1420,7 +1420,6 @@ export function WorldRecordsPage({
                 onClose={replay.clearError}
                 title="Replay not available"
                 className="w-[95%] sm:w-[440px] max-w-md"
-                offsetSidebar
             >
                 <p className="text-sm text-muted-foreground">{replay.error}</p>
             </Modal>

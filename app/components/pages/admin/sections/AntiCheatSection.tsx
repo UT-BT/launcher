@@ -185,7 +185,7 @@ function SharedDetailModal({ open, onClose, token, group, onMapSelect }: {
   const items = detail?.items ?? []
 
   return (
-    <Modal isOpen={open} onClose={onClose} title={group ? `${group.type.toUpperCase()} detail` : 'Detail'} offsetSidebar maxWidth="52rem">
+    <Modal isOpen={open} onClose={onClose} title={group ? `${group.type.toUpperCase()} detail` : 'Detail'} maxWidth="52rem">
       <div className="space-y-4">
         {group && (
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -470,7 +470,6 @@ function CapStatsModal({ open, onClose, token, capId, onMapSelect }: {
       isOpen={open}
       onClose={onClose}
       title="Cap stats"
-      offsetSidebar
       maxWidth="40rem"
       footer={capId && (
         <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2">

@@ -208,11 +208,12 @@ export function AdminSelect({ value, onChange, options, placeholder, className, 
   )
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', tone = 'accent', busy, onConfirm, onCancel, withReason, reasonRequired, reasonPlaceholder }: {
+export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', tone = 'accent', busy, onConfirm, onCancel, withReason, reasonRequired, reasonPlaceholder }: {
   open: boolean
   title: string
   message: ReactNode
   confirmLabel?: string
+  cancelLabel?: string
   tone?: 'accent' | 'red'
   busy?: boolean
   onConfirm: (reason?: string) => void
@@ -232,12 +233,11 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
       onClose={onCancel}
       closeOnBackdrop={false}
       title={title}
-      offsetSidebar
       maxWidth="30rem"
       footer={
         <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2">
-          <Button variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
-          <Button variant={tone === 'red' ? 'destructive' : 'default'} onClick={() => onConfirm(withReason ? reason.trim() : undefined)} disabled={blocked}>
+          <Button variant="outline" className="touch:h-11" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
+          <Button variant={tone === 'red' ? 'destructive' : 'default'} className="touch:h-11" onClick={() => onConfirm(withReason ? reason.trim() : undefined)} disabled={blocked}>
             {busy ? 'Working…' : confirmLabel}
           </Button>
         </div>
@@ -250,7 +250,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
             <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
               Reason{reasonRequired ? '' : ' (optional)'}
             </label>
-            <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={reasonPlaceholder || 'Reason'} autoFocus />
+            <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={reasonPlaceholder || 'Reason'} autoFocus className="touch:h-11" />
           </div>
         )}
       </div>

@@ -48,7 +48,7 @@ export const GROUP_LINES = {
 
 export type PlayLink = 'friend' | 'open' | 'accepted' | 'ask'
 
-const sameMap = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
+export const sameMap = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
 
 const isCandidate = (server: Server, from: Server | null): boolean => {
     if (from && server.id === from.id) return false

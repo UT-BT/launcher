@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react'
 import type { RushRisingRow, RushScoreRow } from '@/app/utils/api'
 import { formatRush } from '@/app/utils/rush'
-import { formatRushGain } from '@/app/components/pages/playerDetail/rushResults'
+import { formatRushBonus, formatRushGain } from '@/app/components/pages/playerDetail/rushResults'
 import { MapPips } from './RushMarks'
 import type { PodiumFace } from './RushPodium'
 import type { RushRankingLayout } from './RushRankingTable'
@@ -17,6 +18,23 @@ function MapsCounted({ counted, of }: { counted: number; of: number }) {
         : <span className={DETAIL}>{counted}/{of}</span>
 }
 
+function BonusNote({ bonus }: { bonus: string }) {
+    return (
+        <span className="whitespace-nowrap text-[11px] text-muted-foreground">
+            <span className={VALUE}>{bonus}</span> Map of the Day
+        </span>
+    )
+}
+
+function bonusNote({ bonus }: RushScoreRow): ReactNode {
+    const shown = formatRushBonus(bonus)
+    return shown && <BonusNote bonus={shown} />
+}
+
+export function hasBonus(rows: readonly (RushScoreRow | null)[]): boolean {
+    return rows.some(row => row !== null && formatRushBonus(row.bonus) !== null)
+}
+
 export function scoreLayout(label: string, countedMaps: number): RushRankingLayout<RushScoreRow> {
     return {
         label,
@@ -27,16 +45,26 @@ export function scoreLayout(label: string, countedMaps: number): RushRankingLayo
             },
             {
                 id: 'maps', label: 'Maps', tier: 'essential', width: DETAIL_WIDTH, required: true,
-                cell: row => <MapsCounted counted={row.maps_counted} of={countedMaps} />,
+                cell: row => {
+                    const maps = <MapsCounted counted={row.maps_counted} of={countedMaps} />
+                    const bonus = bonusNote(row)
+                    return bonus ? <span className="inline-flex flex-col items-end gap-1">{maps}{bonus}</span> : maps
+                },
             },
         ],
         cardValue: row => formatRush(row.score),
         cardNote: row => `${row.maps_counted}/${countedMaps} maps`,
+        cardExtra: bonusNote,
     }
 }
 
 export function scorePodium(countedMaps: number): (row: RushScoreRow) => PodiumFace {
-    return row => ({ value: formatRush(row.score), unit: 'Score', detail: <MapsCounted counted={row.maps_counted} of={countedMaps} /> })
+    return row => ({
+        value: formatRush(row.score),
+        unit: 'Score',
+        detail: <MapsCounted counted={row.maps_counted} of={countedMaps} />,
+        extra: bonusNote(row),
+    })
 }
 
 export function risingPodium(row: RushRisingRow): PodiumFace {

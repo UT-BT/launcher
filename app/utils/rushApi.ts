@@ -68,8 +68,19 @@ function normaliseRushRatingRow(raw: any): RushRatingRow {
     }
 }
 
+function normaliseRushBonus(raw: any): { bonus?: number } {
+    const bonus = asNumOrNull(raw?.bonus)
+    return bonus === null ? {} : { bonus }
+}
+
 function normaliseRushScoreRow(raw: any): RushScoreRow {
-    return { ...normaliseRushPlayer(raw), rank: asNum(raw.rank), score: asNum(raw.score), maps_counted: asNum(raw.maps_counted) }
+    return {
+        ...normaliseRushPlayer(raw),
+        rank: asNum(raw.rank),
+        score: asNum(raw.score),
+        maps_counted: asNum(raw.maps_counted),
+        ...normaliseRushBonus(raw),
+    }
 }
 
 function normaliseRushRisingRow(raw: any): RushRisingRow {
@@ -139,7 +150,12 @@ function normaliseRushUserYear(raw: any): RushUserYear {
 }
 
 function normaliseRushUserMonth(raw: any): RushUserMonth {
-    return { ...normaliseRushUserYear(raw), gained: asNum(raw?.gained), rising_rank: asNumOrNull(raw?.rising_rank) }
+    return {
+        ...normaliseRushUserYear(raw),
+        gained: asNum(raw?.gained),
+        rising_rank: asNumOrNull(raw?.rising_rank),
+        ...normaliseRushBonus(raw),
+    }
 }
 
 function normaliseRushTrophy(raw: any): RushTrophy {

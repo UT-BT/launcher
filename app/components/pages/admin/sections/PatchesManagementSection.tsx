@@ -231,7 +231,6 @@ function PatchFormModal({ open, onClose, token, editing, onSaved }: {
       onClose={onClose}
       closeOnBackdrop={false}
       title={isEdit ? `Edit patch — ${editing?.channel}/${editing?.tag}` : 'Publish a new patch'}
-      offsetSidebar
       maxWidth="42rem"
       footer={
         <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2">

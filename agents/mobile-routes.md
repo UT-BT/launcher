@@ -26,6 +26,7 @@ doesn't run on the surfaces it names.
 | `event-team` | `event-team` | public | `/events/2v2-cup-2026/teams/01c942d8-95ac-49cd-85be-791b18e24b86` | `event-team` | 0 | 0 |
 | `world-records` | `world-records` | public | `/world-records` | `world-records` | 1 | 2 |
 | `cap-it-all` | `cap-it-all` | public | `/cap-it-all` | `cap-it-all` | 0 | 0 |
+| `map-of-the-day` | `map-of-the-day` | public | `/map-of-the-day` | `daily-map` | 5 | 0 |
 | `rush-rating` | `rush-rating` | public | `/rush-rating` | `rush-rating` | 3 | 0 |
 | `cap-detail` | `cap-detail` | public | `/caps/258021df-51b1-4ed3-99cc-62d4e75892a7` | `cap-detail` | 2 | 1 |
 | `team-cap-detail` | `team-cap-detail` | public | `/team-caps/2ac2a87f-1030-45ed-b281-bdcbf926717d` | `team-cap-detail` | 1 | 1 |
@@ -38,7 +39,7 @@ doesn't run on the surfaces it names.
 | `recap-player` | `recap-player` | public | `/recap/2026/900000000000010001` | `recap` | 0 | 0 |
 | `home:signed-in` | `home` | role-gated | `/` | `home-signed-in` | 0 | 3 |
 | `maps:signed-in` | `maps` | role-gated | `/maps` | `maps-signed-in` | 0 | 0 |
-| `admin` | `admin` | role-gated | `/admin` | `admin` | 21 | 5 |
+| `admin` | `admin` | role-gated | `/admin` | `admin` | 22 | 6 |
 | `event-detail:manager` | `event-detail` | role-gated | `/events/test-cup-manage?tab=manage` | `event-manager` | 7 | 1 |
 | `match-pickban:captain` | `match-pickban` | role-gated | `/events/test-cup-pickban/matches/5d0c8e2a-7b41-5f93-a6d2-3e9f10b7c4a1` | `match-pickban-captain` | 0 | 0 |
 | `match-pickban:manager` | `match-pickban` | role-gated | `/events/test-cup-pickban/matches/5d0c8e2a-7b41-5f93-a6d2-3e9f10b7c4a1` | `match-pickban-manager` | 0 | 0 |
@@ -393,6 +394,33 @@ No modals.
 
 No skipped rules.
 
+## map-of-the-day
+
+- **View:** `map-of-the-day`
+- **Tier:** public
+- **Path:** `/map-of-the-day`
+- **Fixture set:** `daily-map`
+- **Stress variant (PR subset):** `long-text`
+- **Decorative columns:** none
+
+### Sub-views
+
+| Surface | Label | Reached by | Stress variant (PR subset) |
+|---|---|---|---|
+| `map-of-the-day/streak` | Current streak | URL `/map-of-the-day?tab=leaderboards` | none |
+| `map-of-the-day/month` | This month | URL `/map-of-the-day?tab=leaderboards&board=month` | none |
+| `map-of-the-day/total` | All time | URL `/map-of-the-day?tab=leaderboards&board=total` | none |
+| `map-of-the-day/past` | Past Maps | URL `/map-of-the-day?tab=past` | `long-text` |
+| `map-of-the-day/past-day` | Opened past day | a step on `/map-of-the-day` | none |
+
+### Modals
+
+No modals.
+
+### Skipped rules
+
+No skipped rules.
+
 ## rush-rating
 
 - **View:** `rush-rating`
@@ -704,6 +732,7 @@ No skipped rules.
 | `admin/map-uploads-publishing` | Map Uploads › Publishing / Recent | a step on `/admin` | none |
 | `admin/map-uploads-drift` | Map Uploads › Drift | a step on `/admin` | none |
 | `admin/featured-tags` | Featured Tags | a step on `/admin` | none |
+| `admin/daily-map` | Map of the Day | a step on `/admin` | none |
 | `admin/patches-management` | Patch Releases | a step on `/admin` | none |
 | `admin/anti-cheat` | Anti-Cheat | a step on `/admin` | none |
 | `admin/anti-cheat-cap-delta` | Anti-Cheat › High Cap Delta | a step on `/admin` | none |
@@ -720,6 +749,7 @@ No skipped rules.
 | `admin/maps-management/difficulty-sync` | Difficulty Sync | `admin/maps-management` |
 | `admin/maps-management/map-authors` | Map authors | `admin/maps-management` |
 | `admin/maps-management/map-authors-linked` | Map authors › Linked players | `admin/maps-management` |
+| `admin/daily-map/cancel` | Cancel this day | `admin/daily-map` |
 | `admin/anti-cheat/shared-detail` | Shared identifier detail | `admin/anti-cheat` |
 | `admin/server-operations/settings` | Server settings | `admin/server-operations` |
 

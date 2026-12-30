@@ -237,7 +237,7 @@ test('@live public homepage smoke test', async ({ page }) => {
 
 const publicRoutes = [
   '/', '/servers', '/maps', '/maps/CTF-BT-Test', '/players', '/players/1',
-  '/teams', '/teams/test-team', '/world-records', '/cap-it-all', '/rush-rating', '/rush-rating?tab=winners', '/caps/test-cap',
+  '/teams', '/teams/test-team', '/world-records', '/cap-it-all', '/map-of-the-day', '/map-of-the-day?tab=past', '/rush-rating', '/rush-rating?tab=winners', '/caps/test-cap',
   '/team-caps/test-team-cap', '/achievements', '/news', '/news/1', '/compare',
 ]
 

@@ -86,7 +86,6 @@ export function PlayerReviewsModal({
                 onClose={onClose}
                 title={`Reviews Written${reviews.length > 0 ? ` (${reviews.length})` : ''}`}
                 className="w-[95%] sm:w-[760px] max-w-4xl"
-                offsetSidebar
             >
                 <div className="space-y-3">
                     <div className="flex items-center gap-2 sticky top-0 z-10 bg-card pb-2 -mt-2 pt-2">

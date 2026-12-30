@@ -232,6 +232,41 @@ describe('the Rush Rating tabs', () => {
     })
 })
 
+describe('the Map of the Day page', () => {
+    it.each([
+        ['/map-of-the-day', {}],
+        ['/map-of-the-day?tab=leaderboards', { dailyTab: 'leaderboards' }],
+        ['/map-of-the-day?tab=leaderboards&board=month', { dailyTab: 'leaderboards', dailyBoard: 'month' }],
+        ['/map-of-the-day?tab=leaderboards&board=month&month=2027-01', { dailyTab: 'leaderboards', dailyBoard: 'month', dailyMonth: '2027-01' }],
+        ['/map-of-the-day?tab=leaderboards&board=total', { dailyTab: 'leaderboards', dailyBoard: 'total' }],
+        ['/map-of-the-day?tab=past', { dailyTab: 'past' }],
+        ['/map-of-the-day?tab=past&day=2027-02-02', { dailyTab: 'past', dailyDay: '2027-02-02' }],
+    ])('%s has its own address, both ways', (address, params) => {
+        const [path, query = ''] = address.split('?')
+        expect(viewToPath('map-of-the-day', params)).toBe(address)
+        expect(pathToNav(path, query)).toEqual({ view: 'map-of-the-day', params })
+    })
+
+    it.each([
+        ['tab=today&day=2027-02-02', {}],
+        ['tab=nonsense&board=month', {}],
+        ['tab=leaderboards&board=streak&month=2027-01', { dailyTab: 'leaderboards' }],
+        ['tab=leaderboards&board=nonsense&day=2027-02-02', { dailyTab: 'leaderboards' }],
+        ['tab=leaderboards&board=total&month=2027-01', { dailyTab: 'leaderboards', dailyBoard: 'total' }],
+        ['tab=past&board=month&month=2027-01', { dailyTab: 'past' }],
+    ])('drops what the place has no use for (%s)', (query, params) => {
+        expect(pathToNav('/map-of-the-day', query)).toEqual({ view: 'map-of-the-day', params })
+    })
+
+    it('treats another tab, board, month or day as a different place', () => {
+        const month = { dailyTab: 'leaderboards', dailyBoard: 'month', dailyMonth: '2027-01' }
+        const day = { dailyTab: 'past', dailyDay: '2027-02-02' }
+        expect(paramsEqual(month, { ...month })).toBe(true)
+        for (const other of [{ dailyTab: 'leaderboards' }, { ...month, dailyMonth: undefined }, { ...month, dailyMonth: '2027-02' }]) expect(paramsEqual(month, other)).toBe(false)
+        for (const other of [{}, { dailyTab: 'past' }, { ...day, dailyDay: '2027-02-01' }]) expect(paramsEqual(day, other)).toBe(false)
+    })
+})
+
 describe('the story routes', () => {
     it('opens the newest year for a bare path or a year that is not four digits', () => {
         expect(pathToNav('/recap', '')).toEqual({ view: 'recap', params: {} })

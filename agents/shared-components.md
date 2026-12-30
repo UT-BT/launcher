@@ -65,7 +65,7 @@ Title styling outside `PlayerInfo` (a hero panel) imports the helpers from
 identity by hand (`playerDetail/HeroSection.tsx`) call `usePatreonTier` and render
 `<PatreonBadge tier={tier} />` from `app/components/shared/PatreonBadge.tsx` rather than
 drawing a heart. Clicking a badge stops propagation and fires the `open-patreon` window
-event; `PatreonModal` (mounted once in `Main.tsx`) shows the "Support UTBT" info.
+event; `Main.tsx` listens for it and opens `PatreonModal`, lazy behind `LazyModalGate`, which shows the "Support UTBT" info.
 Open it from elsewhere with `openPatreonInfo()` from `PatreonBadge.tsx`.
 
 ## Links to players, caps and maps
@@ -305,8 +305,8 @@ whole thead through the `theadDataAttr` hook:
     `maxHeight` and width classes.
   - The header (title, `leftAction`, close) and the footer stay put; only the body scrolls.
 - **A centred card** at `sm` and up: `maxWidth`, `maxHeight` (default `90dvh`) and `className`
-  size it. `offsetSidebar` pads the backdrop by the rail width plus 1rem, so the card centres on
-  the content area.
+  size it. The backdrop covers the whole window, the navigation rail included, so the card centres
+  in the window and never beside the rail.
 - **Dismissal.** The header close (`Close modal`) is always rendered, whatever `footer` holds:
   omitted gives a Close button, `null` none, or pass your own. Escape closes only the top-most
   modal (`data-modal-backdrop`). A tap on the backdrop closes it too; pass

@@ -1,6 +1,6 @@
 import { displayMapName } from '@/app/utils/format'
-import { syncJoinValue, type PlayTarget } from '@/app/utils/playTogether'
-import { serverLabel, type Server } from '@/app/utils/server-utils'
+import { syncJoinValue } from '@/app/utils/playTogether'
+import { serverLabel, serverSyncGroup, type Server } from '@/app/utils/server-utils'
 import type { JoinOptions, JoinResult } from '@/app/utils/serverJoin'
 import { SyncMeError } from '@/app/utils/syncMe'
 import { HOLD_MESSAGES, type HoldStart, type HoldStatus } from '@/app/utils/syncHolds'
@@ -19,7 +19,7 @@ export const FLOW_MESSAGES = {
     noneLeft: 'No free server is left in that region. Pick another one.',
 } as const
 
-export type FlowErrorKind = 'taken' | 'offline' | 'unknown_map' | 'expired' | 'timeout' | 'other'
+export type FlowErrorKind = 'taken' | 'offline' | 'unknown_map' | 'expired' | 'timeout' | 'partner_left' | 'other'
 
 export interface FlowError {
     kind: FlowErrorKind
@@ -31,10 +31,16 @@ export type FlowOutcome =
     | { status: 'failed'; error: FlowError }
     | { status: 'cancelled' }
 
+export interface FlowTarget {
+    id: string | null
+    mapName: string
+}
+
 export interface FlowDeps {
     createHold: (target: { serverId: string; mapName: string }, signal: AbortSignal) => Promise<HoldStart>
     readHold: (hold: string, signal: AbortSignal) => Promise<HoldStatus>
-    launch: (server: Server, options: Required<JoinOptions>) => Promise<JoinResult>
+    partnerStays?: (id: string, signal: AbortSignal) => Promise<boolean>
+    launch: (server: Server, options: JoinOptions) => Promise<JoinResult>
     sleep: (ms: number, signal: AbortSignal) => Promise<void>
     now: () => number
     nonce: () => number
@@ -97,9 +103,14 @@ async function waitUntilReady(deps: FlowDeps, hold: string, server: Server, mapN
     return failed('timeout', FLOW_MESSAGES.timeout)
 }
 
+async function partnerToLink(deps: FlowDeps, id: string | null, signal: AbortSignal): Promise<string | null> {
+    if (id === null || !deps.partnerStays) return id
+    return await deps.partnerStays(id, signal) ? id : null
+}
+
 export async function runPlayTogether(
     deps: FlowDeps,
-    { server, target }: { server: Server; target: PlayTarget },
+    { server, target }: { server: Server; target: FlowTarget },
     onStep: (done: number) => void,
     signal: AbortSignal,
 ): Promise<FlowOutcome> {
@@ -118,9 +129,17 @@ export async function runPlayTogether(
     }
     onStep(2)
 
+    const partner = await partnerToLink(deps, target.id, signal)
+    if (signal.aborted) return CANCELLED
+    const partnerLeft = target.id !== null && partner === null
+    if (partnerLeft && serverSyncGroup(server) !== null) return failed('partner_left', FLOW_MESSAGES.noneLeft)
+
     let result: JoinResult
     try {
-        result = await deps.launch(server, { syncHold: start.hold, syncJoin: syncJoinValue(target.id, deps.nonce()) })
+        result = await deps.launch(server, {
+            syncHold: start.hold,
+            ...(partner !== null && { syncJoin: syncJoinValue(partner, deps.nonce()) }),
+        })
     } catch (error) {
         return failed('other', error instanceof Error ? error.message : FLOW_MESSAGES.failed)
     }
@@ -131,7 +150,7 @@ export async function runPlayTogether(
 
 export const REGION_TRIES = 3
 
-const RETRY_KINDS: readonly FlowErrorKind[] = ['taken', 'offline', 'unknown_map', 'timeout']
+const RETRY_KINDS: readonly FlowErrorKind[] = ['taken', 'offline', 'unknown_map', 'timeout', 'partner_left']
 
 export interface RegionOutcome {
     outcome: FlowOutcome

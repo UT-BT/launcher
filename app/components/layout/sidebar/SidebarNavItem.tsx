@@ -120,7 +120,7 @@ export function SidebarNavItem({ item, destination, active, badge, live, collaps
             {collapsed ? (
                 <>
                     <RailItemIcon icon={item.icon} active={active} badge={badge} live={live} />
-                    <span data-testid="rail-caption" className="relative z-10 max-w-full truncate text-[10px] leading-tight font-medium">{caption}</span>
+                    <span data-testid="rail-caption" className="relative z-10 max-w-full line-clamp-2 text-center text-[10px] leading-tight font-medium">{caption}</span>
                 </>
             ) : (
                 <>

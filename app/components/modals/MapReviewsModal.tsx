@@ -124,7 +124,6 @@ export function MapReviewsModal({
                 isOpen={open}
                 onClose={onClose}
                 title={mapName ? `Reviews for ${displayMapName(mapName)}` : 'Reviews'}
-                offsetSidebar
                 maxWidth="880px"
                 className="bg-card/98 border-hairline/5 backdrop-blur-3xl mx-auto"
                 footer={null}

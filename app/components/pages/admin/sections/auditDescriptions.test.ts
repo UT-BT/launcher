@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError, type AuditEntry } from '@/app/utils/api'
 import { auditServerConfigFixture } from '@/app/utils/fixtures/serverConfigFixtures'
 import {
-  PASSWORD_SKIPPED_NOTICE, auditActorName, auditDiffRow, isNotReversible, isSystemActor, rollbackNeedsReason,
+  DAILY_MAP_AUDIT_ACTIONS, PASSWORD_SKIPPED_NOTICE, auditActorName, auditDiffRow, dailyMapAuditDescription, isNotReversible, isSystemActor, rollbackNeedsReason,
   rollbackNotice, serverAuditDescription,
 } from './auditDescriptions'
 
@@ -201,5 +201,71 @@ describe('the rollback, unmanaged region and cutover seed rows', () => {
     expect(shown.some((r) => r.key === 'game_password' || r.masked)).toBe(false)
     expect(shown.every((r) => r.before === '—' && r.changed)).toBe(true)
     expect(shown.find((r) => r.key === 'board_label_color')?.after).toBe('{"a":0,"b":55,"g":175,"r":212}')
+  })
+})
+
+describe('dailyMapAuditDescription', () => {
+  const entry = (action: string, details: unknown, target_id: string | null = null): AuditEntry => ({
+    ...row('server.config'), action, details, target_id, target_type: 'daily_map', target_alias: null,
+  })
+
+  it('describes a forced map with its day, and the map it replaced', () => {
+    const after = { day: '2027-02-10', map: 'CTF-BT-ExampleForced' }
+    expect(dailyMapAuditDescription(entry('daily_map.plan', { before: null, after }))).toBe(
+      'Forced CTF-BT-ExampleForced as Map of the Day for Wed, Feb 10, 2027',
+    )
+    expect(dailyMapAuditDescription(entry('daily_map.plan', { before: { map: 'CTF-BT-ExampleOld' }, after }))).toBe(
+      'Forced CTF-BT-ExampleForced as Map of the Day for Wed, Feb 10, 2027, instead of CTF-BT-ExampleOld',
+    )
+  })
+
+  it('describes a map taken back, and the one drawn for the next day', () => {
+    const before = { day: '2027-02-10', map: 'CTF-BT-ExampleForced' }
+    expect(dailyMapAuditDescription(entry('daily_map.unplan', { before, after: null }))).toBe(
+      'Took back CTF-BT-ExampleForced for Wed, Feb 10, 2027',
+    )
+    expect(dailyMapAuditDescription(entry('daily_map.unplan', { before, after: { map: 'CTF-BT-ExampleTwo' } }))).toBe(
+      'Took back CTF-BT-ExampleForced for Wed, Feb 10, 2027, now CTF-BT-ExampleTwo',
+    )
+  })
+
+  it('describes a skip with both maps', () => {
+    const details = { before: { map: 'CTF-BT-ExampleSecret' }, after: { map: 'CTF-BT-ExampleTwo' } }
+    expect(dailyMapAuditDescription(entry('daily_map.skip', details, '2027-02-03'))).toBe(
+      'Skipped CTF-BT-ExampleSecret for Wed, Feb 3, 2027, now CTF-BT-ExampleTwo',
+    )
+  })
+
+  it('describes a cancelled day', () => {
+    expect(dailyMapAuditDescription(entry('daily_map.cancel', { after: { map: 'CTF-BT-Example' } }, '2027-02-02'))).toBe(
+      'Cancelled the Map of the Day of Tue, Feb 2, 2027 (CTF-BT-Example)',
+    )
+  })
+
+  it('describes an exclusion and lifting it by the target map', () => {
+    expect(dailyMapAuditDescription(entry('daily_map.exclude', null, 'CTF-BT-ExampleBroken'))).toBe(
+      'Excluded CTF-BT-ExampleBroken from Map of the Day',
+    )
+    expect(dailyMapAuditDescription(entry('daily_map.exclude', { after: { map: 'CTF-BT-ExampleTwo' } }, 'CTF-BT-ExampleBroken'))).toBe(
+      'Excluded CTF-BT-ExampleBroken from Map of the Day',
+    )
+    expect(dailyMapAuditDescription(entry('daily_map.lift', null, 'CTF-BT-ExampleBroken'))).toBe(
+      'Lifted the exclusion of CTF-BT-ExampleBroken from Map of the Day',
+    )
+  })
+
+  it('describes each changed setting', () => {
+    const before = { goal_players: 10, goal_players_hard: 5, bonus_from: null }
+    const settingsText = (after: Record<string, unknown>) => dailyMapAuditDescription(entry('daily_map.settings', { before, after }))
+    expect(settingsText({ ...before, goal_players: 12 })).toBe('Changed the Map of the Day settings: shared goal from 10 to 12')
+    expect(settingsText({ goal_players_hard: 6, bonus_from: '2027-03' })).toBe(
+      'Changed the Map of the Day settings: shared goal on a hard day from 5 to 6, first bonus month from none to March 2027',
+    )
+  })
+
+  it('leaves a row it cannot fill, and other actions, to the summary of the server', () => {
+    for (const action of DAILY_MAP_AUDIT_ACTIONS) expect(dailyMapAuditDescription(entry(action, null))).toBeNull()
+    expect(dailyMapAuditDescription(entry('daily_map.settings', { after: { goal_players: 12 } }))).toBeNull()
+    expect(dailyMapAuditDescription(entry('daily_map.other', { after: { map: 'CTF-BT-Example' } }, '2027-02-02'))).toBeNull()
   })
 })

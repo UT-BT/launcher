@@ -37,7 +37,6 @@ export function DemoDownloadStatusModal({ state, onClose }: DemoDownloadStatusMo
             isOpen={isOpen}
             onClose={() => { if (!isDownloading) onClose() }}
             title={title}
-            offsetSidebar
             maxWidth="500px"
             className="bg-card/98 border-hairline/5"
             footer={

@@ -53,7 +53,6 @@ export function BackersModal({ slug, accessToken, market, viewerId, onClose }: {
         <Modal
             isOpen
             onClose={onClose}
-            offsetSidebar
             maxWidth="32rem"
             title={`${teamA} vs ${teamB}`}
         >

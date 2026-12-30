@@ -189,7 +189,6 @@ export function SlotPickerModal({
             isOpen={isOpen}
             onClose={onClose}
             closeOnBackdrop={false}
-            offsetSidebar
             maxWidth="40rem"
             title={title}
             leftAction={detail?.match.round_label ? (

@@ -1,0 +1,1 @@
+{"data":{"days":[{"day":"2028-02-15","goal_reached":false,"players":3,"winner":null},{"day":"2027-02-02","goal_reached":true,"players":14,"winner":{"active_title":null,"alias":"Alpha","cap_id":"f186dbb5-0000-4000-8000-270202000101","cap_time_seconds":44.101,"place":1,"set_at":"2027-02-02T19:12:00+00:00","user_id":"101","verified":false}}],"map":"CTF-BT-Example"},"success":true}

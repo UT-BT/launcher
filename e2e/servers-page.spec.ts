@@ -388,6 +388,23 @@ test('on a 360 px phone Playing now stacks as cards under its heading, with flag
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
 })
 
+test('the refresh time takes the same room whatever its digits, so a refresh never rewraps the header', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 780 })
+    await page.clock.setFixedTime(new Date(2027, 0, 12, 11, 11, 11))
+    await openServers(page)
+    const label = page.getByRole('main').getByText(/^\s*\(Refreshed at/)
+    await expect(label).toContainText('11:11:11')
+    const narrowDigits = (await label.boundingBox())!
+
+    await page.clock.setFixedTime(new Date(2027, 0, 12, 20, 40, 48))
+    await page.reload()
+    await expect(label).toContainText('20:40:48')
+    const wideDigits = (await label.boundingBox())!
+
+    expect(wideDigits.width).toBeCloseTo(narrowDigits.width, 1)
+    expect(wideDigits.height).toBe(narrowDigits.height)
+})
+
 test('on a 360 px phone a friend\'s card keeps the whole Friend icon after a long name', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     const servers = SERVERS.map(server => server.id !== 'alpha' ? server : {

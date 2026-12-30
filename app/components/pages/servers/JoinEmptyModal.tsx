@@ -84,7 +84,6 @@ export function JoinEmptyModal({ seed, accessToken, favoriteServerIds, onClose, 
             onClose={onClose}
             title={JOIN_EMPTY}
             className="w-[95%] sm:w-[30rem] max-w-lg"
-            offsetSidebar
             closeOnBackdrop={!joining}
             footer={<JoinEmptyFooter canJoin={canJoin} joining={joining} onCancel={onClose} onJoin={join} />}
         >

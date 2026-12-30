@@ -12,6 +12,10 @@ export interface NavParams {
     eventTab?: string
     rushTab?: string
     rushPeriod?: string
+    dailyTab?: string
+    dailyBoard?: string
+    dailyMonth?: string
+    dailyDay?: string
     matchId?: string
     eventTeamId?: string
     mapsNewOnly?: boolean
@@ -63,6 +67,10 @@ export function paramsEqual(a: NavParams, b: NavParams): boolean {
         && a.eventTab === b.eventTab
         && a.rushTab === b.rushTab
         && a.rushPeriod === b.rushPeriod
+        && a.dailyTab === b.dailyTab
+        && a.dailyBoard === b.dailyBoard
+        && a.dailyMonth === b.dailyMonth
+        && a.dailyDay === b.dailyDay
         && a.matchId === b.matchId
         && a.eventTeamId === b.eventTeamId
         && !!a.mapsNewOnly === !!b.mapsNewOnly

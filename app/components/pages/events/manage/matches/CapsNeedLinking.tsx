@@ -148,7 +148,6 @@ function LinkRunsModal({ accessToken, slug, row, onClose, onLinked }: {
         <Modal
             isOpen
             onClose={onClose}
-            offsetSidebar
             maxWidth="40rem"
             title={row.match}
             leftAction={row.round ? (

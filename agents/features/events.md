@@ -239,7 +239,7 @@ display_name, expected: {a, b}, linked: {a, b}, reason, detail, window }`; `map`
 
 `manage/matches/CapsNeedLinking.tsx` sits in `MatchesPanel` between the header and the filters: the amber
 "Caps need linking (n)" list, nothing when empty or when the read fails, ignoring the stage filter. It
-refetches on mount and whenever its `bracket` prop changes. A row opens a `ui/modal` (`offsetSidebar`)
+refetches on mount and whenever its `bracket` prop changes. A row opens a `ui/modal`
 inside the Manage tab (no navigation) that fetches the match, finds the map row by `ordinal` and renders
 `CapLinkPicker` with the prefill and `keepsScore`. Linking closes the modal, reloads the list and
 refreshes the bracket.

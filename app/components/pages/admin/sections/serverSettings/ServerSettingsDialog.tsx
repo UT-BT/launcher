@@ -425,7 +425,6 @@ export function ServerSettingsDialog({ server, token, role, onClose, onSaved }: 
       onClose={onClose}
       closeOnBackdrop={false}
       title="Server settings"
-      offsetSidebar
       maxWidth="44rem"
       footer={
         <div className="p-4 border-t border-border bg-muted/50 space-y-3">

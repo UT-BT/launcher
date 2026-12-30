@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { serveFixtureSet } from './mobile/fixtures/router'
 import { maps } from './mobile/manifest/maps'
-import { centreX, contentAreaCentreX, mockApi, sidebarRail } from './sidebarRail'
+import { centreX, mockApi, sidebarRail, windowCentreX } from './sidebarRail'
 
 const TABLET = { width: 820, height: 1180 }
 
@@ -79,7 +79,7 @@ test.describe('backdrop', () => {
 
 test.describe('desktop card', () => {
     test.beforeEach(({ isMobile }) => {
-        test.skip(isMobile, 'the centred card with the sidebar offset is the desktop layout')
+        test.skip(isMobile, 'the centred card is the desktop layout')
     })
 
     for (const size of [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }]) {
@@ -89,18 +89,17 @@ test.describe('desktop card', () => {
             async function expectCentredCard(page: Page, panel: Locator, width: number) {
                 const box = (await panel.boundingBox())!
                 expect(box.width).toBe(width)
-                expect(Math.abs(await centreX(panel) - await contentAreaCentreX(page))).toBeLessThanOrEqual(1)
+                expect(Math.abs(await centreX(panel) - await windowCentreX(page))).toBeLessThanOrEqual(1)
                 expect(Math.abs(box.y + box.height / 2 - size.height / 2)).toBeLessThanOrEqual(1)
                 await expect(panel).toHaveCSS('max-height', `${size.height * 0.9}px`)
                 await expect(panel).toHaveCSS('border-radius', '12px')
                 const backdrop = panel.locator('xpath=..')
                 await expect(backdrop).toHaveCSS('backdrop-filter', 'blur(8px)')
                 await expect(backdrop).toHaveCSS('background-color', 'oklab(0 0 0 / 0.8)')
-                const railRight = await sidebarRail(page).evaluate(rail => rail.getBoundingClientRect().right)
-                await expect(backdrop).toHaveCSS('padding-left', `${railRight + 16}px`)
+                await expect(backdrop).toHaveCSS('padding-left', '16px')
             }
 
-            test('a page modal keeps its size, position, blur and sidebar offset', async ({ page }) => {
+            test('a page modal keeps its size, position and blur', async ({ page }) => {
                 await page.addInitScript(storage => {
                     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value)
                 }, { 'utbt:analyticsConsent:v1': 'denied', ...maps.storage })
@@ -112,7 +111,7 @@ test.describe('desktop card', () => {
                 await expectCentredCard(page, dialog(page, /^Replays —/), 640)
             })
 
-            test('an app modal keeps its size, position, blur and sidebar offset', async ({ page }) => {
+            test('an app modal keeps its size, position and blur', async ({ page }) => {
                 await mockApi(page)
                 await page.addInitScript(() => localStorage.setItem('utbt:analyticsConsent:v1', 'denied'))
                 await page.goto('/')

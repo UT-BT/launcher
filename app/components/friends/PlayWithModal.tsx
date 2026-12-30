@@ -161,7 +161,6 @@ function PlayWithDialog({ request, accessToken, selfId }: { request: PlayWithReq
             onClose={close}
             title={`Play with ${target.name}`}
             className="w-[95%] sm:w-[30rem] max-w-lg"
-            offsetSidebar
             closeOnBackdrop={phase !== 'running'}
             footer={(
                 <PlayWithFooter

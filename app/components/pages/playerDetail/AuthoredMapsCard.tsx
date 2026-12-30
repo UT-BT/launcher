@@ -22,6 +22,7 @@ interface AuthoredMapsCardProps {
     accessToken: string | undefined
     userId: string | number
     isSelf: boolean
+    dailyMapNote?: string | null
     onMapSelect?: (mapName: string) => void
     tabsSlot?: React.ReactNode
 }
@@ -56,7 +57,7 @@ function difficultyChip(difficulty: number | null | undefined) {
     )
 }
 
-export function AuthoredMapsCard({ accessToken, userId, isSelf, onMapSelect, tabsSlot }: AuthoredMapsCardProps) {
+export function AuthoredMapsCard({ accessToken, userId, isSelf, dailyMapNote, onMapSelect, tabsSlot }: AuthoredMapsCardProps) {
     const [query, setQuery] = useState('')
     const [needsScreenshot, setNeedsScreenshot] = useNavState('authored.needsScreenshot', false)
     const [sortField, setSortField] = useNavState<SortField>('authored.sortField', 'added')
@@ -227,6 +228,8 @@ export function AuthoredMapsCard({ accessToken, userId, isSelf, onMapSelect, tab
                     </div>
                 </div>
             </div>
+
+            {dailyMapNote && <p className="border-b border-hairline/5 px-4 py-2 text-xs text-muted-foreground">{dailyMapNote}</p>}
 
             <DataTableShell
                 className="!flex-none !min-h-0 !overflow-visible !rounded-none !border-0"

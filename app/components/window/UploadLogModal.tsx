@@ -121,7 +121,6 @@ export const UploadLogModal = ({ isOpen, onClose }: UploadLogModalProps) => {
                 title="Demo Uploads"
                 maxWidth="64rem"
                 maxHeight="80dvh"
-                offsetSidebar
             >
                 <div className="space-y-4">
                     <input

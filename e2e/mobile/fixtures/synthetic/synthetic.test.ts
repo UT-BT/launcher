@@ -13,7 +13,17 @@ import type {
     RushWinners,
     UserSummary,
 } from '../../../../app/utils/api'
+import type {
+    DailyMapDayPage,
+    DailyMapLeaderboard,
+    DailyMapMapDays,
+    DailyMapPastDays,
+    DailyMapStaffOverview,
+    DailyMapToday,
+    DailyMapUser,
+} from '../../../../app/utils/dailyMapApi'
 import { CAP_ID } from '../../manifest/cap-detail'
+import { MAP_NAME, TEAM_MAP_NAME } from '../../manifest/maps-detail'
 import { PLAYER_ID } from '../../manifest/player-detail'
 import { dataFrom, replyFor } from '../data'
 import { fixtureSetNamed, RECORDED_SETS } from '../index'
@@ -214,5 +224,121 @@ describe('rush routes of the fixture sets', () => {
     it('follow a stress variant', () => {
         expect((rushData('rush-rating~single-row').api('/v2/rush/ratings') as RushRatings).rows).toHaveLength(1)
         expect((rushData('player-detail~empty').api(`/v2/rush/users/${PLAYER_ID}/maps`) as RushUserMaps).rows).toEqual([])
+    })
+})
+
+describe('daily map routes of the fixture sets', () => {
+    const PUBLIC_SETS = ['daily-map', 'home', 'player-detail', 'maps-detail']
+    const SIGNED_IN = ['home-signed-in', 'admin']
+    const STAFF_PATHS = ['', '/plan', '/skip', '/cancel', '/exclusions', '/settings']
+    const setData = (name: string) => dataFrom(fixtureSetNamed(name)!)
+    const todayOf = (name: string) => setData(name).api('/v2/daily-map/today') as DailyMapToday
+
+    it('answer a day that runs right now, signed out and signed in', () => {
+        for (const name of [...PUBLIC_SETS, ...SIGNED_IN]) {
+            const { state, day, top, next_starts_at } = todayOf(name)
+            expect(state, name).toBe('live')
+            expect(Date.parse(day!.starts_at), name).toBeLessThanOrEqual(Date.now())
+            expect(Date.parse(next_starts_at), name).toBeGreaterThan(Date.now())
+            expect(next_starts_at, name).toBe(day!.ends_at)
+            for (const row of top) {
+                expect(Date.parse(row.set_at), name).toBeGreaterThanOrEqual(Date.parse(day!.starts_at))
+                expect(Date.parse(row.set_at), name).toBeLessThanOrEqual(Date.now())
+            }
+        }
+        for (const name of PUBLIC_SETS) expect(todayOf(name).me, name).toBeNull()
+        for (const name of SIGNED_IN) {
+            const { me, top } = todayOf(name)
+            expect(me, name).toMatchObject({ done: true, row: { user_id: VIEWER.id, alias: VIEWER.alias } })
+            expect(top, name).toContainEqual(me!.row)
+        }
+    })
+
+    it('page the past days, newest first, and open each of them', () => {
+        const data = setData('daily-map')
+        const all = data.api('/v2/daily-map/days', 'limit=200&offset=0') as DailyMapPastDays
+        const second = data.api('/v2/daily-map/days', 'limit=15&offset=30') as DailyMapPastDays
+        const keys = all.rows.map(row => row.day.day)
+
+        expect(all.rows).toHaveLength(all.total)
+        expect(keys).toEqual([...new Set(keys)].sort().reverse())
+        expect(keys[0]).toBe(todayOf('daily-map').previous!.day.day)
+        expect(second.rows).toEqual(all.rows.slice(30, 45))
+        for (const { day, winner } of all.rows) {
+            const page = data.api(`/v2/daily-map/days/${day.day}`) as DailyMapDayPage
+            expect(page.day).toEqual(day)
+            expect(page.total).toBe(day.goal.players)
+            if (day.state === 'finished') expect(page.rows[0] ?? null).toEqual(winner)
+            else expect(winner).toBeNull()
+        }
+    })
+
+    it('list the running day, search it and keep the places', () => {
+        const data = setData('home-signed-in')
+        const { day, top, me } = todayOf('home-signed-in')
+        const page = data.api(`/v2/daily-map/days/${day!.day}`) as DailyMapDayPage
+        const found = data.api(`/v2/daily-map/days/${day!.day}`, 'search=bravo') as DailyMapDayPage
+
+        expect(page).toMatchObject({ day, total: 4, me: me!.row })
+        expect(page.rows.slice(0, 3)).toEqual(top)
+        expect(page.rows.map(row => row.place)).toEqual([1, 2, 3, 4])
+        expect(found.rows.map(row => [row.alias, row.place])).toEqual([['Bravo', 3]])
+    })
+
+    it('refuse a day that has not started like one that never existed', () => {
+        const set = fixtureSetNamed('daily-map')!
+        const reply = (path: string) => replyFor(set, new URL(`https://api.utbt.net/v2/daily-map/${path}`))
+        const upcoming = todayOf('daily-map').next_starts_at.slice(0, 10)
+        const answers = [upcoming, '2099-01-01', '2020-01-01', 'soon'].map(day => reply(`days/${day}`))
+
+        for (const answer of answers) expect(answer).toEqual(answers[0])
+        expect(answers[0]).toMatchObject({ status: 404, json: { code: 'daily_map_day_not_found' } })
+        expect(reply('leaderboards/wins')).toMatchObject({ status: 404, json: { code: 'daily_map_board_not_found' } })
+        for (const month of ['2027-13', '2099-01']) {
+            expect(reply(`leaderboards/month?month=${month}`), month).toMatchObject({ status: 400, json: { code: 'daily_map_month_invalid' } })
+        }
+    })
+
+    it('rank every board with shared places', () => {
+        for (const board of ['streak', 'month', 'total']) {
+            const { total, rows, month, me } = setData('home-signed-in').api(`/v2/daily-map/leaderboards/${board}`, 'limit=200') as DailyMapLeaderboard
+            expect(rows, board).toHaveLength(total)
+            for (const row of rows) expect(row.place, board).toBe(rows.filter(other => other.value > row.value).length + 1)
+            expect(rows.every(row => (row.longest !== null) === (board === 'streak')), board).toBe(true)
+            expect(month !== null, board).toBe(board === 'month')
+            expect(me?.user_id, board).toBe(VIEWER.id)
+        }
+        expect((setData('daily-map').api('/v2/daily-map/leaderboards/streak') as DailyMapLeaderboard).me).toBeNull()
+    })
+
+    it('fill the profile and the page of a solo map, and leave a team map empty', () => {
+        const user = setData('player-detail').api(`/v2/daily-map/users/${PLAYER_ID}`) as DailyMapUser
+        const solo = setData('maps-detail').api(`/v2/daily-map/maps/${MAP_NAME}`) as DailyMapMapDays
+        const team = setData('maps-detail').api(`/v2/daily-map/maps/${TEAM_MAP_NAME}`) as DailyMapMapDays
+
+        expect(user).toMatchObject({ user_id: PLAYER_ID, done_total: 34, wins: 3 })
+        expect(solo.map).toBe(MAP_NAME)
+        expect(solo.days.map(day => day.day)).toContain(todayOf('maps-detail').day!.day)
+        expect(team).toEqual({ map: TEAM_MAP_NAME, days: [] })
+    })
+
+    it('answer the staff overview and every write for staff only', () => {
+        const { day } = todayOf('admin')
+        for (const path of STAFF_PATHS) {
+            const overview = setData('admin').api(`/admin/daily-map${path}`) as DailyMapStaffOverview
+            expect(overview.today!.day, path).toEqual(day)
+            expect(overview.next!.starts_at, path).toBe(day!.ends_at)
+            expect(overview.next!.day, path).toBe(overview.plannable.from)
+        }
+        for (const name of [...PUBLIC_SETS, 'home-signed-in']) expect(setData(name).api('/admin/daily-map'), name).toBeUndefined()
+    })
+
+    it('name the upcoming map in no public answer', () => {
+        const secret = (setData('admin').api('/admin/daily-map') as DailyMapStaffOverview).next!.map.name
+        for (const name of [...PUBLIC_SETS, ...SIGNED_IN]) {
+            const routes = fixtureSetNamed(name)!.routes.filter(route => String(route.path).includes('v2') && String(route.path).includes('daily-map'))
+            expect(routes, name).toHaveLength(6)
+            for (const route of routes) expect(JSON.stringify(bodyOf(route)), `${name} ${String(route.path)}`).not.toContain(secret)
+        }
     })
 })

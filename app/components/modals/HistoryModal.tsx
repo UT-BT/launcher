@@ -261,7 +261,6 @@ export function HistoryModal({
                 isOpen={open}
                 onClose={() => onOpenChange(false)}
                 title="Recent Caps History"
-                offsetSidebar
                 maxWidth="min(95vw, 1100px)"
                 className="bg-card/95 border-hairline/5 backdrop-blur-2xl"
             >
@@ -349,7 +348,6 @@ export function HistoryModal({
                 onClose={replay.clearError}
                 title="Replay not available"
                 className="w-[95%] sm:w-[440px] max-w-md"
-                offsetSidebar
             >
                 <p className="text-sm text-muted-foreground">{replay.error}</p>
             </Modal>

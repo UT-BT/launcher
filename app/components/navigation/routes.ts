@@ -31,6 +31,11 @@ export function viewToPath(view: string, params: NavParams): string {
             const base = `/rush-rating?tab=${encodeURIComponent(params.rushTab)}`
             return params.rushPeriod ? `${base}&period=${encodeURIComponent(params.rushPeriod)}` : base
         }
+        case 'map-of-the-day': {
+            const query = Object.entries({ tab: params.dailyTab, board: params.dailyBoard, month: params.dailyMonth, day: params.dailyDay })
+                .flatMap(([key, value]) => value ? `${key}=${encodeURIComponent(value)}` : [])
+            return `/map-of-the-day${query.length > 0 ? `?${query.join('&')}` : ''}`
+        }
         case 'cap-detail': return `/caps/${encodeURIComponent(params.capId ?? '')}`
         case 'team-cap-detail': return `/team-caps/${encodeURIComponent(params.teamCapId ?? '')}`
         case 'achievements': return '/achievements'
@@ -62,6 +67,20 @@ function decodeSegment(segment: string): string {
     } catch {
         return segment
     }
+}
+
+function dailyMapParams(query: URLSearchParams): NavParams {
+    const tab = query.get('tab')
+    if (tab === 'past') {
+        const day = query.get('day')
+        return { dailyTab: tab, ...(day ? { dailyDay: day } : {}) }
+    }
+    if (tab !== 'leaderboards') return {}
+    const board = query.get('board')
+    if (board === 'total') return { dailyTab: tab, dailyBoard: board }
+    if (board !== 'month') return { dailyTab: tab }
+    const month = query.get('month')
+    return { dailyTab: tab, dailyBoard: board, ...(month ? { dailyMonth: month } : {}) }
 }
 
 export function pathToNav(pathname: string, search: string): RouteTarget {
@@ -103,6 +122,7 @@ export function pathToNav(pathname: string, search: string): RouteTarget {
             const period = RUSH_PERIOD_TABS.includes(tab) ? query.get('period') : null
             return { view: 'rush-rating', params: { rushTab: tab, ...(period ? { rushPeriod: period } : {}) } }
         }
+        case 'map-of-the-day': return { view: 'map-of-the-day', params: dailyMapParams(query) }
         case 'caps':
             if (second) return { view: 'cap-detail', params: { capId: second } }
             return { view: 'home', params: {} }
