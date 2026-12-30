@@ -163,7 +163,6 @@ export function FilterPresetsMenu<TFilters>({
                 closeOnBackdrop={false}
                 title="Save filter preset"
                 className="w-[95%] sm:w-[480px] max-w-md"
-                offsetSidebar
                 footer={
                     <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2 shrink-0">
                         <Button variant="ghost" onClick={() => setSaveOpen(false)}>
@@ -203,7 +202,6 @@ export function FilterPresetsMenu<TFilters>({
                 closeOnBackdrop={false}
                 title="Delete preset?"
                 className="w-[95%] sm:w-[420px] max-w-md"
-                offsetSidebar
                 footer={
                     <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2 shrink-0">
                         <Button variant="ghost" onClick={() => setPendingDelete(null)}>

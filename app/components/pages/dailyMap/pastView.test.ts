@@ -11,9 +11,9 @@ describe('a past day', () => {
         expect(playersText({ ...byDay('2027-02-01').day, goal: { target: 10, players: 1, reached: false } })).toBe('1 player')
     })
 
-    it('says why there is no winner', () => {
+    it('says that nobody did the map, and nothing for a cancelled day', () => {
         expect(winnerText(byDay('2027-02-01'))).toBeNull()
-        expect(winnerText(byDay('2027-01-30'))).toBe('Cancelled, so nobody won.')
+        expect(winnerText(byDay('2027-01-30'))).toBeNull()
         expect(winnerText(byDay('2027-01-28'))).toBe('Nobody did this map.')
     })
 

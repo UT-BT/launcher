@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dailyMapFixture } from '@/app/utils/fixtures/dailyMapFixtures'
-import { isDayOver, reloadDelay, RELOAD_RETRY_MS, RELOAD_SPREAD_MS, runningDay } from './dailyMapClock'
+import { isDayOver, reloadDelay, RELOAD_RETRY_MS, RELOAD_SOON_TRIES, runningDay, untilNextSecond } from './dailyMapClock'
 
 const END = '2027-02-03T18:00:00+00:00'
 
@@ -17,17 +17,28 @@ describe('isDayOver', () => {
 })
 
 describe('reloadDelay', () => {
-    it('spreads the first load of the new day over a few seconds', () => {
-        expect(reloadDelay(0, 0)).toBe(0)
-        expect(reloadDelay(0, 0.5)).toBe(RELOAD_SPREAD_MS / 2)
-        expect(RELOAD_SPREAD_MS).toBeGreaterThanOrEqual(3000)
-        expect(RELOAD_SPREAD_MS).toBeLessThanOrEqual(10_000)
+    it('loads the new day within two seconds, never in the very moment it starts, and not for everyone at once', () => {
+        expect(reloadDelay(0, 0)).toBeGreaterThanOrEqual(200)
+        expect(reloadDelay(0, 1)).toBeLessThanOrEqual(2000)
+        expect(reloadDelay(0, 1) - reloadDelay(0, 0)).toBeGreaterThanOrEqual(1000)
     })
 
-    it('waits much longer before every further try', () => {
-        expect(reloadDelay(1, 0)).toBe(RELOAD_RETRY_MS)
-        expect(reloadDelay(7, 0.5)).toBe(RELOAD_RETRY_MS + RELOAD_SPREAD_MS / 2)
+    it('asks again soon a few times, then only every half minute', () => {
+        for (const tries of [1, RELOAD_SOON_TRIES]) {
+            expect(reloadDelay(tries, 0)).toBeGreaterThanOrEqual(2000)
+            expect(reloadDelay(tries, 1)).toBeLessThanOrEqual(5000)
+        }
+        expect(reloadDelay(RELOAD_SOON_TRIES + 1, 0)).toBe(RELOAD_RETRY_MS)
         expect(RELOAD_RETRY_MS).toBeGreaterThanOrEqual(30_000)
+    })
+})
+
+describe('untilNextSecond', () => {
+    it('ends on the full second of the server clock', () => {
+        const start = Date.parse(END)
+        expect(untilNextSecond(start)).toBe(1000)
+        expect(untilNextSecond(start + 1)).toBe(999)
+        expect(untilNextSecond(start - 1)).toBe(1)
     })
 })
 

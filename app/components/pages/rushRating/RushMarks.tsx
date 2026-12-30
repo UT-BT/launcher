@@ -6,9 +6,7 @@ import { Tooltip } from '@/app/components/ui/tooltip'
 import { KIND_LOOKS } from './kindLook'
 
 export function RankChange({ change, className }: { change: number | null; className?: string }) {
-    if (change === null) {
-        return <span className={cn('text-[11px] font-bold uppercase tracking-wider text-accent-300', className)}>New</span>
-    }
+    if (change === null) return null
     if (change === 0) {
         return (
             <span className={cn('inline-flex items-center text-muted-foreground/60', className)}>
@@ -29,6 +27,7 @@ export function RankChange({ change, className }: { change: number | null; class
 }
 
 export function RankChangeInDays({ change }: { change: number | null }) {
+    if (change === null) return null
     return (
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
             <RankChange change={change} />

@@ -2435,7 +2435,6 @@ export function MapsPage({
                             : `Replay — ${displayMapName(videoModal.mapName)}`)
                         : ''
                 }
-                offsetSidebar
                 className="bg-card/98 border-hairline/5"
                 maxWidth="min(90vw, 1280px)"
                 leftAction={videoModal?.fromPicker ? (
@@ -2464,7 +2463,6 @@ export function MapsPage({
                 onClose={() => setReplayError(null)}
                 title="Replay not available"
                 className="w-[95%] sm:w-[440px] max-w-md"
-                offsetSidebar
             >
                 <p className="text-sm text-muted-foreground">
                     {replayError}
@@ -2476,7 +2474,6 @@ export function MapsPage({
                 onClose={tutorial.markSeen}
                 title="First time here?"
                 className="w-[95%] sm:w-[440px] max-w-md"
-                offsetSidebar
                 footer={
                     <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2 shrink-0">
                         <Button variant="ghost" onClick={tutorial.markSeen}>

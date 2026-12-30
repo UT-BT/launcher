@@ -14,15 +14,22 @@ interface DayCardProps {
     day: DailyMapDay
     onMapSelect: (mapName: string) => void
     children: ReactNode
+    aside?: ReactNode
+    below?: ReactNode
 }
 
-export function DayCard({ day, onMapSelect, children }: DayCardProps) {
+export function DayCard({ day, onMapSelect, children, aside, below }: DayCardProps) {
     const { map } = day
     return (
-        <section aria-label="The map" className="flex shrink-0 flex-col gap-4 rounded-2xl border border-hairline/10 bg-card/40 p-4 sm:flex-row sm:gap-6">
-            <DayMapPicture map={map} size="hero" className="aspect-video w-full rounded-xl sm:w-64" />
-            <div className="min-w-0 flex-1 space-y-4">
-                <div className="space-y-2">
+        <section aria-label="The map" className="shrink-0 rounded-2xl border border-hairline/10 bg-card/40 p-4">
+            <div
+                className={cn(
+                    'grid grid-cols-[6rem_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-4 gap-y-3 sm:grid-cols-[17rem_minmax(0,1fr)] sm:gap-x-6',
+                    aside && 'xl:grid-cols-[17rem_minmax(0,1fr)_minmax(0,1fr)]',
+                )}
+            >
+                <DayMapPicture map={map} size="hero" className="aspect-square w-full self-start rounded-xl sm:row-span-2" />
+                <div className="min-w-0 space-y-2 self-center sm:self-start">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <h2 className="min-w-0 max-w-full text-2xl font-bold leading-tight text-foreground">
                             <MapNavLink
@@ -35,6 +42,13 @@ export function DayCard({ day, onMapSelect, children }: DayCardProps) {
                         </h2>
                         <DayMarks day={day} />
                     </div>
+                    {(map.author_id || map.author) && (
+                        <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+                            By <PlayerInfo userId={map.author_id ?? undefined} alias={map.author} title={map.author_title} size="sm" className="touch:min-h-11" />
+                        </p>
+                    )}
+                </div>
+                <div className="col-span-full min-w-0 space-y-4 sm:col-span-1 sm:col-start-2">
                     <div className="flex flex-wrap items-center gap-2">
                         {map.difficulty > 0 && (
                             <MetaPill label="Difficulty">
@@ -44,15 +58,12 @@ export function DayCard({ day, onMapSelect, children }: DayCardProps) {
                             </MetaPill>
                         )}
                         <MetaPill icon={Star} label="Rating" value={map.rating === null ? 'Not rated yet' : `${map.rating.toFixed(1)} (${map.reviews})`} />
-                        {(map.author_id || map.author) && (
-                            <span className="inline-flex min-w-0 max-w-full items-center gap-2 text-xs text-muted-foreground">
-                                By <PlayerInfo userId={map.author_id ?? undefined} alias={map.author} size="sm" className="touch:min-h-11" />
-                            </span>
-                        )}
                         {map.world_record !== null && <MetaPill icon={Trophy} label="World record" value={formatCapTime(map.world_record)} />}
                     </div>
+                    {children}
                 </div>
-                {children}
+                {below && <div className="col-span-full min-w-0 space-y-3 empty:hidden sm:mt-1">{below}</div>}
+                {aside && <div className="col-span-full min-w-0 space-y-2 xl:col-span-1 xl:col-start-3 xl:row-span-2 xl:row-start-1">{aside}</div>}
             </div>
         </section>
     )

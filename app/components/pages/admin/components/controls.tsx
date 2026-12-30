@@ -233,7 +233,6 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
       onClose={onCancel}
       closeOnBackdrop={false}
       title={title}
-      offsetSidebar
       maxWidth="30rem"
       footer={
         <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2">

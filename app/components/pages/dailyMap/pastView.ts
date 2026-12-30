@@ -13,8 +13,7 @@ export function playersText({ goal }: Pick<DailyMapDay, 'goal'>): string {
 }
 
 export function winnerText({ day, winner }: DailyMapPastDay): string | null {
-    if (winner) return null
-    return day.state === 'cancelled' ? 'Cancelled, so nobody won.' : 'Nobody did this map.'
+    return winner || day.state === 'cancelled' ? null : 'Nobody did this map.'
 }
 
 export function ownResult(me: DailyMapPastDay['me']): string | null {

@@ -40,12 +40,13 @@ function okJson(data: unknown): Response {
 }
 
 const CONTRACT_TITLE_ONLY_KEYS = ['id', 'color']
+const TITLE_FIELDS = ['active_title', 'author_title']
 
 function withoutTitleExtras(value: unknown, key = ''): unknown {
     if (Array.isArray(value)) return value.map(item => withoutTitleExtras(item))
     if (!value || typeof value !== 'object') return value
     return Object.fromEntries(Object.entries(value)
-        .filter(([name]) => key !== 'active_title' || !CONTRACT_TITLE_ONLY_KEYS.includes(name))
+        .filter(([name]) => !TITLE_FIELDS.includes(key) || !CONTRACT_TITLE_ONLY_KEYS.includes(name))
         .map(([name, item]) => [name, withoutTitleExtras(item, name)]))
 }
 
@@ -151,7 +152,7 @@ describe('Map of the Day reads', () => {
         const today = await fetchDailyMapToday('t')
 
         expect(today).toMatchObject({ me: null, previous: null })
-        expect(today.day).toMatchObject({ points: null, map: { author_id: '201', rating: null, world_record: null } })
+        expect(today.day).toMatchObject({ points: null, map: { author_id: '201', author_title: null, rating: null, world_record: null } })
         expect(today.top[0]).toMatchObject({ place: 1, user_id: '101', alias: null, active_title: null, cap_id: '7' })
     })
 })
@@ -210,7 +211,7 @@ describe('Map of the Day staff writes', () => {
         expect(init.method).toBe(method)
         expect(init.headers).toMatchObject({ Authorization: 'Bearer staff-token', 'Content-Type': 'application/json' })
         expect(JSON.parse(String(init.body))).toEqual(body)
-        expect(overview).toEqual(dailyMapFixture('admin'))
+        expect(overview).toEqual(withoutTitleExtras(dailyMapFixture('admin')))
     })
 
     it.each(dailyMapErrors('admin'))('fail with status $status and the message for $request', async ({ status, body }) => {

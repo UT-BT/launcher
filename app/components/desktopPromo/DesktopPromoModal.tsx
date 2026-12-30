@@ -19,7 +19,6 @@ export function DesktopPromoModal({ onClose }: { onClose: () => void }) {
       isOpen
       onClose={onClose}
       title="Get the UTBT desktop app"
-      offsetSidebar
       portal
       maxWidth="32rem"
       footer={

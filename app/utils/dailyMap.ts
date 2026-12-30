@@ -18,9 +18,10 @@ export function dailyMapCountdown(until: string | null | undefined, now: number)
     if (Number.isNaN(left) || left <= 0) return null
     const hours = Math.floor(left / 3600)
     const minutes = Math.floor((left % 3600) / 60)
-    if (hours > 0) return `${hours}h ${twoDigits(minutes)}m`
-    if (minutes > 0) return `${minutes}m ${twoDigits(left % 60)}s`
-    return `${left}s`
+    const seconds = left % 60
+    if (hours > 0) return `${hours}h ${twoDigits(minutes)}m ${twoDigits(seconds)}s`
+    if (minutes > 0) return `${minutes}m ${twoDigits(seconds)}s`
+    return `${seconds}s`
 }
 
 export function dailyMapPointsText(points: DailyMapPoints | null | undefined): string | null {

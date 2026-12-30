@@ -325,7 +325,6 @@ export function CapTimeDistributionModal({
             isOpen={open}
             onClose={onClose}
             title={`${isTeam ? 'Team Time' : 'Certified Cap'} Distribution — ${displayMapName(mapName)}`}
-            offsetSidebar
             maxWidth="min(92vw, 880px)"
             className="bg-card/98 border-hairline/5"
             footer={null}

@@ -24,7 +24,7 @@ export function DailyMapOwnStatus({ me, day, className }: DailyMapOwnStatusProps
                             seconds={me.row.cap_time_seconds}
                             className="inline-flex items-center touch:min-h-11 font-mono tabular-nums text-foreground"
                         />
-                        {!me.row.verified && <UnverifiedMark />}
+                        <UnverifiedMark row={me.row} />
                     </>
                 )}
             </div>

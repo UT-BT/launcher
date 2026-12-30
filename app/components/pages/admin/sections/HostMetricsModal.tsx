@@ -78,7 +78,7 @@ export function HostMetricsModal({ host, token, onClose }: {
   const points = data?.points ?? []
 
   return (
-    <Modal isOpen onClose={onClose} title={`${host.name} — host metrics`} offsetSidebar maxWidth="60rem">
+    <Modal isOpen onClose={onClose} title={`${host.name} — host metrics`} maxWidth="60rem">
       <div className="p-4 space-y-4">
         <Feedback message={error} tone="red" onDismiss={() => setError(null)} />
 

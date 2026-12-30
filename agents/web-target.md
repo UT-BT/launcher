@@ -425,10 +425,8 @@ cap (owner decision).
   ([styling.md](styling.md#form-inputs)).
 - **Modals.** `ui/modal.tsx` portals into `document.body` and, below `sm` or on a touch
   screen under 640px tall, opens as a full-screen sheet that follows `visualViewport` and
-  pads by the safe areas ([shared-components.md](shared-components.md#modal)). As a card,
-  `offsetSidebar` pads left by the rail width plus 1rem
-  (`pl-[calc(var(--sidebar-width,0px)_+_1rem)]`), so it centres on the content area in both
-  rail modes. A modal with its own internal rail sizes by container query, not viewport:
+  pads by the safe areas ([shared-components.md](shared-components.md#modal)). As a card it
+  centres in the window, over the rail. A modal with its own internal rail sizes by container query, not viewport:
   see Settings in
   [app/components/pages/settings/README.md](../app/components/pages/settings/README.md).
   A `position: fixed` overlay inside a container-query ancestor must be portalled to

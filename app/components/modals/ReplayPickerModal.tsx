@@ -185,7 +185,6 @@ export function ReplayPickerModal({
             isOpen={open}
             onClose={onClose}
             title={mapName ? `Replays — ${displayMapName(mapName)}` : 'Replays'}
-            offsetSidebar
             maxWidth="640px"
             className="bg-card/98 border-hairline/5"
             footer={null}

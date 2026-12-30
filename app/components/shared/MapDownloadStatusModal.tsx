@@ -37,7 +37,6 @@ export function MapDownloadStatusModal({ state, onClose }: MapDownloadStatusModa
             isOpen={isOpen}
             onClose={() => { if (!isDownloading) onClose() }}
             title={title}
-            offsetSidebar
             maxWidth="500px"
             className="bg-card/98 border-hairline/5"
             footer={

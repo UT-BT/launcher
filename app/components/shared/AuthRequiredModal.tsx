@@ -21,7 +21,6 @@ export function AuthRequiredModal({ request, onClose }: { request: LoginRequest 
             onClose={onClose}
             title={request ? `Sign in to ${request.feature}` : 'Sign in'}
             maxWidth="28rem"
-            offsetSidebar
             footer={
                 <div className="p-4 border-t border-border bg-muted/50 flex flex-col-reverse sm:flex-row justify-end gap-2 shrink-0">
                     <Button variant="secondary" onClick={onClose}>Cancel</Button>

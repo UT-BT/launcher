@@ -160,7 +160,6 @@ function EventFormModal({ open, onClose, token, editing, onSaved }: {
       onClose={onClose}
       closeOnBackdrop={false}
       title={editing ? `Edit ${editing.name}` : 'Create event'}
-      offsetSidebar
       maxWidth="42rem"
       footer={
         <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2">
@@ -294,7 +293,7 @@ function ManagersModal({ open, onClose, token, event }: {
   }
 
   return (
-    <Modal isOpen={open} onClose={onClose} title={`Managers — ${event.name}`} offsetSidebar maxWidth="30rem">
+    <Modal isOpen={open} onClose={onClose} title={`Managers — ${event.name}`} maxWidth="30rem">
       <div className="space-y-4">
         <p className="text-xs text-muted-foreground">
           Managers can moderate this event's teams, volunteers and LFP list without staff access. Admins and moderators always can.

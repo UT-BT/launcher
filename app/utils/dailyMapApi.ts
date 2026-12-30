@@ -37,6 +37,7 @@ export interface DailyMapInfo {
     difficulty: number
     author: string
     author_id: string | null
+    author_title: ActiveTitle | null
     has_screenshot: boolean
     world_record: number | null
     rating: number | null
@@ -236,6 +237,7 @@ function normaliseInfo(raw: any): DailyMapInfo {
         difficulty: asNum(raw?.difficulty),
         author: asStr(raw?.author),
         author_id: raw?.author_id == null ? null : String(raw.author_id),
+        author_title: normaliseActiveTitle(raw?.author_title),
         has_screenshot: Boolean(raw?.has_screenshot),
         world_record: asNumOrNull(raw?.world_record),
         rating: asNumOrNull(raw?.rating),

@@ -20,11 +20,11 @@ export interface Rule {
     text: string
 }
 
-export function howItWorks(day: DailyMapDay | null): Rule[] {
+export function howItWorks(day: DailyMapDay | null, startTime: string): Rule[] {
     const goal = 'Everyone who is done counts towards it.'
     return [
-        { icon: CalendarClock, title: 'One map a day', text: 'A new one starts every day at 19:00 Berlin time. Everyone starts from zero, and only times set that day count.' },
-        { icon: CircleCheck, title: 'Done', text: 'Cap the map on a certified server before the next one starts. Any time will do.' },
+        { icon: CalendarClock, title: 'One map a day', text: `A new map starts every day at ${startTime} your local time. Everyone starts from zero, and only times set on that day count.` },
+        { icon: CircleCheck, title: 'Done', text: 'Cap the map on a certified server before the next day.' },
         { icon: Flame, title: 'Streak', text: 'Every 7 days done earn a freeze, which covers one missed day. Missing a hard day never breaks a streak.' },
         {
             icon: Users,

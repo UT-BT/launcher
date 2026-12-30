@@ -24,14 +24,14 @@ export const DAY_LAYOUT: RushRankingLayout<DayRow> = {
             id: 'time', label: 'Time', tier: 'essential', width: '16rem', required: true,
             cell: row => (
                 <span className="inline-flex items-center gap-3">
-                    {!row.verified && <UnverifiedMark />}
+                    <UnverifiedMark row={row} />
                     <DayTime row={row} />
                 </span>
             ),
         },
     ],
     cardValue: row => <DayTime row={row} />,
-    cardNote: row => !row.verified && <UnverifiedMark />,
+    cardNote: row => <UnverifiedMark row={row} />,
 }
 
 const VALUES: Record<DailyMapBoard, { label: string; value: string }> = {

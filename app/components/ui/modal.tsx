@@ -17,7 +17,6 @@ interface ModalProps {
     className?: string
     footer?: React.ReactNode
     backdropClassName?: string
-    offsetSidebar?: boolean
     maxWidth?: string
     maxHeight?: string
     leftAction?: React.ReactNode
@@ -33,7 +32,6 @@ export function Modal({
     className,
     footer,
     backdropClassName,
-    offsetSidebar,
     maxWidth,
     maxHeight,
     leftAction,
@@ -111,7 +109,6 @@ export function Modal({
             }}
             className={cn(
                 "modal-backdrop fixed top-[var(--window-titlebar-height)] right-0 bottom-0 left-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm touch:backdrop-filter-none p-4",
-                offsetSidebar && "pl-[calc(var(--sidebar-width,0px)_+_1rem)]",
                 backdropClassName
             )}
         >

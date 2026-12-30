@@ -11,10 +11,8 @@ export const DAILY_PLAY_LINES = {
     play: 'Play',
     signedOut: 'Sign in to play the Map of the Day.',
     title: 'Play the Map of the Day',
-    pickRegion: 'Choose a region',
-    finding: 'Looking for the closest free server',
+    start: 'Start',
     alone: 'You will get your own server to play this map.',
-    noPing: "Your ping to the servers isn't known. Pick a region.",
     started: 'Your server is ready. Have fun!',
     again: 'Try again',
 } as const
@@ -22,8 +20,6 @@ export const DAILY_PLAY_LINES = {
 export const playWithName = (partner: PlayTarget | null): string => partner ? `Play with ${partner.name}` : DAILY_PLAY_LINES.play
 
 export const partnerLeftLine = (name: string): string => `${name} can't be joined any more, so you play on your own.`
-
-export const FINDING_STEPS: PlayStep[] = [{ text: DAILY_PLAY_LINES.finding, ongoing: true }]
 
 export const PARTNER_CHECK_MS = 4000
 
@@ -54,12 +50,6 @@ export function dailyMapPartner(
 export function dailyMapChoices(servers: Server[], partner: PlayTarget | null, mapName: string): PlayChoice[] {
     const certified = certifiedOnly(servers)
     return playChoices(certified, partner ? friendServerOf(certified, partner) : null, mapName)
-}
-
-export function dailyMapRegion(regions: readonly Region<PlayChoice>[]): Region<PlayChoice> | null {
-    const [closest] = regions
-    if (!closest) return null
-    return closest.ping !== null || regions.length === 1 ? closest : null
 }
 
 export interface DailyPlayButton {

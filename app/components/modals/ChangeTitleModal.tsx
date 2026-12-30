@@ -127,7 +127,6 @@ export function ChangeTitleModal({ isOpen, onClose, accessToken, userId, current
             isOpen={isOpen}
             onClose={onClose}
             title="Change Title"
-            offsetSidebar
             maxWidth="480px"
             className="bg-card/98 border-hairline/5 backdrop-blur-3xl mx-auto"
             footer={null}

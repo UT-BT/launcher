@@ -64,7 +64,6 @@ export function PlayerFavoritesModal({
             onClose={onClose}
             title={`Favorite Maps${liveList.length > 0 ? ` (${liveList.length})` : ''}`}
             className="w-[95%] sm:w-[760px] max-w-4xl"
-            offsetSidebar
         >
             <div className="space-y-3">
                 <div className="relative sticky top-0 z-10 bg-card pb-2 -mt-2 pt-2">

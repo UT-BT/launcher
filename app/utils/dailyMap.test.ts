@@ -17,9 +17,9 @@ describe('dailyMapCountdown', () => {
     const before = (seconds: number) => Date.parse(END) - seconds * 1000
 
     it.each([
-        [25 * 3600, '25h 00m'],
-        [24 * 3600 - 1, '23h 59m'],
-        [3600, '1h 00m'],
+        [25 * 3600, '25h 00m 00s'],
+        [24 * 3600 - 1, '23h 59m 59s'],
+        [3605, '1h 00m 05s'],
         [3599, '59m 59s'],
         [61, '1m 01s'],
         [59, '59s'],

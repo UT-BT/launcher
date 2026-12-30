@@ -105,6 +105,15 @@ function heldBack() {
 const place = (page: Page) => page.locator('[data-play-place]')
 const button = (page: Page, name: string) => place(page).getByRole('button', { name, exact: true })
 const dialog = (page: Page) => page.locator('[data-modal-backdrop]')
+const startButton = (page: Page) => dialog(page).getByRole('button', { name: 'Start', exact: true })
+
+async function playIn(page: Page, label: string, region = 'Poland') {
+    await button(page, label).click()
+    await expect(startButton(page)).toBeEnabled()
+    await expect(dialog(page).getByRole('radio', { name: /Poland/ })).toBeChecked()
+    await dialog(page).getByRole('radio', { name: new RegExp(region) }).check()
+    await startButton(page).click()
+}
 
 interface Launch { kind: 'launch' | 'switch'; ip: string; syncJoin: string | null; syncHold: string | null; asSpectator: boolean }
 
@@ -121,9 +130,15 @@ const LINK_WITH_ALPHA = expect.stringMatching(/^101-[1-9]\d{0,8}$/)
 test.describe('on the desktop app', () => {
     test.skip(({ isMobile }) => isMobile, 'the desktop app only')
 
-    test('one click plays alone in the region with the lowest ping, with a hold and no link', async ({ page }) => {
+    test('Play asks for the region with the closest one picked, and Start plays alone there, with a hold and no link', async ({ page }) => {
         const backend = await open(page)
+        await expect(place(page).getByRole('button')).toHaveCount(1)
         await button(page, 'Play').click()
+        await expect(dialog(page).getByRole('group', { name: 'Pick a region' })).toBeVisible()
+        await expect(dialog(page).getByRole('radio', { name: /Poland/ })).toBeChecked()
+        await expect(startButton(page)).toBeEnabled()
+        expect(backend.holds).toEqual([])
+        await startButton(page).click()
         await expect.poll(() => launches(page)).toEqual([
             { kind: 'launch', ip: expect.stringMatching(/^192\.0\.2\.3[0-3]$/), syncJoin: null, syncHold: HOLD_ID, asSpectator: false },
         ])
@@ -141,7 +156,7 @@ test.describe('on the desktop app', () => {
     test('with someone on the map the button names them, and the game gets the hold and the link', async ({ page }) => {
         test.setTimeout(45_000)
         const backend = await open(page, { sync: CAN_JOIN_ALPHA, servers: [playing(70, ALPHA), ...FREE] })
-        await button(page, 'Play with Alpha').click()
+        await playIn(page, 'Play with Alpha')
         await expect.poll(() => launches(page)).toEqual([
             { kind: 'launch', ip: expect.stringMatching(/^192\.0\.2\.3[0-3]$/), syncJoin: LINK_WITH_ALPHA, syncHold: HOLD_ID, asSpectator: false },
         ])
@@ -169,7 +184,7 @@ test.describe('on the desktop app', () => {
             servers: [playing(70, ALPHA), playing(71, BRAVO), ...FREE],
         })
         await expect.poll(() => backend.requests).toContain('GET /server-info')
-        await button(page, 'Play').click()
+        await playIn(page, 'Play')
         await expect.poll(() => launches(page)).toHaveLength(1)
         expect((await launches(page))[0].syncJoin).toBeNull()
         expect(backend.asks).toBe(0)
@@ -181,7 +196,7 @@ test.describe('on the desktop app', () => {
             backend.servers = FREE
             return READY
         }
-        await button(page, 'Play with Alpha').click()
+        await playIn(page, 'Play with Alpha')
         await expect.poll(() => launches(page)).toHaveLength(1)
         expect((await launches(page))[0]).toMatchObject({ syncJoin: null, syncHold: HOLD_ID })
         await expect(dialog(page)).toContainText("Alpha can't be joined any more, so you play on your own.")
@@ -196,7 +211,7 @@ test.describe('on the desktop app', () => {
             backend.servers = [theirs, ...FREE]
             return READY
         }
-        await button(page, 'Play with Alpha').click()
+        await playIn(page, 'Play with Alpha')
         await expect.poll(() => launches(page)).toEqual([
             { kind: 'launch', ip: expect.stringMatching(/^192\.0\.2\.3[0-3]$/), syncJoin: null, syncHold: HOLD_ID, asSpectator: false },
         ])
@@ -209,7 +224,7 @@ test.describe('on the desktop app', () => {
         const backend = await open(page, { sync: { ...CAN_JOIN_ALPHA, mode: 4 }, servers: [playing(70, ALPHA), ...FREE] })
         await expect(button(page, 'Play')).toBeEnabled()
         await expect.poll(() => backend.requests).toContain('GET /sync/me')
-        await button(page, 'Play').click()
+        await playIn(page, 'Play')
         await expect.poll(() => launches(page)).toHaveLength(1)
         expect((await launches(page))[0].syncJoin).toBeNull()
     })
@@ -217,7 +232,7 @@ test.describe('on the desktop app', () => {
     test('a taken server moves on to the next, and the line about it goes once the game starts', async ({ page }) => {
         const backend = await open(page)
         backend.hold = () => backend.holds.length === 1 ? REFUSED : SWITCHING
-        await button(page, 'Play').click()
+        await playIn(page, 'Play')
         await expect(dialog(page)).toContainText('Trying another server in Poland…')
         backend.held = 'ready'
         await expect.poll(() => launches(page)).toHaveLength(1)
@@ -238,7 +253,7 @@ test.describe('on the desktop app', () => {
                 ...FREE,
             ],
         })
-        await button(page, 'Play').click()
+        await playIn(page, 'Play')
         await expect(dialog(page).getByRole('alert')).toHaveText(TAKEN)
         expect(backend.holds).toHaveLength(3)
         expect(new Set(backend.holds.map(hold => hold.server_id)).size).toBe(3)
@@ -248,29 +263,24 @@ test.describe('on the desktop app', () => {
         await expect(dialog(page).locator('[data-region="poland"]')).toContainText('1 free')
 
         await dialog(page).getByRole('radio', { name: /Germany/ }).check()
-        await dialog(page).getByRole('button', { name: 'Play', exact: true }).click()
+        await startButton(page).click()
         await expect.poll(async () => (await launches(page)).map(launch => launch.ip)).toEqual([expect.stringMatching(/^192\.0\.2\.6[01]$/)])
     })
 
-    test('the second control opens the region picker without starting anything', async ({ page }) => {
-        const backend = await open(page, { query: 'game=open' })
-        await button(page, 'Choose a region').click()
-        await expect(dialog(page).getByRole('group', { name: 'Pick a region' })).toBeVisible()
-        await expect(dialog(page).getByRole('radio', { name: /Poland/ })).toBeChecked()
-        expect(backend.holds).toEqual([])
-        await dialog(page).getByRole('radio', { name: /Germany/ }).check()
-        await dialog(page).getByRole('button', { name: 'Play', exact: true }).click()
+    test('another region is used once picked, and an open game switches to it', async ({ page }) => {
+        await open(page, { query: 'game=open' })
+        await playIn(page, 'Play', 'Germany')
         await expect.poll(() => launches(page)).toEqual([
             { kind: 'switch', ip: expect.stringMatching(/^192\.0\.2\.6[01]$/), syncJoin: null, syncHold: HOLD_ID, asSpectator: false },
         ])
         await expect.poll(async () => (await steps(dialog(page)))[2]).toBe('done: Switching your game to the server, done')
     })
 
-    test('Cancel while the closest server is being looked for stops everything', async ({ page }) => {
+    test('Start waits for the servers, and Cancel before that stops everything', async ({ page }) => {
         const { listed, release } = heldBack()
         const backend = await open(page, { listed, sync: { ...SYNC_ME, mode: 4 } })
         await button(page, 'Play').click()
-        await expect(dialog(page).getByRole('listitem')).toHaveText('Looking for the closest free server…')
+        await expect(startButton(page)).toBeDisabled()
         await dialog(page).getByRole('button', { name: 'Cancel' }).click()
         await expect(dialog(page)).toHaveCount(0)
         const answered = page.waitForResponse(/\/server-info/)
@@ -283,7 +293,7 @@ test.describe('on the desktop app', () => {
 
     test('Cancel while the server switches stops everything', async ({ page }) => {
         const backend = await open(page, { hold: () => SWITCHING })
-        await button(page, 'Play').click()
+        await playIn(page, 'Play')
         await expect(dialog(page).getByRole('listitem').nth(1)).toHaveText('Switching the server to Example…')
         await expect.poll(() => backend.holdReads).toBeGreaterThan(0)
         await dialog(page).getByRole('button', { name: 'Cancel' }).click()
@@ -304,14 +314,16 @@ test.describe('on the desktop app', () => {
         await expect(dialog(page)).toContainText('No server is free right now.')
         backend.servers = FREE
         await dialog(page).getByRole('button', { name: 'Try again' }).click()
+        await startButton(page).click()
         await expect.poll(() => launches(page)).toHaveLength(1)
     })
 
-    test('without a known ping the player picks the region', async ({ page }) => {
-        const backend = await open(page, { query: 'ping=none' })
+    test('without a known ping every region can still be picked', async ({ page }) => {
+        await open(page, { query: 'ping=none' })
         await button(page, 'Play').click()
-        await expect(dialog(page)).toContainText("Your ping to the servers isn't known. Pick a region.")
-        expect(backend.holds).toEqual([])
+        await dialog(page).getByRole('radio', { name: /Poland/ }).check()
+        await startButton(page).click()
+        await expect.poll(async () => (await launches(page)).map(launch => launch.ip)).toEqual([expect.stringMatching(/^192\.0\.2\.3[0-3]$/)])
     })
 
     for (const [query, reason] of [['install=none', 'No valid UT99 installation found'], ['signed=out', 'Sign in to play the Map of the Day.']] as const) {
@@ -320,7 +332,6 @@ test.describe('on the desktop app', () => {
             await expect(place(page).getByText(reason)).toBeVisible()
             await expect(button(page, 'Play')).toBeDisabled()
             await expect(button(page, 'Play')).toHaveAccessibleDescription(reason)
-            await expect(button(page, 'Choose a region')).toBeDisabled()
         })
     }
 })
@@ -355,7 +366,7 @@ test.describe('on the website', () => {
         await page.goto('/map-of-the-day')
         const main = page.getByRole('main')
         await expect(main.getByRole('region', { name: 'Your status' })).toBeVisible()
-        await expect(main.getByRole('button', { name: /^(Play|Choose a region)/ })).toHaveCount(0)
+        await expect(main.getByRole('button', { name: /^Play/ })).toHaveCount(0)
         await expect(main.locator('[data-daily-map-play]')).toHaveCount(0)
     })
 })

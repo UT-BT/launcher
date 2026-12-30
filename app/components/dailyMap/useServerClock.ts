@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react'
-import { isDayOver } from './dailyMapClock'
-
-const TICK_MS = 1000
+import { isDayOver, SECOND_MS, untilNextSecond } from './dailyMapClock'
 
 export function useServerClock(clockOffsetMs: number): number {
     const [now, setNow] = useState(Date.now)
 
     useEffect(() => {
-        const timer = setInterval(() => setNow(Date.now()), TICK_MS)
-        return () => clearInterval(timer)
-    }, [])
+        let timer: ReturnType<typeof setTimeout>
+        const waitForNextSecond = () => {
+            timer = setTimeout(() => {
+                setNow(Date.now())
+                waitForNextSecond()
+            }, untilNextSecond(Date.now() + clockOffsetMs))
+        }
+        waitForNextSecond()
+        return () => clearTimeout(timer)
+    }, [clockOffsetMs])
 
     return now + clockOffsetMs
 }
@@ -24,7 +29,7 @@ export function useDayOver(endsAt: string | undefined, clockOffsetMs: number): b
             setOver(watched)
             clearInterval(timer)
         }
-        const timer = setInterval(check, TICK_MS)
+        const timer = setInterval(check, SECOND_MS)
         check()
         return () => clearInterval(timer)
     }, [endsAt, clockOffsetMs, watched])

@@ -16,8 +16,9 @@ rules its text states to players, so change the text when the server's rules cha
 `howItWorks` and `todayView` (`todayView.ts`), `ownStatus` (`dailyMapStatus.ts`) and
 `dailyMapPointsText` (`dailyMap.ts`).
 
-- A new map starts every day at 19:00 Berlin time. Only times set that day count.
-- Capping the map once on a certified server is enough to be done. Any time will do.
+- A new map starts every day at 19:00 Berlin time, which the text gives in the reader's own time from
+  `next_starts_at`. Only times set on that day count.
+- Capping the map once on a certified server is enough to be done, however slow the run.
 - Every 7 days done earn a freeze, which covers one missed day. A missed hard day never breaks a
   streak, and neither does a cancelled day.
 - The shared goal counts everyone who is done.
@@ -80,18 +81,29 @@ history entry, through `PlaceLink`:
 - Page state is `utbt:dailyMapState:v1`: search, page and the rows-per-page preference, the only
   part that persists. `DailyMapPageCaches` keeps today, the opened day, the board and the past list.
 - The lists use the Rush page's `useRushRanking`, table and paging.
-- A row from an unverified time carries `UnverifiedMark`.
+- `UnverifiedMark` marks an unverified time on the first place only, everywhere: the lists, the top
+  three, a past day's winner and the own status.
+- `DayCard` shows the screenshot as a square at every width, like every map screenshot, and names the
+  map, then its mapper on a line of their own, then difficulty, rating and world record. `children`
+  (countdown, goal, Play) stand beside the picture, `below` (own status, rating) under it over the
+  full width, and `aside` (Home's top three) is the third column from `xl`.
+- A mapper who is a player (`map.author_id`) shows as `PlayerInfo`: avatar, name, title
+  (`map.author_title`) and a link to the profile. Any other mapper is plain text.
+- When the card's height changes, change `DAILY_MAP_SPACE` in `pages/Home.tsx` with it.
+- A cancelled past day shows its Cancelled mark and no line about a winner.
 
 ## The day change
 
 `useDailyMapToday` serves the page and the Home card. It shows the cached answer at once and reads
 again on every mount.
 
+- **The countdown runs to the second** and ticks on the full second of the corrected time. Its
+  `role="timer"` keeps screen readers from reading out every tick.
 - **The PC clock is not trusted.** The offset comes from `server_now`, and the countdown and the end
   of the day run on the corrected time.
-- **The new day loads by itself.** Once the countdown ends, the hook waits a random 0 to 6 s, so not
-  every client asks at once, and reads again. While the old day is still served it repeats after 30
-  to 36 s.
+- **The new day loads by itself.** Once the countdown ends, the hook waits 0.3 to 1.8 s, so not
+  every client asks at once, and reads again. While the old day is still served it asks three more
+  times, 3 to 4.5 s apart, then every half minute (`reloadDelay`).
 - A new `next_starts_at` counts as a new day (`newDays`), which makes the open list read again.
 
 ## Play button
@@ -99,9 +111,9 @@ again on every mount.
 `PlayButton` shows only on a live day and only on the desktop app (`capabilities.game`). On the
 website it renders nothing. It uses the Play together flow of [friends.md](friends.md#play-together).
 
-- **Play** takes a free certified server in the region with the lowest ping, switches it to the map
-  and starts the game. If no ping is known and there is more than one region, the region picker
-  opens instead. **Choose a region** opens it right away.
+- **One button, then the region, then Start.** The button opens the region picker with the lowest
+  ping on top and picked. Start waits until the servers and their pings are in, takes a free
+  certified server in that region, switches it to the map and starts the game.
 - **With someone on the map** the label is "Play with <name>", and you get your own server linked
   with theirs. `dailyMapPartner` takes only players on a certified server with this map who can be
   joined without asking (`answer: 'play'`), a mutual friend first. Someone who must be asked is

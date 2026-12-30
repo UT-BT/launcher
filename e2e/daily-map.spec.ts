@@ -103,6 +103,14 @@ function mapHeading(page: Page, name: string) {
     return main(page).getByRole('region', { name: 'The map' }).getByRole('heading', { name, exact: true })
 }
 
+async function expectSquarePicture(page: Page) {
+    const picture = main(page).getByRole('region', { name: 'The map' }).locator('> div > div').first()
+    for (const [width, side] of [[360, 96], [820, 272], [1440, 272]]) {
+        await page.setViewportSize({ width, height: 900 })
+        await expect.poll(() => picture.boundingBox()).toMatchObject({ width: side, height: side })
+    }
+}
+
 function address(page: Page) {
     const { pathname, search } = new URL(page.url())
     return pathname + search
@@ -133,7 +141,7 @@ test.describe('Today', () => {
         const map = main(page).getByRole('region', { name: 'The map' })
         await expect(map).toContainText('8.5 (6)')
         await expect(map).toContainText('Mapper')
-        await expect(map).toContainText(/Next map in (21h 00m|20h 59m)/)
+        await expect(map).toContainText(/Next map in (21h 00m|20h 59m) \d\ds/)
         await expect(map.getByRole('progressbar', { name: 'Shared goal' })).toHaveAttribute('aria-valuetext', '4 of 10 players')
         await expect(map).toContainText('5 Rush points, 10 with the shared goal')
 
@@ -165,7 +173,7 @@ test.describe('Today', () => {
         await open(page, dailyMapFixture('todayCancelled'))
         await expect(mapHeading(page, 'ExampleBroken')).toBeVisible()
         const notice = main(page).getByRole('status').filter({ hasText: 'was cancelled' })
-        await expect(notice).toContainText(/The next map comes in (22h 00m|21h 59m)/)
+        await expect(notice).toContainText(/The next map comes in (22h 00m|21h 59m) \d\ds/)
         await expect(main(page)).toContainText('New map')
         await expect(main(page)).toContainText('Not rated yet')
         await expect(ranking(page, PAGE)).toContainText('Delta_7')
@@ -175,7 +183,7 @@ test.describe('Today', () => {
     test('before the first day the page says when it starts and asks for no leaderboard', async ({ page }) => {
         const { asked } = await open(page, dailyMapFixture('todayNone'))
         const next = main(page).getByRole('region', { name: 'The next map' })
-        await expect(next).toContainText(/It starts in (22h 00m|21h 59m) \(.*Dec 24/)
+        await expect(next).toContainText(/It starts in (22h 00m|21h 59m) \d\ds \(.*Dec 24/)
         await expect(main(page).getByRole('region', { name: 'Your status' })).toHaveCount(0)
         expect(asked.filter(path => !path.startsWith('today'))).toEqual([])
         await expectCleanText(page)
@@ -249,17 +257,17 @@ test.describe('The end of the day', () => {
         expect(todayRequests()).toBe(before)
 
         day = nextDay
-        await page.clock.runFor(12_000)
-        await page.clock.runFor(7_000)
+        await page.clock.runFor(10_000)
+        await page.clock.runFor(2_500)
         await expect(mapHeading(page, 'ExampleNext')).toBeVisible()
         await expect(ranking(page, PAGE)).not.toContainText('Alpha')
         await expect(ranking(page, PAGE)).toContainText('[TST]-Charlie')
         await page.clock.runFor(120_000)
-        await expect(main(page)).toContainText(/Next map in 23h 5\dm/)
+        await expect(main(page)).toContainText(/Next map in 23h 5\dm \d\ds/)
         expect(todayRequests()).toBe(before + 1)
     })
 
-    test('asks again only every half minute while the old day is still served', async ({ page }) => {
+    test('asks again a few times soon, then only every half minute, while the old day is still served', async ({ page }) => {
         await page.clock.install({ time: end - 1000 })
         const startedAt = end - 1000
         const { todayRequests } = await open(page, () => lastServed())
@@ -271,23 +279,26 @@ test.describe('The end of the day', () => {
         await expect(mapHeading(page, 'Example')).toBeVisible()
         const before = todayRequests()
         await page.clock.runFor(3_000)
-        await page.clock.runFor(8_000)
         await expect.poll(todayRequests).toBe(before + 1)
         await expect(main(page)).toContainText('Next map in a moment')
-        await page.clock.runFor(20_000)
-        expect(todayRequests()).toBe(before + 1)
-        await page.clock.runFor(20_000)
-        await expect.poll(todayRequests).toBe(before + 2)
+        for (const soon of [2, 3, 4]) {
+            await page.clock.runFor(5_000)
+            await expect.poll(todayRequests).toBe(before + soon)
+        }
+        await page.clock.runFor(25_000)
+        expect(todayRequests()).toBe(before + 4)
+        await page.clock.runFor(8_000)
+        await expect.poll(todayRequests).toBe(before + 5)
     })
 
     for (const [name, off] of [['a day ahead', 2 * DAY_MS], ['a day behind', -2 * DAY_MS]] as const) {
         test(`a PC clock ${name} shows the right countdown and never loads in a loop`, async ({ page }) => {
             await page.clock.install({ time: Date.parse(live.server_now) + off })
             const { todayRequests } = await open(page, () => live)
-            await expect(main(page)).toContainText(/Next map in (21h 00m|20h 59m)/)
+            await expect(main(page)).toContainText(/Next map in (21h 00m|20h 59m) \d\ds/)
             const before = todayRequests()
             await page.clock.runFor(60_000)
-            await expect(main(page)).toContainText(/Next map in 20h 5[89]m/)
+            await expect(main(page)).toContainText(/Next map in 20h 5[89]m \d\ds/)
             expect(todayRequests()).toBe(before)
         })
     }
@@ -348,7 +359,8 @@ test.describe('Past Maps', () => {
         const days = main(page).getByRole('list', { name: 'Past maps' }).getByRole('listitem')
         await expect(days).toHaveCount(6)
         await expect(days.nth(0)).toContainText(/Mon, Feb 1, 2027.*ExampleTwo.*Bravo.*14 players · You: #4/)
-        await expect(days.nth(2)).toContainText(/Cancelled.*ExampleBroken.*nobody won/)
+        await expect(days.nth(2)).toContainText(/Cancelled.*ExampleBroken/)
+        await expect(days.nth(2)).not.toContainText(/nobody/i)
         await expect(days.nth(3)).toContainText('New map')
         await expect(days.nth(4)).toContainText('Nobody did this map.')
 
@@ -393,6 +405,18 @@ test.describe('Past Maps', () => {
         await expect(main(page).getByRole('list', { name: 'Past maps' })).toBeVisible()
     })
 })
+
+for (const [name, fixture, path, map] of [
+    ['a live day', 'todayLive', '/map-of-the-day', 'Example'],
+    ['a day without a screenshot', 'todayCancelled', '/map-of-the-day', 'ExampleBroken'],
+    ['a past day', 'todayLive', '/map-of-the-day?tab=past&day=2027-02-01', 'ExampleTwo'],
+] as const) {
+    test(`the picture is a square at every width: ${name}`, async ({ page }) => {
+        await open(page, dailyMapFixture(fixture), path)
+        await expect(mapHeading(page, map)).toBeVisible()
+        await expectSquarePicture(page)
+    })
+}
 
 test('every tab has its own address', async ({ page }) => {
     await open(page, dailyMapFixture('todayLive'))

@@ -40,7 +40,7 @@ row. Lists take `limit` and `offset`; rankings also take `search`.
 
 | Fetcher | Path | Answers |
 |---|---|---|
-| `fetchRushRatings` | `ratings` | `{ calculated_at, total, rows, me }`, rows with `rank`, `rating`, `maps_counted`, `to_next` (points to the next rank), `rank_change` (places gained in 30 days, null without an earlier rank), `firsts` and `podiums` |
+| `fetchRushRatings` | `ratings` | `{ calculated_at, total, rows, me }`, rows with `rank`, `rating`, `maps_counted`, `to_next` (points to the next rank), `rank_change` (places gained in 30 days; null without an earlier rank, and then nothing shows), `firsts` and `podiums` |
 | `fetchRushPeriod` | `periods/<key>` | a period (`key`, `kind`, `state`, `starts_at`, `ends_at`, `awards_at`) and its ranking; `<key>` is `current-month`, `current-year`, `2027-01` or `2027`; `race=rising` is the month's rating-gained ranking; a month's score rows can carry `bonus` |
 | `fetchRushWinners` | `winners` | `holders` of the titles now, `provisional` winners, and past `periods` with their `total` |
 | `fetchRushUser` | `users/<id>` | rating, rank, this month (with `bonus`) and year, `trophies`, `held_titles` |

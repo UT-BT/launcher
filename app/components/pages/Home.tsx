@@ -59,10 +59,10 @@ const DailyMapCard = lazy(() => import('./home/DailyMapCard').then(
 
 const DAILY_MAP_SPACE = {
     signedInUnanswered: capabilities.game
-        ? 'min-h-[35.5rem]'
-        : 'min-h-[58.75rem] touch:min-h-[66rem] sm:min-h-[43.75rem] sm:touch:min-h-[49.5rem] xl:min-h-[32.5rem] xl:touch:min-h-[36.5rem]',
-    signedIn: 'min-h-[52rem] touch:min-h-[58.5rem] sm:min-h-[38.5rem] sm:touch:min-h-[44rem] xl:min-h-[24.25rem] xl:touch:min-h-[27.5rem]',
-    signedOut: 'min-h-[42.5rem] touch:min-h-[48rem] sm:min-h-[29.5rem] sm:touch:min-h-[33.5rem] xl:min-h-[21rem] xl:touch:min-h-[25.25rem]',
+        ? 'min-h-[34.25rem]'
+        : 'min-h-[51.25rem] touch:min-h-[56.75rem] sm:min-h-[45rem] sm:touch:min-h-[49.5rem] xl:min-h-[33.5rem] xl:touch:min-h-[35.25rem]',
+    signedIn: 'min-h-[42rem] touch:min-h-[47.5rem] sm:min-h-[40.25rem] sm:touch:min-h-[44.5rem] xl:min-h-[29.25rem] xl:touch:min-h-[30.25rem]',
+    signedOut: 'min-h-[33.25rem] touch:min-h-[36.5rem] sm:min-h-[33.5rem] sm:touch:min-h-[36.25rem] xl:min-h-[22rem] xl:touch:min-h-[22rem]',
 }
 
 const ACCENTS: Record<string, SectionAccent> = {
@@ -663,7 +663,6 @@ export function Home({
                 onClose={replay.clearError}
                 title="Replay not available"
                 className="w-[95%] sm:w-[440px] max-w-md"
-                offsetSidebar
             >
                 <p className="text-sm text-muted-foreground">{replay.error}</p>
             </Modal>
@@ -673,7 +672,6 @@ export function Home({
                 onClose={clearLaunchNotice}
                 title={launchNotice?.title}
                 className="w-[95%] sm:w-[440px] max-w-md"
-                offsetSidebar
             >
                 <p className="text-sm text-muted-foreground">{launchNotice?.message}</p>
             </Modal>

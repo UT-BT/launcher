@@ -622,15 +622,11 @@ is removed on unmount, so an overlay rendered before the layout falls back to `0
 Anything beside the rail reads `var(--sidebar-width,0px)`, always with the fallback,
 instead of `16rem`, `lg:pl-64` or `256px`:
 
-- a modal passes `offsetSidebar`, which pads the backdrop
-  `pl-[calc(var(--sidebar-width,0px)_+_1rem)]`, centring the dialog on the content
-  area in both rail modes (on phones the modal is a full-screen sheet instead,
-  [shared-components.md](shared-components.md#modal));
-- a full-height overlay starts at `left-[var(--sidebar-width,0px)]` (`ErrorModal`'s
-  non-fullscreen backdrop, the Game Input key-capture overlay and bind-conflict
-  dialog);
 - a centred banner uses `left-[calc(50%_+_var(--sidebar-width,0px)/2)]` and
   `w-[calc(100vw_-_24px_-_var(--sidebar-width,0px))]` (`AnalyticsConsentBanner`).
+
+A dialog covers the rail too, so it ignores this width: its backdrop starts at `left-0` and the
+dialog centres in the window ([shared-components.md](shared-components.md#modal)).
 
 ### Tooltip sides
 

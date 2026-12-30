@@ -23,10 +23,15 @@ describe('todayView', () => {
 })
 
 describe('howItWorks', () => {
-    const texts = (day: Parameters<typeof howItWorks>[0]) => howItWorks(day).flatMap(rule => [rule.title, rule.text]).join(' ')
+    const texts = (day: Parameters<typeof howItWorks>[0]) => howItWorks(day, '7:00 PM').flatMap(rule => [rule.title, rule.text]).join(' ')
 
     it('explains the day, being done, the streak and the shared goal', () => {
-        expect(howItWorks(dailyMapFixture('todayLive').day).map(rule => rule.title)).toEqual(['One map a day', 'Done', 'Streak', 'Shared goal'])
+        expect(howItWorks(dailyMapFixture('todayLive').day, '7:00 PM').map(rule => rule.title)).toEqual(['One map a day', 'Done', 'Streak', 'Shared goal'])
+    })
+
+    it('gives the start in the time of the reader', () => {
+        expect(texts(null)).toContain('A new map starts every day at 7:00 PM your local time.')
+        expect(texts(null)).not.toMatch(/Berlin/)
     })
 
     it('mentions points only when the day has them', () => {

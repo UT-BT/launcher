@@ -22,7 +22,6 @@ export function GroupPickerModal({ kind, group, selfId, answers, friendIds, onCh
             onClose={onClose}
             title={GROUP_PICKER_TITLES[kind]}
             className="w-[95%] sm:w-[30rem] max-w-lg"
-            offsetSidebar
         >
             <div className="space-y-3" data-group-picker={kind}>
                 <GroupPickerLine kind={kind} />

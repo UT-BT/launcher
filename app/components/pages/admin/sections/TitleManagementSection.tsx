@@ -109,7 +109,6 @@ function TitleFormModal({ open, onClose, token, editing, onSaved, previewUserId,
       onClose={onClose}
       closeOnBackdrop={false}
       title={isEditing ? 'Edit title' : 'Add a new title'}
-      offsetSidebar
       maxWidth="32rem"
       footer={
         <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2">
@@ -258,7 +257,6 @@ function ManageHoldersModal({ open, onClose, token, title, onChanged }: {
         isOpen={open}
         onClose={onClose}
         title="Manage holders"
-        offsetSidebar
         maxWidth="34rem"
         footer={
           <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2">

@@ -572,7 +572,6 @@ export function HostsManagementSection({ userProfile }: AdminSectionProps) {
         onClose={() => setLinkHost(null)}
         closeOnBackdrop={false}
         title={`Servers on ${linkHost?.name ?? ''}`}
-        offsetSidebar
         maxWidth="34rem"
         footer={
           <ModalFooter>
@@ -629,7 +628,6 @@ export function HostsManagementSection({ userProfile }: AdminSectionProps) {
         onClose={() => setIssuedToken(null)}
         closeOnBackdrop={false}
         title="Host token"
-        offsetSidebar
         maxWidth="34rem"
         footer={
           <ModalFooter>
@@ -709,7 +707,6 @@ function EditHostModal({ host, busy, onCancel, onSave }: {
       onClose={onCancel}
       closeOnBackdrop={false}
       title={`Edit ${host.name}`}
-      offsetSidebar
       maxWidth="34rem"
       footer={
         <ModalFooter>
@@ -790,7 +787,6 @@ function EditServerModal({ server, hosts, busy, onCancel, onSave }: {
       onClose={onCancel}
       closeOnBackdrop={false}
       title={server.name}
-      offsetSidebar
       maxWidth="36rem"
       footer={
         <ModalFooter>

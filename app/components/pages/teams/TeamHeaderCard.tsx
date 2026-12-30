@@ -284,7 +284,6 @@ function EditTeamModal({ accessToken, team, userProfile, rawAlias, memberNumber,
             onClose={onClose}
             closeOnBackdrop={false}
             title="Edit Team"
-            offsetSidebar
             maxWidth="34rem"
             footer={
                 <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2 shrink-0">
@@ -347,7 +346,6 @@ function TransferOwnershipModal({ accessToken, team, onClose, onTransferred }: {
             onClose={onClose}
             closeOnBackdrop={false}
             title="Transfer Ownership"
-            offsetSidebar
             maxWidth="34rem"
             footer={
                 <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2 shrink-0">

@@ -948,7 +948,6 @@ function DockModal({ title, onClose, action, dismissLabel, maxWidth = '34rem', c
             isOpen
             onClose={onClose}
             closeOnBackdrop={false}
-            offsetSidebar
             portal
             maxWidth={maxWidth}
             title={title}

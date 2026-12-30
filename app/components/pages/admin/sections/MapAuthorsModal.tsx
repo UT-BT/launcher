@@ -382,7 +382,6 @@ export function MapAuthorsModal({ open, onClose, token, onApplied }: {
       onClose={step.status === 'applying' ? () => {} : onClose}
       closeOnBackdrop={false}
       title={title}
-      offsetSidebar
       maxWidth="52rem"
       footer={footer}
     >

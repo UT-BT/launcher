@@ -515,7 +515,7 @@ through `app.setDemoWatcherConfig`, and the game's own recording switch `AutoDem
 - Buttons that open UI living under `App` dispatch a `window` event instead: Settings sends
   `open-settings` ([navigation.md](../navigation.md)), Impersonate sends
   `DEV_IMPERSONATE_EVENT` for `DevImpersonateModal`. Game Profiles and Demo Uploads render
-  their own `ui/modal.tsx` modals (`offsetSidebar`), which portal to `document.body` like
+  their own `ui/modal.tsx` modals, which portal to `document.body` like
   every shared modal; Game Profiles' `ConfirmModal`s (`.modal-overlay`, z-index 1000) still
   stack above it. Links and the About page open URLs through `web-open-url`.
 - `--window-titlebar-height` (26 px in `app/styles/window.css`, 0 px on web) is the top

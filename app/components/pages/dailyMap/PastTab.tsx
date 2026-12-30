@@ -54,6 +54,7 @@ function PastDay({ past, viewerId, onMapSelect }: PastDayProps) {
     const { day, winner, me } = past
     const label = dailyMapDayLabel(day.day)
     const own = ownResult(me)
+    const noWinner = winnerText(past)
     return (
         <li className="flex min-w-0 flex-col gap-3 rounded-2xl border border-hairline/10 bg-card/40 p-4">
             <div className="flex min-w-0 gap-3">
@@ -90,11 +91,11 @@ function PastDay({ past, viewerId, onMapSelect }: PastDayProps) {
                             seconds={winner.cap_time_seconds}
                             className="inline-flex items-center touch:min-h-11 font-mono tabular-nums font-bold text-foreground"
                         />
-                        {!winner.verified && <UnverifiedMark />}
+                        <UnverifiedMark row={winner} />
                     </div>
                 </div>
-            ) : (
-                <p className="text-sm text-muted-foreground">{winnerText(past)}</p>
+            ) : noWinner && (
+                <p className="text-sm text-muted-foreground">{noWinner}</p>
             )}
             <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
                 <span className="tabular-nums text-muted-foreground">

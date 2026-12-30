@@ -27,7 +27,6 @@ export function PatreonModal({ isOpen, onClose }: { isOpen: boolean; onClose: ()
             onClose={onClose}
             title="Support UTBT"
             maxWidth="40rem"
-            offsetSidebar
             footer={
                 <div className="p-4 border-t border-border bg-muted/50 flex justify-end gap-2 shrink-0">
                     <Button variant="secondary" onClick={onClose}>

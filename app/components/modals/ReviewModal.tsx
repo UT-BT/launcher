@@ -203,7 +203,6 @@ export function ReviewModal({ open, onOpenChange, accessToken, userId, mapName, 
             onClose={handleClose}
             closeOnBackdrop={false}
             title={submitted ? "Review Published" : (mapName ? displayMapName(mapName) : 'Review Map')}
-            offsetSidebar
             maxWidth="520px"
             className="bg-card/98 border-hairline/5 backdrop-blur-3xl mx-auto"
             footer={null}

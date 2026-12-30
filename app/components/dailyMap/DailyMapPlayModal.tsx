@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Play } from 'lucide-react'
 import { Button } from '@/app/components/ui/button'
 import { Modal } from '@/app/components/ui/modal'
@@ -10,7 +10,7 @@ import { useRegionPicker } from '@/app/hooks/useRegionPicker'
 import { useSyncMe } from '@/app/hooks/useSyncMe'
 import { capabilities, fetchGatewayServers } from '@/app/platform'
 import {
-    DAILY_PLAY_LINES, FINDING_STEPS, dailyMapChoices, dailyMapPartner, dailyMapRegion, dailyMapSteps, partnerLeftLine, playWithName, runDailyMapPlay,
+    DAILY_PLAY_LINES, dailyMapChoices, dailyMapPartner, dailyMapSteps, partnerLeftLine, playWithName, runDailyMapPlay,
     type DailyMapViewerOnMap, type DailyPlayDeps, type DailyPlayRequest, type DailyPlayRun,
 } from '@/app/utils/dailyMapPlay'
 import { JOIN_EMPTY_LINES } from '@/app/utils/joinEmpty'
@@ -22,7 +22,6 @@ import { fetchSyncMe } from '@/app/utils/syncMe'
 export interface DailyMapPlayRequest {
     viewer: DailyMapViewerOnMap
     partner: PlayTarget | null
-    start: 'now' | 'pick'
 }
 
 interface DailyMapPlayModalProps {
@@ -52,7 +51,7 @@ function DailyMapPlayDialog({ request, accessToken, onClose, onReload }: DailyMa
     const { mapName } = viewer
     const sync = useSyncMe(accessToken)
     const { servers, loading, listFailed } = useFreshServers(null)
-    const [view, setView] = useState<'finding' | 'pick' | 'run'>(request.start === 'now' ? 'finding' : 'pick')
+    const [view, setView] = useState<'pick' | 'run'>('pick')
     const [run, setRun] = useState<Partial<DailyPlayRun>>({})
     const [gameOpen, setGameOpen] = useState(false)
     const [left, setLeft] = useState(false)
@@ -70,9 +69,8 @@ function DailyMapPlayDialog({ request, accessToken, onClose, onReload }: DailyMa
     const partner = view === 'run' ? run.partner ?? null : available
     const choices = useMemo(() => dailyMapChoices(servers, available, mapName), [servers, available, mapName])
     const picker = useRegionPicker(choices, failed)
-    const closest = dailyMapRegion(picker.regions)
 
-    const play = useCallback((region: DailyPlayRequest['region'], specific: DailyPlayRequest['specific']) => {
+    const play = (region: DailyPlayRequest['region'], specific: DailyPlayRequest['specific']) => {
         const running = new AbortController()
         const { signal } = running
         controller.current = running
@@ -94,20 +92,13 @@ function DailyMapPlayDialog({ request, accessToken, onClose, onReload }: DailyMa
             setFailed(prev => new Set([...prev, ...result.failed]))
             setView('pick')
         })
-    }, [accessToken, available, viewer])
-
-    useEffect(() => {
-        if (view !== 'finding' || loading) return
-        if (closest) play(closest, null)
-        else setView('pick')
-    }, [view, loading, closest, play])
+    }
 
     const over = view === 'run' && (run.phase === 'linking' || run.phase === 'linked' || run.phase === 'started')
     const empty = view === 'pick' && !loading && picker.regions.length === 0
     const specific = picker.mode === 'server' ? picker.server : null
-    const ready = picker.region !== null && (picker.mode === 'region' || specific !== null)
+    const ready = !loading && picker.region !== null && (picker.mode === 'region' || specific !== null)
     const chosen = view === 'run' ? run.server : undefined
-    const pickNote = request.start === 'now' && !error && !closest && picker.regions.length > 0
 
     return (
         <Modal
@@ -115,7 +106,6 @@ function DailyMapPlayDialog({ request, accessToken, onClose, onReload }: DailyMa
             onClose={onClose}
             title={partner ? playWithName(partner) : DAILY_PLAY_LINES.title}
             className="w-[95%] sm:w-[30rem] max-w-lg"
-            offsetSidebar
             closeOnBackdrop={view === 'pick' || over}
             footer={(
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/50 p-4">
@@ -124,9 +114,9 @@ function DailyMapPlayDialog({ request, accessToken, onClose, onReload }: DailyMa
                         : <Button variant="ghost" onClick={onClose} className="touch:min-h-11">Cancel</Button>}
                     {empty && <Button onClick={onReload} className="touch:min-h-11">{DAILY_PLAY_LINES.again}</Button>}
                     {view === 'pick' && !empty && (
-                        <Button onClick={() => { if (picker.region) play(picker.region, specific) }} disabled={!ready} className="min-w-0 max-w-full shrink touch:min-h-11">
+                        <Button onClick={() => { if (picker.region) play(picker.region, specific) }} disabled={!ready} className="touch:min-h-11">
                             <Play aria-hidden className="fill-current" />
-                            <span className="truncate">{playWithName(partner)}</span>
+                            {DAILY_PLAY_LINES.start}
                         </Button>
                     )}
                 </div>
@@ -136,7 +126,6 @@ function DailyMapPlayDialog({ request, accessToken, onClose, onReload }: DailyMa
                 <Header mapName={mapName} line={partner ? PLAY_LINES.ownServer : DAILY_PLAY_LINES.alone} />
                 {wanted && !partner && <p role="status" className="text-sm text-muted-foreground" data-daily-map-play-alone>{partnerLeftLine(wanted.name)}</p>}
                 {error && <ErrorLine error={error} />}
-                {view === 'finding' && <Steps steps={FINDING_STEPS} done={0} phase="running" retry={null} />}
                 {chosen && (
                     <Steps
                         steps={dailyMapSteps({ server: chosen, mapName, gameOpen, linked: partner !== null })}
@@ -148,7 +137,6 @@ function DailyMapPlayDialog({ request, accessToken, onClose, onReload }: DailyMa
                 {view === 'run' && run.phase === 'started' && !partner && (
                     <p role="status" className="text-sm font-semibold text-emerald-300" data-daily-map-play-started>{DAILY_PLAY_LINES.started}</p>
                 )}
-                {pickNote && <p className="text-sm text-muted-foreground">{DAILY_PLAY_LINES.noPing}</p>}
                 {empty && !error && (listFailed
                     ? <ErrorLine error={WATCH_MESSAGES.noList} />
                     : <p className="text-sm text-muted-foreground" data-daily-map-play-none>{JOIN_EMPTY_LINES.none}</p>)}

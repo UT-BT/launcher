@@ -10,5 +10,5 @@ interface DailyMapCountdownProps {
 
 export function DailyMapCountdown({ until, clockOffsetMs, className }: DailyMapCountdownProps) {
     const left = dailyMapCountdown(until, useServerClock(clockOffsetMs))
-    return <time dateTime={until} className={cn('tabular-nums', className)}>{left ?? 'a moment'}</time>
+    return <time role="timer" dateTime={until} className={cn('tabular-nums', className)}>{left ?? 'a moment'}</time>
 }

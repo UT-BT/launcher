@@ -57,27 +57,11 @@ export function DailyMapCard({ accent, userProfile, cache, onCacheChange, refres
 
     return (
         <SpotlightSection title="Map of the Day" accent={accent} className={cn('[&>section]:grow', className)}>
-            <DayCard day={day} onMapSelect={mapName => onMapSelect?.(mapName)}>
-                <div className="grid gap-4 xl:grid-cols-2 xl:gap-6">
-                    <div className="min-w-0 space-y-3">
-                        {live ? (
-                            <p className="text-sm text-muted-foreground">Next map in {countdown}</p>
-                        ) : (
-                            <p role="status" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
-                                This Map of the Day was cancelled. The next map comes in {countdown}
-                            </p>
-                        )}
-                        <DailyMapGoalProgress goal={day.goal} />
-                        {me && <DailyMapOwnStatus me={me} day={day} />}
-                        {warning && (
-                            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">{warning}</p>
-                        )}
-                        <div className="flex flex-col gap-3 empty:hidden">
-                            {live && <PlayButton day={day} userProfile={userProfile} />}
-                            {me && <RatingPrompt day={day} me={me} accessToken={accessToken} onReviewed={handleReviewed} />}
-                        </div>
-                    </div>
-                    <div className="min-w-0 space-y-2">
+            <DayCard
+                day={day}
+                onMapSelect={mapName => onMapSelect?.(mapName)}
+                aside={
+                    <>
                         <TopThree rows={top} live={live} viewerId={viewerId} />
                         <PlaceLink
                             params={tabParams('today')}
@@ -85,8 +69,27 @@ export function DailyMapCard({ accent, userProfile, cache, onCacheChange, refres
                         >
                             Full Leaderboard <ChevronRight className="size-3" />
                         </PlaceLink>
-                    </div>
-                </div>
+                    </>
+                }
+                below={me && (
+                    <>
+                        <DailyMapOwnStatus me={me} day={day} />
+                        {warning && (
+                            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">{warning}</p>
+                        )}
+                        <RatingPrompt day={day} me={me} accessToken={accessToken} onReviewed={handleReviewed} />
+                    </>
+                )}
+            >
+                {live ? (
+                    <p className="text-sm text-muted-foreground">Next map in {countdown}</p>
+                ) : (
+                    <p role="status" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                        This Map of the Day was cancelled. The next map comes in {countdown}
+                    </p>
+                )}
+                <DailyMapGoalProgress goal={day.goal} />
+                {live && <PlayButton day={day} userProfile={userProfile} />}
             </DayCard>
         </SpotlightSection>
     )
@@ -110,8 +113,8 @@ function TopThree({ rows, live, viewerId }: { rows: DailyMapRow[]; live: boolean
                         showYouBadge={row.user_id === viewerId}
                         className="touch:min-h-11"
                     />
-                    <span className="ml-auto flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-2">
-                        {!row.verified && <UnverifiedMark />}
+                    <span className="ml-auto flex shrink-0 flex-col-reverse items-end sm:max-xl:flex-row sm:max-xl:items-center sm:max-xl:gap-2 2xl:flex-row 2xl:items-center 2xl:gap-2">
+                        <UnverifiedMark row={row} />
                         <CapTimeLink
                             capId={row.cap_id}
                             seconds={row.cap_time_seconds}

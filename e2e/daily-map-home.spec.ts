@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { DailyMapToday } from '../app/utils/dailyMapApi'
 import { dailyMapFixture } from '../app/utils/fixtures/dailyMapFixtures'
 import { displayMapName } from '../app/utils/format'
@@ -108,7 +108,7 @@ test.describe('Map of the Day card on Home', () => {
         await expect(firstSection(page)).toBeVisible()
         await expect(main(page).getByRole('heading').first()).toHaveText('Map of the Day')
 
-        await expect(card(page)).toContainText(/Next map in (21h 00m|20h 59m)/)
+        await expect(card(page)).toContainText(/Next map in (21h 00m|20h 59m) \d\ds/)
         await expect(card(page).getByRole('progressbar', { name: 'Shared goal' })).toHaveAttribute('aria-valuetext', '4 of 10 players')
         const places = card(page).getByRole('list', { name: 'Top 3' }).getByRole('listitem')
         await expect(places).toHaveCount(3)
@@ -117,6 +117,57 @@ test.describe('Map of the Day card on Home', () => {
         const own = card(page).getByRole('region', { name: 'Your status' })
         await expect(own).toContainText(/Done.*Streak\s*12 days.*Freezes\s*1/)
         await expect(page.locator('body')).not.toContainText(/motd/i)
+    })
+
+    test('counts down every second', async ({ page }) => {
+        await openHome(page, dailyMapFixture('todayLive'))
+        const countdown = card(page).getByRole('timer')
+        await expect(countdown).toHaveText(/^2[01]h \d\dm \d\ds$/)
+        const first = await countdown.textContent()
+        await expect(countdown).not.toHaveText(first!, { timeout: 3000 })
+    })
+
+    test('names the mapper on a line of their own, between the map and its numbers', async ({ page }) => {
+        await openHome(page, dailyMapFixture('todayLive'))
+        const top = async (locator: Locator) => (await locator.boundingBox())!
+        const heading = await top(card(page).getByRole('heading', { name: 'Example', exact: true }))
+        const mapper = await top(card(page).getByText(/^By\s*Mapper/))
+        const numbers = await top(card(page).getByText('Difficulty', { exact: true }))
+        expect(mapper.y).toBeGreaterThanOrEqual(heading.y + heading.height)
+        expect(numbers.y).toBeGreaterThanOrEqual(mapper.y + mapper.height)
+    })
+
+    test('shows a mapper who is a player with their title and links to their profile', async ({ page }) => {
+        const live = dailyMapFixture('todayLive')
+        const mapper = syntheticId(201)
+        await openHome(page, { ...live, day: { ...live.day!, map: { ...live.day!.map, author_id: mapper } } })
+        const link = card(page).getByRole('region', { name: 'The map' }).getByRole('link', { name: /Mapper/ })
+        await expect(link).toContainText('Test Walker')
+        await expect(link).toHaveAttribute('href', `/players/${mapper}`)
+    })
+
+    test('shows a mapper who is not a player as plain text', async ({ page }) => {
+        const live = dailyMapFixture('todayLive')
+        await openHome(page, { ...live, day: { ...live.day!, map: { ...live.day!.map, author_id: null, author_title: null } } })
+        await expect(card(page).getByText(/^By\s*Mapper$/)).toBeVisible()
+        await expect(card(page).getByRole('link', { name: 'Mapper', exact: true })).toHaveCount(0)
+    })
+
+    for (const [width, side] of [[360, 96], [820, 272], [1280, 272], [1920, 272]]) {
+        test(`shows the screenshot as a square at ${width} px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 900 })
+            await openHome(page, dailyMapFixture('todayLive'))
+            const picture = await card(page).getByRole('region', { name: 'The map' }).locator('> div > div').first().boundingBox()
+            expect(picture).toMatchObject({ width: side, height: side })
+        })
+    }
+
+    test('marks an unverified time only on the first place', async ({ page }) => {
+        const live = dailyMapFixture('todayLive')
+        await openHome(page, { ...live, top: live.top.map(row => ({ ...row, verified: false })) })
+        const places = card(page).getByRole('list', { name: 'Top 3' }).getByRole('listitem')
+        await expect(places.nth(0)).toContainText('Unverified')
+        await expect(places.getByText('Unverified')).toHaveCount(1)
     })
 
     test('stands above every strip', async ({ page }) => {
@@ -144,7 +195,7 @@ test.describe('Map of the Day card on Home', () => {
 
     test('after a cancel it says when the next map comes', async ({ page }) => {
         await openHome(page, dailyMapFixture('todayCancelled'))
-        await expect(card(page).getByRole('status')).toContainText(/was cancelled\. The next map comes in (22h 00m|21h 59m)/)
+        await expect(card(page).getByRole('status')).toContainText(/was cancelled\. The next map comes in (22h 00m|21h 59m) \d\ds/)
         await expect(card(page)).not.toContainText(WARNING)
     })
 
@@ -307,8 +358,8 @@ test('the new day replaces the old one without a click', async ({ page }) => {
         day: { ...live.day!, map: { ...live.day!.map, name: 'CTF-BT-ExampleNext' } },
         top: [],
     }
-    await page.clock.runFor(32_000)
-    await page.clock.runFor(7_000)
+    await page.clock.runFor(30_500)
+    await page.clock.runFor(2_000)
     await expect(card(page).getByRole('heading', { name: 'ExampleNext', exact: true })).toBeVisible()
     await expect(card(page)).toContainText('Nobody has done it yet. Be the first!')
     expect(asked()).toBe(before + 1)

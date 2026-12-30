@@ -3,7 +3,7 @@ import { FLOW_MESSAGES, LINK_POLL_MS } from '@/app/utils/playTogetherFlow'
 import type { Server, ServerPlayer } from '@/app/utils/server-utils'
 import { SyncMeError, type SyncFriend, type SyncMe } from '@/app/utils/syncMe'
 import {
-    PARTNER_CHECK_MS, dailyMapChoices, dailyMapPartner, dailyMapRegion, dailyMapSteps, installationStatusOf, playButton, runDailyMapPlay,
+    PARTNER_CHECK_MS, dailyMapChoices, dailyMapPartner, dailyMapSteps, installationStatusOf, playButton, runDailyMapPlay,
     type DailyPlayDeps, type DailyPlayRequest, type DailyPlayRun,
 } from './dailyMapPlay'
 import { regionGroups } from './regionPicker'
@@ -108,26 +108,6 @@ describe('the servers to choose from', () => {
         const partner = { id: '101', name: 'Alpha', serverId: 'srv-1', mapName: MAP }
         expect(ids(servers, partner)).toEqual(['srv-2 ready', 'srv-4 switches'])
         expect(ids(servers)).toEqual(['srv-4 switches'])
-    })
-})
-
-describe('the region a click uses', () => {
-    const regionOf = (servers: Server[]) => dailyMapRegion(regionGroups(dailyMapChoices(servers, null, MAP)))?.name ?? null
-    const poland = (n: number, overrides: Partial<Server> = {}) => server(n, { region: 'Poland', ...overrides })
-
-    it('is the one with the lowest ping, not the one with the most servers', () => {
-        expect(regionOf([server(1, { ping: 60 }), server(2, { ping: 55 }), poland(3, { ping: 30 })])).toBe('Poland')
-        expect(regionOf([server(1, { ping: 20 }), poland(2, { ping: 30 })])).toBe('Germany')
-    })
-
-    it('counts only servers that are free', () => {
-        expect(regionOf([server(1, { ping: 60 }), poland(2, { ping: 30, player_count: 1, players: [ALPHA] })])).toBe('Germany')
-    })
-
-    it('is left to the player when no ping is known, unless there is only one region', () => {
-        expect(regionOf([server(1), poland(2, { ping: 999 })])).toBeNull()
-        expect(regionOf([server(1), server(2)])).toBe('Germany')
-        expect(regionOf([])).toBeNull()
     })
 })
 

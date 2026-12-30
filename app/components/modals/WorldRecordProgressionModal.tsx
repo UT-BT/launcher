@@ -123,7 +123,6 @@ export function WorldRecordProgressionModal({
                 isOpen={isOpen}
                 onClose={onClose}
                 title={`World Record Progression — ${displayMapName(mapName)}`}
-                offsetSidebar
                 maxWidth="min(90vw, 800px)"
                 className="bg-card/98 border-hairline/5"
                 footer={null}
@@ -158,7 +157,6 @@ export function WorldRecordProgressionModal({
             isOpen={isOpen}
             onClose={onClose}
             title={`World Record Progression — ${displayMapName(mapName)}`}
-            offsetSidebar
             maxWidth="min(92vw, 880px)"
             className="bg-card/98 border-hairline/5"
             footer={

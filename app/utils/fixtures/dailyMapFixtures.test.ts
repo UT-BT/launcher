@@ -104,12 +104,12 @@ const TYPED_ERRORS = {
 const FIXTURE_DIR = resolve(__dirname, 'dailyMap')
 
 const PINNED_SHA256: Record<string, string> = {
-    'admin.json': '731aa5c8ed503ba48f3770c3b117bf8bc1b3677b9003681a81536d5642d0fde7',
+    'admin.json': '64b60f70960b7cc09074f7a42304b4ae0096108ca89e8e1e39f43e602ddd6edc',
     'admin_empty.json': 'd8841b987846a642340839c339c65f6d623bdcd3194c268db2983d5c5927733b',
     'admin_errors.json': 'f96c4e7fabc1e830ed20a22109baccceada10318b3a74c85911feb747267f697',
-    'day.json': '84b80d7681102712ef4a377a16aac5bc5e4e7613d34f38cd0ee575c2190d25e0',
+    'day.json': '21b2fbfcb4d1dec09257fccdd543c9d2f0e5c6a7175efbdf7532838e14bac481',
     'day_errors.json': 'f15471ebd7d7ba218565b535f65527e9ac7ea2d1ac7484ed263172680684b9a3',
-    'days.json': 'a6de70317072f81081c1d0e2432b93ac10f37241e568478bfd661c71515ee869',
+    'days.json': '8b9cec2023c97f965e2cb88f9fb245c9e1e6c183720f471caab8761650a2f135',
     'leaderboard_errors.json': 'a015c5c9cdfbc3a0d7b80a6becd4b9fbeffeb20d97b0d027b3bea9cd58489d06',
     'leaderboard_month.json': '57541c0c839b1125e40dbd5f34228ba14149215dab4ce287758df4b59270360a',
     'leaderboard_streak.json': '879c396d4f20bd91849e3b51e594ab886a1ed72242bebf127bdb4deee2ec7147',
@@ -118,13 +118,13 @@ const PINNED_SHA256: Record<string, string> = {
     'map_days_empty.json': 'b4654b0cab7a209a66d5238fa8ebb7fee4e8c69b2941a1d538c0a47a03d185af',
     'rush_period_bonus.json': 'bcab685ef57d7ccf40d3e817dcc7b61b696dcead03058dc2738ba83dd9d8f4a4',
     'rush_user_bonus.json': 'c7c80179534d443b596388043d1c6a2777441695eec8e6a08287b84545f0d8a4',
-    'today_cancelled.json': '6e249225b4efb97d630f6f2dfcb6fcbc344c2a0ac936c9892751dc5329937484',
-    'today_goal_reached.json': 'b930ca624776ab7679f63d779474e27c0e7916d4caec333731ac093be1218556',
-    'today_live.json': 'c802a80656d3d7cbe2008b76408e8bda0db63ed1d573a0d2c40b5809fd4613a7',
-    'today_live_not_done.json': 'ff4957021e36a700bea6ef869a868fa0dde4446f39aa8db1cc5c036fa2101b85',
-    'today_no_bonus.json': '8cb7336fcc64f9dbbc086388fc64c240d4660ac9648e689451d661373f76a896',
+    'today_cancelled.json': '8a61943ca75843b8a7d986f7a1aff038e1b97335cd09c939fa41ee0e3cf804fb',
+    'today_goal_reached.json': '7d572aac3b2f5eb70aac74c44f5f8e619787b18b7e56bab077039288bd54acfa',
+    'today_live.json': '8af800c1b5e41d2c8a4bb1fc8227a9713443f1d2c868b199bed5d4011988ab54',
+    'today_live_not_done.json': 'dd334c2dc5391b7cdc3e435106d0e0dcbf6e1d97e0b175a6541191cbf32d7d33',
+    'today_no_bonus.json': 'a50fb1933a16a6d69ea1845a0e99a23abc847ee858b18fe228bc0c8c74c25a1b',
     'today_none.json': '12f74f7a6bace84b871170a6f6636f3c9762ca7da601317769e919cafadb3772',
-    'today_signed_out.json': '8e356fd1b7926bce032c46250c7fbcf06e2fd69d1c03455542e69ee410b9a7f6',
+    'today_signed_out.json': 'e72a1abd9a8d128e604289074da801c0fcc2676ac7fc4b027af4ab6b8701324b',
     'user.json': '7d9f9c178d2b16d1f04937516b8ff0dde2296847308d455131a6814d4a155d97',
     'user_empty.json': '688f0cfd7d97655e16d169af2a4cc1687a48829355659c0712a7c90729c9189e',
 }
@@ -133,7 +133,7 @@ type KeyMap<T> = Record<keyof T, true>
 
 const TODAY_KEYS = { state: true, server_now: true, next_starts_at: true, day: true, top: true, me: true, previous: true } satisfies KeyMap<DailyMapToday>
 const DAY_KEYS = { day: true, state: true, starts_at: true, ends_at: true, map: true, is_new: true, hard: true, goal: true, points: true } satisfies KeyMap<DailyMapDay>
-const INFO_KEYS = { name: true, difficulty: true, author: true, author_id: true, has_screenshot: true, world_record: true, rating: true, reviews: true } satisfies KeyMap<DailyMapInfo>
+const INFO_KEYS = { name: true, difficulty: true, author: true, author_id: true, author_title: true, has_screenshot: true, world_record: true, rating: true, reviews: true } satisfies KeyMap<DailyMapInfo>
 const GOAL_KEYS = { target: true, players: true, reached: true } satisfies KeyMap<DailyMapGoal>
 const POINTS_KEYS = { now: true, with_goal: true } satisfies KeyMap<DailyMapPoints>
 const ROW_KEYS = { place: true, user_id: true, alias: true, active_title: true, cap_id: true, cap_time_seconds: true, set_at: true, verified: true } satisfies KeyMap<DailyMapRow>

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { UserProfile } from '@/app/utils/api'
-import type { DailyMapDay, DailyMapViewer } from '@/app/utils/dailyMapApi'
+import type { DailyMapDay } from '@/app/utils/dailyMapApi'
 import { formatZoned, useDisplayTimezone } from '@/app/utils/timezone'
 import { DailyMapCountdown } from '@/app/components/dailyMap/DailyMapCountdown'
 import { DailyMapGoalProgress } from '@/app/components/dailyMap/DailyMapGoalProgress'
@@ -48,7 +48,16 @@ export function TodayTab({ daily, userProfile, onReviewed, ...props }: TodayTabP
                 </section>
             ) : (
                 <>
-                    <DayCard day={view.day} onMapSelect={props.onMapSelect}>
+                    <DayCard
+                        day={view.day}
+                        onMapSelect={props.onMapSelect}
+                        below={view.me && (
+                            <>
+                                <DailyMapOwnStatus me={view.me} day={view.day} />
+                                <RatingPrompt day={view.day} me={view.me} accessToken={props.accessToken} onReviewed={onReviewed} />
+                            </>
+                        )}
+                    >
                         {view.kind === 'cancelled' ? (
                             <p role="status" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
                                 This Map of the Day was cancelled. Times set before that still count. The next map comes in {next}
@@ -60,14 +69,13 @@ export function TodayTab({ daily, userProfile, onReviewed, ...props }: TodayTabP
                             <DailyMapGoalProgress goal={view.day.goal} />
                             {view.points && <p className="text-sm text-muted-foreground">{view.points}</p>}
                         </div>
-                        {view.me && <DailyMapOwnStatus me={view.me} day={view.day} />}
-                        <DayActions day={view.day} live={view.kind === 'live'} me={view.me} accessToken={props.accessToken} userProfile={userProfile} onReviewed={onReviewed} />
+                        {view.kind === 'live' && <PlayButton day={view.day} userProfile={userProfile} />}
                     </DayCard>
-                    <HowItWorks day={view.day} />
+                    <HowItWorks day={view.day} startsAt={today.next_starts_at} />
                     <TodayLeaderboard key={view.day.day} day={view.day} {...props} />
                 </>
             )}
-            {(view.kind === 'first' || view.kind === 'gap') && <HowItWorks day={null} />}
+            {(view.kind === 'first' || view.kind === 'gap') && <HowItWorks day={null} startsAt={today.next_starts_at} />}
         </>
     )
 }
@@ -80,24 +88,6 @@ function NextStart({ startsAt, clockOffsetMs }: { startsAt: string; clockOffsetM
             <DailyMapCountdown until={startsAt} clockOffsetMs={clockOffsetMs} className="text-lg font-bold text-foreground" />
             {' '}<span className="whitespace-nowrap">({moment})</span>
         </>
-    )
-}
-
-interface DayActionsProps {
-    day: DailyMapDay
-    live: boolean
-    me: DailyMapViewer | null
-    accessToken: string
-    userProfile: UserProfile | undefined
-    onReviewed: () => void
-}
-
-function DayActions({ day, live, me, accessToken, userProfile, onReviewed }: DayActionsProps) {
-    return (
-        <div className="flex flex-col gap-3 empty:hidden">
-            {live && <PlayButton day={day} userProfile={userProfile} />}
-            {me && <RatingPrompt day={day} me={me} accessToken={accessToken} onReviewed={onReviewed} />}
-        </div>
     )
 }
 

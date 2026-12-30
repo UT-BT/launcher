@@ -305,8 +305,8 @@ whole thead through the `theadDataAttr` hook:
     `maxHeight` and width classes.
   - The header (title, `leftAction`, close) and the footer stay put; only the body scrolls.
 - **A centred card** at `sm` and up: `maxWidth`, `maxHeight` (default `90dvh`) and `className`
-  size it. `offsetSidebar` pads the backdrop by the rail width plus 1rem, so the card centres on
-  the content area.
+  size it. The backdrop covers the whole window, the navigation rail included, so the card centres
+  in the window and never beside the rail.
 - **Dismissal.** The header close (`Close modal`) is always rendered, whatever `footer` holds:
   omitted gives a Close button, `null` none, or pass your own. Escape closes only the top-most
   modal (`data-modal-backdrop`). A tap on the backdrop closes it too; pass

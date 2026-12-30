@@ -59,8 +59,7 @@ table column, add an IPC channel, wire new API data, audit the docs) trigger on 
    conflicts through tailwind-merge.
 4. **A native `<select>` gets `style={{ colorScheme: 'dark' }}`** so Chromium draws dark form
    chrome on Windows.
-5. **Modals use `app/components/ui/modal.tsx`**, with `offsetSidebar` when the modal should
-   respect the navigation rail. An overlay whose own markup must stay uses `useModalBehaviour`
+5. **Modals use `app/components/ui/modal.tsx`**, which covers the window and centres in it. An overlay whose own markup must stay uses `useModalBehaviour`
    instead ([shared-components.md](agents/shared-components.md#modal)).
 6. **State lives in its tier; views change only through `navigate()`.** Primary-page state:
    `usePageState` in `Main.tsx` with a versioned `utbt:<thing>:v<n>` key. Detail-page transient

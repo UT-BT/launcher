@@ -146,7 +146,6 @@ export function ReplayVideoModal({ state, onClose, leftAction }: ReplayVideoModa
             isOpen={state !== null}
             onClose={onClose}
             title={buildTitle(state)}
-            offsetSidebar
             className="bg-card/98 border-hairline/5"
             maxWidth="min(90vw, 1280px)"
             leftAction={leftAction}
