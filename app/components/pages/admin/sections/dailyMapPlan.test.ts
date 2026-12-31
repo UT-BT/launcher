@@ -68,17 +68,17 @@ describe('the words for a day', () => {
 })
 
 describe('the first month with a bonus', () => {
-  it('offers only months that have not started, and none', () => {
+  it('offers the running month, the ones after it, and none', () => {
     const options = bonusMonthOptions(null, FEBRUARY)
     expect(options[0]).toEqual({ value: '', label: 'No month yet' })
-    expect(options[1]).toEqual({ value: '2027-03', label: 'March 2027' })
-    expect(options).toHaveLength(13)
-    expect(options[12]).toEqual({ value: '2028-02', label: 'February 2028' })
+    expect(options[1]).toEqual({ value: '2027-02', label: 'February 2027' })
+    expect(options).toHaveLength(14)
+    expect(options[13]).toEqual({ value: '2028-02', label: 'February 2028' })
   })
 
   it('starts a month at 00:00 UTC on the 1st', () => {
-    expect(bonusMonthOptions(null, Date.parse('2027-02-28T23:59:59Z'))[1].value).toBe('2027-03')
-    expect(bonusMonthOptions(null, Date.parse('2027-03-01T00:00:00Z'))[1].value).toBe('2027-04')
+    expect(bonusMonthOptions(null, Date.parse('2027-02-28T23:59:59Z'))[1].value).toBe('2027-02')
+    expect(bonusMonthOptions(null, Date.parse('2027-03-01T00:00:00Z'))[1].value).toBe('2027-03')
     expect(bonusMonthStarted('2027-03', Date.parse('2027-02-28T23:59:59Z'))).toBe(false)
     expect(bonusMonthStarted('2027-03', Date.parse('2027-03-01T00:00:00Z'))).toBe(true)
     expect(bonusMonthStarted(null, FEBRUARY)).toBe(false)
@@ -89,9 +89,13 @@ describe('the first month with a bonus', () => {
   })
 
   it('says that days give no points until then', () => {
-    expect(bonusText(null, FEBRUARY)).toBe('Days give no points until a month is set and has started.')
-    expect(bonusText('2027-03', FEBRUARY)).toBe('Days give no points until March 2027.')
-    expect(bonusText('2027-02', FEBRUARY)).toBe('Days give points since February 2027. A month that has started can’t be changed.')
+    expect(bonusText(null, null, FEBRUARY)).toBe('Days give no points until a month is set. It can be this month or a later one.')
+    expect(bonusText('2027-03', null, FEBRUARY)).toBe('Days give no points until March 2027.')
+  })
+
+  it('says what the running month does before it is saved, and that it stays after', () => {
+    expect(bonusText('2027-02', null, FEBRUARY)).toBe('Every day of February 2027 gives points, also the days that are over. Once saved, this can’t be changed.')
+    expect(bonusText('2027-02', '2027-02', FEBRUARY)).toBe('Days give points since February 2027. A month that has started can’t be changed.')
   })
 })
 
@@ -123,13 +127,13 @@ describe('withOpenMonth', () => {
   const stored = { goal_players: 10, goal_players_hard: 5, bonus_from: null }
   const MARCH = Date.parse('2027-03-01T00:00:00Z')
 
-  it('keeps a chosen month that has not started', () => {
+  it('keeps a chosen month that is not over', () => {
     const draft = { ...settingsDraft(stored), bonus_from: '2027-03' }
-    expect(withOpenMonth(draft, stored, FEBRUARY)).toEqual(draft)
+    for (const now of [FEBRUARY, MARCH]) expect(withOpenMonth(draft, stored, now)).toEqual(draft)
   })
 
-  it('drops a chosen month once it has started and keeps the goals', () => {
-    const draft = { ...settingsDraft(stored), goal_players: '12', bonus_from: '2027-03' }
+  it('drops a chosen month once it is over and keeps the goals', () => {
+    const draft = { ...settingsDraft(stored), goal_players: '12', bonus_from: '2027-02' }
     expect(settingsChange(withOpenMonth(draft, stored, MARCH), stored)).toEqual({ changes: { goal_players: 12 }, error: null })
   })
 

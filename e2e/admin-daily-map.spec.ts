@@ -364,7 +364,7 @@ test('an exclusion can be lifted', async ({ page }) => {
   expect(server.writes).toEqual([{ method: 'DELETE', path: '/admin/daily-map/exclusions', body: { map: 'CTF-BT-ExampleOld' } }])
 })
 
-test('the settings send only what changed, and offer only months that have not started', async ({ page }) => {
+test('the settings send only what changed, and offer no month that is over', async ({ page }) => {
   const stored = { goal_players: 10, goal_players_hard: 5, bonus_from: null }
   const server = await mockApi(page, {
     overview: changed((overview) => {
@@ -379,8 +379,10 @@ test('the settings send only what changed, and offer only months that have not s
   const month = settings.getByLabel('First month with a bonus')
 
   await expect(save).toBeDisabled()
-  await expect(settings).toContainText('Days give no points until a month is set and has started.')
-  expect((await month.locator('option').allTextContents()).slice(0, 3)).toEqual(['No month yet', 'March 2027', 'April 2027'])
+  await expect(settings).toContainText('Days give no points until a month is set.')
+  expect((await month.locator('option').allTextContents()).slice(0, 3)).toEqual(['No month yet', 'February 2027', 'March 2027'])
+  await month.selectOption('2027-02')
+  await expect(settings).toContainText('Every day of February 2027 gives points, also the days that are over.')
 
   await settings.getByLabel('Shared goal', { exact: true }).fill('0')
   await expect(settings).toContainText('A goal is a whole number of at least 1.')
@@ -440,7 +442,7 @@ test('a 409 on the settings goes back to the stored ones', async ({ page }) => {
   await expect(settings.getByLabel('First month with a bonus')).toHaveValue('February 2027')
 })
 
-test('a chosen month that starts while the page is open no longer blocks the goals', async ({ page }) => {
+test('a chosen month that ends while the page is open no longer blocks the goals', async ({ page }) => {
   const server = await mockApi(page, { refusal: refusalOf('daily_map_bonus_month_started') })
   server.overview.settings.bonus_from = null
   const { settings } = await openSection(page)
@@ -448,11 +450,11 @@ test('a chosen month that starts while the page is open no longer blocks the goa
 
   await settings.getByLabel('Shared goal', { exact: true }).fill('12')
   await settings.getByLabel('First month with a bonus').selectOption('2027-03')
-  await page.clock.setFixedTime(new Date('2027-03-01T00:00:01Z'))
+  await page.clock.setFixedTime(new Date('2027-04-01T00:00:01Z'))
   await save.click()
 
   await expect(settings.getByRole('alert')).toContainText(dailyMapError('daily_map_bonus_month_started').body.error)
-  await expect(settings).toContainText('Days give no points until a month is set and has started.')
+  await expect(settings).toContainText('Days give no points until a month is set.')
 
   server.refusal = null
   await save.click()

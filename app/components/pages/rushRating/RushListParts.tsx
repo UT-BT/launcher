@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatTimeAgo } from '@/app/utils/format'
 import { Button } from '@/app/components/ui/button'
 import { PaginationBar } from '@/app/components/ui/pagination'
 import type { RushListState } from './RushRatingPage.types'
@@ -26,6 +27,59 @@ export function RushLoadError({ children, onRetry }: { children: ReactNode; onRe
             <AlertTriangle className="size-10 text-muted-foreground/30" />
             <p className="font-medium text-muted-foreground">{children}</p>
             <Button variant="secondary" onClick={onRetry} className="touch:h-11">Try again</Button>
+        </div>
+    )
+}
+
+interface RushListSearchProps {
+    state: RushListState
+    onStateChange: RushListStateChange
+    className?: string
+}
+
+export function RushListSearch({ state: { search }, onStateChange, className }: RushListSearchProps) {
+    const setSearch = (search: string) => onStateChange(prev => ({ ...prev, search, currentPage: 1 }))
+    return (
+        <div className={cn('relative flex-1 min-w-48 max-w-xs', className)}>
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+            <input
+                type="text"
+                placeholder="Search for a rusher..."
+                aria-label="Search for a rusher"
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                className={cn(
+                    'w-full pl-9 pr-3 py-2 touch:min-h-11 bg-card/50 border border-hairline/10 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent-500/50 focus:bg-card/80 transition-colors',
+                    search && 'pr-9 touch:pr-12',
+                )}
+            />
+            {search && (
+                <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 touch:right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center p-1 touch:size-11 rounded hover:bg-hairline/10 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                >
+                    <X className="size-3.5" />
+                </button>
+            )}
+        </div>
+    )
+}
+
+interface RushListToolbarProps extends RushListSearchProps {
+    calculatedAt: string | null
+}
+
+export function RushListToolbar({ calculatedAt, ...search }: RushListToolbarProps) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <RushListSearch {...search} />
+            {calculatedAt && (
+                <p className="text-xs text-muted-foreground">
+                    Updated <time dateTime={calculatedAt}>{formatTimeAgo(calculatedAt)}</time>
+                </p>
+            )}
         </div>
     )
 }

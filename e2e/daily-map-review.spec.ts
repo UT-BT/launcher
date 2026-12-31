@@ -90,7 +90,7 @@ function rateButton(page: Page) {
     return prompt(page).getByRole('button', { name: 'Rate this map' })
 }
 
-test('asks a player who is done and names the next title', async ({ page, isMobile }) => {
+test('asks a player who has capped the map and names the next title', async ({ page, isMobile }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await open(page)
     await expect(prompt(page)).toContainText('How did you like Example?')
@@ -130,7 +130,7 @@ test('counts again when the page loads today again', async ({ page }) => {
 })
 
 for (const [name, today] of [
-    ['is not done', dailyMapFixture('todayLiveNotDone')],
+    ['has not capped the map', dailyMapFixture('todayLiveNotDone')],
     ['has rated the map', { ...LIVE, me: { ...LIVE.me!, reviewed: true } }],
     ['is signed out', dailyMapFixture('todaySignedOut')],
 ] as const) {

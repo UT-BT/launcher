@@ -43,7 +43,7 @@ export function rushTrophies(trophies: RushTrophy[]): RushTrophyView[] {
             key: `${kind}-${period}`,
             title: RUSH_KIND_LABELS[kind],
             period: formatRushPeriod(period),
-            label: kind === 'rising' ? 'Rating gained' : 'Score',
+            label: kind === 'rising' ? 'Rating gained' : 'Rating',
             value: kind === 'rising' ? formatRushGain(value) : formatRush(value),
         }))
 }

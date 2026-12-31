@@ -13,7 +13,7 @@ interface RushYearCelebrationProps {
 
 function Results({ score, mapsCounted }: { score: number; mapsCounted: number | null }) {
   const results = [
-    { label: 'Yearly score', value: score },
+    { label: 'Yearly rating', value: score },
     { label: 'Maps counted', value: mapsCounted },
   ]
   return (

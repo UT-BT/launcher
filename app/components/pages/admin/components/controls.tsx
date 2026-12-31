@@ -208,7 +208,7 @@ export function AdminSelect({ value, onChange, options, placeholder, className, 
   )
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', tone = 'accent', busy, onConfirm, onCancel, withReason, reasonRequired, reasonPlaceholder }: {
+export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', tone = 'accent', busy, error, onConfirm, onCancel, withReason, reasonRequired, reasonPlaceholder }: {
   open: boolean
   title: string
   message: ReactNode
@@ -216,6 +216,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
   cancelLabel?: string
   tone?: 'accent' | 'red'
   busy?: boolean
+  error?: string | null
   onConfirm: (reason?: string) => void
   onCancel: () => void
   withReason?: boolean
@@ -253,6 +254,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
             <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={reasonPlaceholder || 'Reason'} autoFocus className="touch:h-11" />
           </div>
         )}
+        {error && <div role="alert"><Feedback message={error} tone="red" /></div>}
       </div>
     </Modal>
   )

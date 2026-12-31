@@ -11,17 +11,19 @@ describe('a past day', () => {
         expect(playersText({ ...byDay('2027-02-01').day, goal: { target: 10, players: 1, reached: false } })).toBe('1 player')
     })
 
-    it('says that nobody did the map, and nothing for a cancelled day', () => {
+    it('says why there is no winner, and nothing for a cancelled day', () => {
         expect(winnerText(byDay('2027-02-01'))).toBeNull()
         expect(winnerText(byDay('2027-01-30'))).toBeNull()
-        expect(winnerText(byDay('2027-01-28'))).toBe('Nobody did this map.')
+        expect(winnerText(byDay('2027-01-28'))).toBe('Nobody capped this map.')
+        expect(winnerText({ ...byDay('2027-02-01'), winner: null })).toBe('No verified time yet.')
     })
 
-    it('gives the own place, and nothing signed out', () => {
-        expect(ownResult(byDay('2027-02-01').me)).toBe('You: #4')
-        expect(ownResult(byDay('2027-01-30').me)).toBe('You: not done')
-        expect(ownResult({ done: true, place: null })).toBe('You: done')
-        expect(ownResult(null)).toBeNull()
+    it('gives the own place, and nothing signed out or for a cancelled day', () => {
+        const { day } = byDay('2027-02-01')
+        expect(ownResult(byDay('2027-02-01'))).toBe('You: #4')
+        expect(ownResult({ day, me: { done: false, place: null } })).toBe('You: not capped')
+        expect(ownResult({ day, me: null })).toBeNull()
+        for (const done of [true, false]) expect(ownResult({ day: { ...day, state: 'cancelled' }, me: { done, place: null } })).toBeNull()
     })
 })
 

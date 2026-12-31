@@ -18,7 +18,7 @@ only Home, in [styling.md](../styling.md#seasonal-theme).
 | `app/components/pages/Home.tsx` | the page: `HomePageCaches`, the main parallel load, Refresh, the layout, the modals, Join/Spec through `useServerJoin` |
 | `home/SpotlightSection.tsx` | the section frame: title, tick colour (from `ACCENTS` in `Home.tsx`), optional "See All" `NavLink` |
 | `home/YouDoorway.tsx`, `CommunityStatsRow.tsx` | top row: profile card with Change title; Players and Maps totals with online / new links |
-| `home/PersonalProgressSnapshot.tsx`, `capItAllProgress.ts`, `rushProgress.ts` | Your Progress tiles; `capItAllTiles` and `rushTiles`, the Cap It All and Rush tiles' values from the user summary |
+| `home/PersonalProgressSnapshot.tsx`, `ProgressPlaceholder.tsx`, `progressGroups.ts`, `capItAllProgress.ts`, `rushProgress.ts` | Your Progress; its groups and their facts (`progressGroups.test.ts`); `capItAllTiles` and `rushTiles`, the Cap It All and Rush values from the user summary |
 | `home/RushTitlesCard.tsx`, `rushTitles.ts` | the [Rush titles card](#rush-titles-card): its reads and row view (`rushTitles.test.ts`) |
 | `home/AchievementProgressPreview.tsx` | the six achievements closest to their next tier |
 | `home/MedalHuntCard.tsx` | Medal Hunt: client-side filters, sort and paging, hidden maps, replay picker |
@@ -37,8 +37,8 @@ only Home, in [styling.md](../styling.md#seasonal-theme).
 
 ## What renders for whom
 
-Above both branches, signed in or out and on both targets: first the
-[Map of the Day card](#map-of-the-day-card), then the one-time
+Above both branches, signed in or out and on both targets: signed out, first the "Make UTBT yours"
+sign-in strip; then the [Map of the Day card](#map-of-the-day-card), then the one-time
 [new-theme notice](#new-theme-notice) while it is live, and the
 [Recap banner](#recap-banner) while a Recap year is featured (below the closing-soon strip when
 both show).
@@ -54,7 +54,7 @@ Signed in, top to bottom, two widgets per row:
 7. Latest World Records · Your Latest Caps
 8. [Rush titles](#rush-titles-card), full width (only once there is something to show)
 
-Signed out on the web: a "Make UTBT yours" sign-in strip and the community stats, then
+Signed out on the web, below those: the community stats, then
 `anonymousSections` (Latest News when present, Your Favorite Servers as a sign-in prompt,
 Hottest Maps, Newest Maps, Latest World Records), two-up with the last one widened when the
 count is odd, then the Rush titles card. On desktop (no `capabilities.anonymousBrowse`) a signed-out Home shows only a
@@ -123,9 +123,10 @@ the first three and a link to the full leaderboard. It shares `DayCard` and `use
 the page ([map-of-the-day.md](map-of-the-day.md)), so the new day replaces the old one without a
 click.
 
-- **Streak warning.** A signed-in viewer who isn't done, has a streak and no freeze left reads that
+- **Streak warning.** A signed-in viewer who hasn't capped the map, has a streak and no freeze left reads that
   it ends unless they cap the map. Not on a hard or cancelled day, and not once the day is over.
-- **No card and no gap** when there is no day, or when the first read or the chunk fails. A cached
+- **Without a map** the section counts down to the next one (`NextMapCard`, shared with the page).
+- **No card and no gap** when the first read or the chunk fails. A cached
   card stays when a later read fails.
 - **The page never moves under the reader.** `caches.dailyMap` is `undefined` until the first answer
   and `null` for "no card". On a first visit Home keeps its skeleton until that answer is in; a
@@ -139,13 +140,17 @@ click.
 
 ### Your Progress
 
-Nine tiles, all from `fetchUserSummary`, so they load and refresh with the main load.
+Three groups with three facts each (`progressGroups`), all from `fetchUserSummary`, so they load and
+refresh with the main load: Rush (Rank, Rating, World Records), Cap It All (Rank, Unique Maps,
+Uncapped Maps) and Activity (Certified Caps, Team Maps, Playtime). The first two headings link to
+their pages. Keep three short labels per group, so the rows stay aligned. The block is its own lazy
+chunk; `ProgressPlaceholder` has the rows' height, so change both together.
 
-The Rush Rank and Rush Rating tiles read the summary's `rush` through `rushTiles`
+The Rush Rank and Rating read the summary's `rush` through `rushTiles`
 (`rushProgress.ts`): a `rank` of `null` reads "Unranked", a rating of zero reads "—", and a
 summary without `rush` shows both as `—` with "Currently unavailable".
 
-The Cap It All rank and Team Maps Capped tiles read the summary's `capItAll` through
+The Cap It All Rank and Team Maps read the summary's `capItAll` through
 `capItAllTiles` (`capItAllProgress.ts`): a `rank` of `null` reads "Unranked", and a summary
 whose `capItAll` is missing or malformed (`null` after `fetchUserSummary`) shows both as `—`
 with "Currently unavailable", never a made-up zero or rank. `capItAllProgress.test.ts` feeds
@@ -154,9 +159,9 @@ through `fetchUserSummary`.
 
 ### Rush titles card
 
-A "Rusher of the Month" section, last on Home, signed in or out, loaded as its own lazy chunk. It
+A "Rush" section, last on Home, signed in or out, loaded as its own lazy chunk. It
 has one tile per title (Rusher of the Month, Rising Rusher, Rusher of the Year) with the period,
-the player and the score or rating gained, and a Past Winners link to
+the player and the rating or rating gained, and a Past Winners link to
 `/rush-rating?tab=winners`.
 
 - A provisional winner replaces the holder of the same title and carries a "Provisional" chip;

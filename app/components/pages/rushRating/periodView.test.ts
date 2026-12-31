@@ -124,9 +124,9 @@ describe('requestedPeriodKey', () => {
 
 describe('emptyPeriodMessage', () => {
     it('leaves the door open only while the period runs', () => {
-        expect(emptyPeriodMessage('score', 'open')).toBe('Nobody has a score yet.')
+        expect(emptyPeriodMessage('score', 'open')).toBe('Nobody has a rating yet.')
         expect(emptyPeriodMessage('rising', 'open')).toBe('Nobody has gained rating yet.')
-        expect(emptyPeriodMessage('score', 'final')).toBe('Nobody had a score in this period.')
+        expect(emptyPeriodMessage('score', 'final')).toBe('Nobody had a rating in this period.')
         expect(emptyPeriodMessage('rising', 'provisional')).toBe('Nobody gained rating in this period.')
     })
 })
@@ -196,9 +196,9 @@ describe('awardedWinners', () => {
 })
 
 describe('raceResult', () => {
-    it('tells a score from a gain', () => {
-        expect(raceResult('month', 1926.4)).toEqual({ value: '1,926', unit: 'Score' })
-        expect(raceResult('year', 21874.9)).toEqual({ value: '21,875', unit: 'Score' })
+    it('tells a rating from a gain', () => {
+        expect(raceResult('month', 1926.4)).toEqual({ value: '1,926', unit: 'Rating' })
+        expect(raceResult('year', 21874.9)).toEqual({ value: '21,875', unit: 'Rating' })
         expect(raceResult('rising', 812.4)).toEqual({ value: '+812', unit: 'Rating gained' })
     })
 })

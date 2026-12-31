@@ -24,14 +24,13 @@ export interface RushRankingLayout<Row> {
     cardNote?: (row: Row) => ReactNode
     cardRankNote?: (row: Row) => ReactNode
     cardDetail?: (row: Row, own: boolean) => ReactNode
-    cardExtra?: (row: Row) => ReactNode
 }
 
 const SKELETON_CARD = 'h-14 mx-3 my-2 rounded-lg bg-hairline/5 animate-pulse'
 
 function RankLabel({ rank, className }: { rank: number; className?: string }) {
     return (
-        <span className={cn('font-mono tabular-nums', rank <= 3 ? 'text-foreground font-bold' : 'text-muted-foreground', className)}>
+        <span className={cn('font-mono tabular-nums text-foreground', className)}>
             #{rank.toLocaleString('en-US')}
         </span>
     )
@@ -41,7 +40,7 @@ interface RankedPlayerProps {
     row: RushRankedRow
     viewerId: string | null
     holders: readonly RushHolder[]
-    size: 'md' | 'lg'
+    size: 'sm' | 'md'
 }
 
 function RankedPlayer({ row, viewerId, holders, size }: RankedPlayerProps) {
@@ -70,21 +69,18 @@ interface RushRankingFaceProps<Row> {
 }
 
 export function RushRankingFace<Row extends RushRankedRow>({ row, layout, viewerId, holders = [], prominent = false }: RushRankingFaceProps<Row>) {
-    const extra = layout.cardExtra?.(row)
     return (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
             <span className="flex min-w-10 shrink-0 flex-col items-center gap-0.5">
-                <RankLabel rank={row.rank} className={cn(prominent && 'text-base font-bold text-emerald-300')} />
+                <RankLabel rank={row.rank} className={cn(prominent && 'font-bold text-emerald-300')} />
                 {layout.cardRankNote?.(row)}
             </span>
             <div className="min-w-0 flex-1">
-                <RankedPlayer row={row} viewerId={viewerId} holders={holders} size={prominent ? 'lg' : 'md'} />
+                <RankedPlayer row={row} viewerId={viewerId} holders={holders} size={prominent ? 'md' : 'sm'} />
                 {layout.cardDetail && <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">{layout.cardDetail(row, prominent)}</p>}
-                {extra && <div className="mt-1 leading-4 sm:hidden">{extra}</div>}
             </div>
             <div className="flex flex-col items-end shrink-0 whitespace-nowrap">
-                <span className={cn('font-mono tabular-nums font-bold text-foreground', prominent && 'text-lg leading-tight')}>{layout.cardValue(row)}</span>
-                {extra && <div className="leading-4 max-sm:hidden">{extra}</div>}
+                <span className={"font-mono tabular-nums font-bold leading-tight text-foreground"}>{layout.cardValue(row)}</span>
                 {layout.cardNote && <span className="font-mono tabular-nums text-[11px] text-muted-foreground">{layout.cardNote(row)}</span>}
             </div>
         </div>
@@ -106,8 +102,8 @@ export function RushRankingTable<Row extends RushRankedRow>({
     layout, rows, viewerId, holders = [], loading, emptyMessage, placeholderRows, dimmed,
 }: RushRankingTableProps<Row>) {
     const columns: ResponsiveColumn<Row>[] = [
-        { id: 'rank', label: 'Rank', tier: 'essential', width: '5rem', required: true, cell: row => <RankLabel rank={row.rank} /> },
-        { id: 'player', label: 'Rusher', tier: 'essential', required: true, cell: row => <RankedPlayer row={row} viewerId={viewerId} holders={holders} size="lg" /> },
+        { id: 'rank', label: 'Rank', tier: 'essential', width: '4.5rem', required: true, cell: row => <RankLabel rank={row.rank} /> },
+        { id: 'player', label: 'Rusher', tier: 'essential', required: true, cell: row => <RankedPlayer row={row} viewerId={viewerId} holders={holders} size="md" /> },
         ...layout.columns,
     ]
 
@@ -141,15 +137,15 @@ export function RushRankingTable<Row extends RushRankedRow>({
                     {visible.map(column => (
                         <DataTableHeaderCell
                             key={column.id}
-                            align={column.id === 'player' ? 'left' : 'right'}
+                            align={column.id === 'player' ? 'left' : 'center'}
                             width={column.width}
-                            className="normal-case tracking-normal whitespace-nowrap"
+                            className={cn('normal-case tracking-normal whitespace-nowrap', column.id === 'player' && 'pl-[calc(1rem+2rem+0.625rem)]')}
                         >
                             {column.label}
                         </DataTableHeaderCell>
                     ))}
                 </DataTableHeaderRow>
-                <tbody className="[&>tr]:h-18">
+                <tbody className="[&>tr]:h-16">
                     {loading ? (
                         Array.from({ length: placeholderRows }, (_, index) => (
                             <DataTableSkeletonRow key={index} columnCount={visible.length} />
@@ -159,7 +155,7 @@ export function RushRankingTable<Row extends RushRankedRow>({
                     ) : rows.map(row => (
                         <DataTableRow key={row.user_id}>
                             {visible.map(column => (
-                                <DataTableCell key={column.id} align={column.id === 'player' ? 'left' : 'right'}>
+                                <DataTableCell key={column.id} align={column.id === 'player' ? 'left' : 'center'}>
                                     {column.cell?.(row)}
                                 </DataTableCell>
                             ))}

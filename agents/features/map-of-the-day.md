@@ -18,14 +18,15 @@ rules its text states to players, so change the text when the server's rules cha
 
 - A new map starts every day at 19:00 Berlin time, which the text gives in the reader's own time from
   `next_starts_at`. Only times set on that day count.
-- Capping the map once on a certified server is enough to be done, however slow the run.
-- Every 7 days done earn a freeze, which covers one missed day. A missed hard day never breaks a
+- Capping the map once on a certified server is enough, however slow the run.
+- Every 7 maps capped earn a freeze, which covers one missed day. A missed hard day never breaks a
   streak, and neither does a cancelled day.
-- The shared goal counts everyone who is done.
-- Each day done gives Rush points, twice as many once the goal is reached, up to 100 a month.
+- The shared goal counts everyone who capped the map.
+- Each map capped gives Rush points, twice as many once the goal is reached, up to 100 a month.
 
-Three rules hold wherever it shows:
+Four rules hold wherever it shows:
 
+- **A player "capped" the map,** and never "did" or "finished" it. The API's field is `done`.
 - **The name is always "Map of the Day",** never an abbreviation.
 - **Points only when the day has them.** `points` on a day and `bonus` on a month are null while
   days give none, and then no text mentions points.
@@ -37,7 +38,7 @@ Three rules hold wherever it shows:
 | Path | Holds |
 |---|---|
 | `app/components/pages/dailyMap/` | the lazy page: `DailyMapPage.tsx`, `tabs.ts`, `TodayTab`, `LeaderboardsTab`, `PastTab`, `PastDayView`; `DayCard` and `DayMarks` (also on the Home card); `RankingPanel` + `rankingLayouts.tsx`; `todayView.ts`, `monthView.ts`, `pastView.ts`, `rankings.ts` are pure (each with a `.test.ts`) |
-| `app/components/dailyMap/` | what the page and Home share: `useDailyMapToday`, `useServerClock` and `dailyMapClock.ts`; the countdown, goal bar, own status and unverified mark; `PlayButton` and the lazy `DailyMapPlayModal`; `RatingPrompt` and `ratingPromptView.ts` |
+| `app/components/dailyMap/` | what the page and Home share: `useDailyMapToday`, `useServerClock` and `dailyMapClock.ts`; the countdown, `NextMap.tsx` (the next map line, the cancelled notice and the card for a day without a map), goal bar, own status and unverified mark; `PlayButton` and the lazy `DailyMapPlayModal`; `RatingPrompt` and `ratingPromptView.ts` |
 | `app/utils/dailyMapApi.ts`, `app/utils/dailyMap.ts` | the types and fetchers, imported directly and not through `api.ts`; day label, countdown and points text |
 | `app/utils/dailyMapPlay.ts` | who you play with, the region, the button's label and reason, and the run (`dailyMapPlay.test.ts`) |
 | `app/utils/fixtures/dailyMap/`, `dailyMapFixtures.ts` | example bodies of every read, used by the unit and Playwright tests |
@@ -54,7 +55,7 @@ take `limit` and `offset`; a day and the leaderboards also take `search`.
 | `fetchDailyMapDays` | `days` | the days that are over, newest first, each with its `winner` and the viewer's place |
 | `fetchDailyMapDay` | `days/<YYYY-MM-DD>` | one started day and its leaderboard |
 | `fetchDailyMapLeaderboard` | `leaderboards/<streak\|month\|total>` | the ranking; `month` takes `month=YYYY-MM` |
-| `fetchDailyMapUser` | `users/<id>` | streak, days done, this month, wins, and how often the player's own maps were picked, without cancelled days |
+| `fetchDailyMapUser` | `users/<id>` | streak, maps capped, this month, wins, and how often the player's own maps were picked, without cancelled days |
 | `fetchDailyMapMapDays` | `maps/<map>` | the started days of one map, without cancelled days |
 
 A `day` holds the map (difficulty as it was that day), `starts_at`, `ends_at`, `is_new`, `hard`,
@@ -81,8 +82,12 @@ history entry, through `PlaceLink`:
 - Page state is `utbt:dailyMapState:v1`: search, page and the rows-per-page preference, the only
   part that persists. `DailyMapPageCaches` keeps today, the opened day, the board and the past list.
 - The lists use the Rush page's `useRushRanking`, table and paging.
-- `UnverifiedMark` marks an unverified time on the first place only, everywhere: the lists, the top
-  three, a past day's winner and the own status.
+- `UnverifiedMark` marks an unverified time on the first place only: the lists, the top three and the
+  own status.
+- **Only a verified time wins.** While a day runs its list is in order of time. Once it is over, the
+  server puts the fastest verified time first. A faster time without a check then stands behind the
+  winner and carries the mark, so the order explains itself (`winningSeconds`, `dayLayout`). `winner`
+  is null while no time is verified, and Past Maps says "No verified time yet."
 - `DayCard` shows the screenshot as a square at every width, like every map screenshot, and names the
   map, then its mapper on a line of their own, then difficulty, rating and world record. `children`
   (countdown, goal, Play) stand beside the picture, `below` (own status, rating) under it over the
@@ -90,7 +95,10 @@ history entry, through `PlaceLink`:
 - A mapper who is a player (`map.author_id`) shows as `PlayerInfo`: avatar, name, title
   (`map.author_title`) and a link to the profile. Any other mapper is plain text.
 - When the card's height changes, change `DAILY_MAP_SPACE` in `pages/Home.tsx` with it.
-- A cancelled past day shows its Cancelled mark and no line about a winner.
+- A cancelled past day shows its Cancelled mark, and no line about a winner or about you.
+- The month board starts at January 2027 (`FIRST_MONTH`), like Rush.
+- Without a map, the page and Home show the same card (`NextMapCard`): "The first Map of the Day is on
+  its way", or that there is none right now, with the countdown to the next.
 
 ## The day change
 
@@ -127,7 +135,7 @@ website it renders nothing. It uses the Play together flow of [friends.md](frien
 
 ## Rating question
 
-`RatingPrompt` asks "How did you like <map>?" when the viewer is done and has not reviewed the map.
+`RatingPrompt` asks "How did you like <map>?" when the viewer has capped the map and has not reviewed the map.
 It opens the usual `ReviewModal`. Below the question it names how many reviews are missing for the
 next title of the `map_critic` achievement, or nothing when that read fails or no title is left.
 `ratedMaps` remembers a rating for the session, so an older answer that arrives late can't bring the
@@ -138,7 +146,7 @@ question back. A closed or failed review leaves it.
 | Where | What |
 |---|---|
 | Home | the card at the top ([home.md](home.md#map-of-the-day-card)) |
-| Profile | a sidebar card with both streaks, maps done and wins, once the player has done a day; on Maps Authored, how often their maps were picked ([records.md](records.md#player-profile)) |
+| Profile | a sidebar card with both streaks, maps capped and wins, once the player has capped one; on Maps Authored, how often their maps were picked ([records.md](records.md#player-profile)) |
 | Map page | a sidebar card with the days of this map ([records.md](records.md#map-detail)) |
 | Rush, This Month, and the profile's Rush tab | the bonus ([rush-rating.md](rush-rating.md#map-of-the-day-bonus)) |
 | Admin | the staff section ([admin.md](admin.md#map-of-the-day)) |

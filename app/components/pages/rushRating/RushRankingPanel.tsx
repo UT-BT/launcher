@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react'
-import { Search, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { formatTimeAgo } from '@/app/utils/format'
 import type { RushHolder } from '@/app/utils/api'
+import { RACE_SLOTS } from './raceSlots'
 import { ownRowOffPage } from './rankingView'
 import { PODIUM_PLACES, PodiumSkeleton, RushPodium, type PodiumFace } from './RushPodium'
 import { RushRankingFace, RushRankingTable, type RushRankedRow, type RushRankingLayout } from './RushRankingTable'
-import { RushListPaging, RushLoadError, RushRefreshError } from './RushListParts'
+import { RushListPaging, RushListToolbar, RushLoadError, RushRefreshError } from './RushListParts'
 import { useRushRanking, type RushRankingOptions } from './useRushRanking'
 
 const EMPTY_MESSAGES = {
@@ -15,93 +13,75 @@ const EMPTY_MESSAGES = {
     empty: 'No ranked rushers yet.',
 }
 
+export interface BesideOptions {
+    showsOwnPlace: boolean
+    noOwnPlace: string
+}
+
 interface RushRankingPanelProps<Row, About> extends RushRankingOptions<Row, About> {
     layout: RushRankingLayout<Row>
     podium: (row: Row) => PodiumFace
-    compact?: boolean
+    beside?: BesideOptions
     holders?: readonly RushHolder[]
     emptyMessage?: string
     children?: ReactNode
 }
 
 export function RushRankingPanel<Row extends RushRankedRow, About>({
-    layout, podium, compact, holders, emptyMessage = EMPTY_MESSAGES.empty, children, ...options
+    layout, podium, beside, holders, emptyMessage = EMPTY_MESSAGES.empty, children, ...options
 }: RushRankingPanelProps<Row, About>) {
     const { state, onStateChange, viewerId } = options.list
     const ranking = useRushRanking(options)
     const { cache, status } = ranking
 
-    const setSearch = (search: string) => onStateChange(prev => ({ ...prev, search, currentPage: 1 }))
-    const ownRow = ownRowOffPage(cache, viewerId, status)
+    const ownRow = ownRowOffPage(cache, viewerId, status) ?? (beside?.showsOwnPlace ? cache.me : null)
+    const missesOwnRow = beside?.showsOwnPlace && !ownRow && cache.listId !== null
     const atTop = state.currentPage === 1 && !state.search.trim()
     const leaders = atTop && status === 'rows' ? cache.rows.filter(row => row.rank <= PODIUM_PLACES) : []
     const listed = status !== 'rows' ? [] : cache.rows.slice(leaders.length)
+    const compact = beside !== undefined
 
     return (
         <>
-            {atTop && status === 'loading' && <PodiumSkeleton compact={compact} />}
+            {atTop && status === 'loading' && <div className={RACE_SLOTS.podium}><PodiumSkeleton compact={compact} /></div>}
             {leaders.length > 0 && (
-                <RushPodium label={`Top ${leaders.length}: ${layout.label}`} rows={leaders} face={podium} viewerId={viewerId} holders={holders} compact={compact} />
+                <div className={RACE_SLOTS.podium}>
+                    <RushPodium label={`Top ${leaders.length}: ${layout.label}`} rows={leaders} face={podium} viewerId={viewerId} holders={holders} compact={compact} />
+                </div>
             )}
 
             {children}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-                <div className="relative flex-1 min-w-48 max-w-xs">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                    <input
-                        type="text"
-                        placeholder="Search for a rusher..."
-                        aria-label="Search for a rusher"
-                        value={state.search}
-                        onChange={event => setSearch(event.target.value)}
-                        className={cn(
-                            'w-full pl-9 pr-3 py-2 touch:min-h-11 bg-card/50 border border-hairline/10 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent-500/50 focus:bg-card/80 transition-colors',
-                            state.search && 'pr-9 touch:pr-12',
-                        )}
-                    />
-                    {state.search && (
-                        <button
-                            type="button"
-                            onClick={() => setSearch('')}
-                            aria-label="Clear search"
-                            className="absolute right-2 touch:right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center p-1 touch:size-11 rounded hover:bg-hairline/10 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                        >
-                            <X className="size-3.5" />
-                        </button>
-                    )}
-                </div>
-                {cache.calculatedAt && (
-                    <p className="text-xs text-muted-foreground">
-                        Updated <time dateTime={cache.calculatedAt}>{formatTimeAgo(cache.calculatedAt)}</time>
-                    </p>
-                )}
-            </div>
+            {!beside && <RushListToolbar state={state} onStateChange={onStateChange} calculatedAt={cache.calculatedAt} />}
 
-            {ranking.refreshFailed && <RushRefreshError>The ranking could not be refreshed.</RushRefreshError>}
+            {ranking.refreshFailed && <div className={RACE_SLOTS.notice}><RushRefreshError>The ranking could not be refreshed.</RushRefreshError></div>}
 
-            {ownRow && (
-                <section aria-label={`Your place: ${layout.label}`} className="shrink-0 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 sm:px-4">
-                    <RushRankingFace row={ownRow} layout={layout} viewerId={viewerId} prominent />
+            {(ownRow || missesOwnRow) && (
+                <section aria-label={`Your place: ${layout.label}`} className={`${RACE_SLOTS.own} grid shrink-0 grid-cols-1 items-center rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3 py-2.5 sm:px-4`}>
+                    {ownRow
+                        ? <RushRankingFace row={ownRow} layout={layout} viewerId={viewerId} prominent />
+                        : <p className="text-sm text-muted-foreground">{beside?.noOwnPlace}</p>}
                 </section>
             )}
 
             {status === 'error' ? (
-                <RushLoadError onRetry={ranking.retry}>The ranking could not be loaded.</RushLoadError>
+                <div className={RACE_SLOTS.ranking}><RushLoadError onRetry={ranking.retry}>The ranking could not be loaded.</RushLoadError></div>
             ) : status === 'rows' && listed.length === 0 ? null : (
-                <RushRankingTable
-                    layout={layout}
-                    rows={listed}
-                    holders={holders}
-                    viewerId={viewerId}
-                    loading={status === 'loading'}
-                    emptyMessage={status === 'loading' || status === 'rows' ? '' : { ...EMPTY_MESSAGES, empty: emptyMessage }[status]}
-                    placeholderRows={ranking.pageSize}
-                    dimmed={ranking.turningPage}
-                />
+                <div className={RACE_SLOTS.ranking}>
+                    <RushRankingTable
+                        layout={layout}
+                        rows={listed}
+                        holders={holders}
+                        viewerId={viewerId}
+                        loading={status === 'loading'}
+                        emptyMessage={status === 'loading' || status === 'rows' ? '' : { ...EMPTY_MESSAGES, empty: emptyMessage }[status]}
+                        placeholderRows={ranking.pageSize}
+                        dimmed={ranking.turningPage}
+                    />
+                </div>
             )}
 
-            <RushListPaging ranking={ranking} state={state} onStateChange={onStateChange} />
+            <div className={`${RACE_SLOTS.paging} empty:hidden`}><RushListPaging ranking={ranking} state={state} onStateChange={onStateChange} /></div>
         </>
     )
 }

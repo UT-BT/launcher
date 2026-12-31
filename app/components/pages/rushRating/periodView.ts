@@ -48,8 +48,8 @@ export function firstAwardTime(timezone: string): string {
 }
 
 export function emptyPeriodMessage(race: RushRace, state: RushPeriodState): string {
-    if (state === 'open') return race === 'rising' ? 'Nobody has gained rating yet.' : 'Nobody has a score yet.'
-    return race === 'rising' ? 'Nobody gained rating in this period.' : 'Nobody had a score in this period.'
+    if (state === 'open') return race === 'rising' ? 'Nobody has gained rating yet.' : 'Nobody has a rating yet.'
+    return race === 'rising' ? 'Nobody gained rating in this period.' : 'Nobody had a rating in this period.'
 }
 
 export function winnerOfPeriod({ periods, provisional }: Pick<RushWinners, 'periods' | 'provisional'>, key: string, kind: RushKind): RushPeriodWinner | null {
@@ -104,7 +104,7 @@ export function periodSteps(kind: RushPeriodKind, key: string, now: number): { e
 }
 
 export function raceResult(kind: RushKind, value: number): { value: string; unit: string } {
-    return kind === 'rising' ? { value: formatRushGain(value), unit: 'Rating gained' } : { value: formatRush(value), unit: 'Score' }
+    return kind === 'rising' ? { value: formatRushGain(value), unit: 'Rating gained' } : { value: formatRush(value), unit: 'Rating' }
 }
 
 export function awardedWinners({ kind, winners }: Pick<RushAwardedPeriod, 'kind' | 'winners'>): { kind: RushKind; title: string; winner: RushPeriodWinner | undefined }[] {

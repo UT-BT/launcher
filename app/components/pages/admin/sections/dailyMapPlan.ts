@@ -103,14 +103,15 @@ export function bonusMonthStarted(month: string | null, now: number): boolean {
 }
 
 export function bonusMonthOptions(stored: string | null, now: number): MonthOption[] {
-  const offered = Array.from({ length: OFFERED_MONTHS }, (_, index) => monthsAfter(now, index + 1))
+  const offered = Array.from({ length: OFFERED_MONTHS + 1 }, (_, index) => monthsAfter(now, index))
   const months = stored && stored > offered[offered.length - 1] ? [...offered, stored] : offered
   return [{ value: '', label: 'No month yet' }, ...months.map((month) => ({ value: month, label: monthLabel(month) }))]
 }
 
-export function bonusText(month: string | null, now: number): string {
-  if (month === null) return 'Days give no points until a month is set and has started.'
+export function bonusText(month: string | null, stored: string | null, now: number): string {
+  if (month === null) return 'Days give no points until a month is set. It can be this month or a later one.'
   if (!bonusMonthStarted(month, now)) return `Days give no points until ${monthLabel(month)}.`
+  if (month !== stored) return `Every day of ${monthLabel(month)} gives points, also the days that are over. Once saved, this can’t be changed.`
   return `Days give points since ${monthLabel(month)}. A month that has started can’t be changed.`
 }
 
@@ -123,7 +124,8 @@ export function settingsDraft(stored: DailyMapSettings): SettingsDraft {
 }
 
 export function withOpenMonth(draft: SettingsDraft, stored: DailyMapSettings, now: number): SettingsDraft {
-  const isClosed = bonusMonthStarted(stored.bonus_from, now) || bonusMonthStarted(draft.bonus_from || null, now)
+  const isOver = draft.bonus_from !== '' && draft.bonus_from < monthsAfter(now, 0)
+  const isClosed = bonusMonthStarted(stored.bonus_from, now) || isOver
   return isClosed ? { ...draft, bonus_from: stored.bonus_from ?? '' } : draft
 }
 

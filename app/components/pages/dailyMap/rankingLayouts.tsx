@@ -17,32 +17,35 @@ function DayTime({ row }: { row: DayRow }) {
     )
 }
 
-export const DAY_LAYOUT: RushRankingLayout<DayRow> = {
-    label: 'Leaderboard of the day',
-    columns: [
-        {
-            id: 'time', label: 'Time', tier: 'essential', width: '16rem', required: true,
-            cell: row => (
-                <span className="inline-flex items-center gap-3">
-                    <UnverifiedMark row={row} />
-                    <DayTime row={row} />
-                </span>
-            ),
-        },
-    ],
-    cardValue: row => <DayTime row={row} />,
-    cardNote: row => <UnverifiedMark row={row} />,
+export function dayLayout(winningSeconds?: number): RushRankingLayout<DayRow> {
+    const mark = (row: DayRow) => <UnverifiedMark row={row} winningSeconds={winningSeconds} />
+    return {
+        label: 'Leaderboard of the day',
+        columns: [
+            {
+                id: 'time', label: 'Time', tier: 'essential', width: '18rem', required: true,
+                cell: row => (
+                    <span className="relative inline-flex items-center">
+                        <span className="absolute right-full mr-3 inline-flex">{mark(row)}</span>
+                        <DayTime row={row} />
+                    </span>
+                ),
+            },
+        ],
+        cardValue: row => <DayTime row={row} />,
+        cardNote: mark,
+    }
 }
 
 const VALUES: Record<DailyMapBoard, { label: string; value: string }> = {
     streak: { label: 'Current streaks', value: 'Streak' },
-    month: { label: 'Days done in the month', value: 'Done' },
-    total: { label: 'Days done, all time', value: 'Done' },
+    month: { label: 'Maps capped in the month', value: 'Capped' },
+    total: { label: 'Maps capped, all time', value: 'Capped' },
 }
 
 export function boardLayout(board: DailyMapBoard): RushRankingLayout<BoardRow> {
     const { label, value } = VALUES[board]
-    const shown = (row: BoardRow) => counted(row.value, 'day')
+    const shown = (row: BoardRow) => counted(row.value, board === 'streak' ? 'day' : 'map')
     return {
         label,
         columns: [

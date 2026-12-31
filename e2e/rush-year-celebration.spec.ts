@@ -170,7 +170,7 @@ test('a visitor sees the rusher of the year once, with the result and the monthl
   await expect(dialog.getByRole('img', { name: 'Alpha' })).toBeVisible()
   await expect(dialog.getByText('Alpha', { exact: true })).toBeVisible()
   await expect(dialog.getByText('2027 Rusher of the Year', { exact: true })).toBeVisible()
-  await expect(dialog).toContainText(/Yearly score\s*21,875/)
+  await expect(dialog).toContainText(/Yearly rating\s*21,875/)
   await expect(dialog).toContainText(/Maps counted\s*250/)
   await expect(dialog).toContainText(/Rusher of the Month\s*December/)
   await expect(dialog).toContainText(/Rising Rusher of the Month\s*November/)

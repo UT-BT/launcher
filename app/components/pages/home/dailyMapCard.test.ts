@@ -42,12 +42,12 @@ describe('dailyMapCard', () => {
 describe('the warning about the streak', () => {
     const warning = (today: DailyMapToday, dayOver = false) => dailyMapCard(today, dayOver)?.warning
 
-    it('shows for a streak without a freeze that is not done yet', () => {
+    it('shows for a streak without a freeze on a map that is not capped yet', () => {
         expect(warning(withStreak(live(), unprotected))).toBe(AT_RISK)
         expect(warning(withStreak(live(), { current: 1, longest: 1, freezes: 0 }))).toBe(AT_RISK.replace('12 days', '1 day'))
     })
 
-    it('stays away once the player is done', () => {
+    it('stays away once the player has capped the map', () => {
         expect(warning(withStreak(live(), unprotected, true))).toBeNull()
     })
 

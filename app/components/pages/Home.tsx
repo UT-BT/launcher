@@ -26,7 +26,7 @@ import { NewestMapsCard } from './home/NewestMapsCard'
 import { RecentCapsCard } from './home/RecentCapsCard'
 import { MapsToReviewCard } from './home/MapsToReviewCard'
 import { NewsCard } from './home/news/NewsCard'
-import { PersonalProgressSnapshot } from './home/PersonalProgressSnapshot'
+import { ProgressPlaceholder } from './home/ProgressPlaceholder'
 import { AchievementProgressPreview } from './home/AchievementProgressPreview'
 import { FavoriteServersCard } from './home/FavoriteServersCard'
 import { MedalHuntCard } from './home/MedalHuntCard'
@@ -48,6 +48,11 @@ const ClosingSoonBanner = lazy(() => import('./home/ClosingSoonBanner').then(
     m => ({ default: m.ClosingSoonBanner }),
     () => ({ default: () => null }),
 ))
+const importPersonalProgress = () => import('./home/PersonalProgressSnapshot')
+const PersonalProgressSnapshot = lazy(() => importPersonalProgress().then(
+    m => ({ default: m.PersonalProgressSnapshot }),
+    () => ({ default: () => <></> }),
+))
 const RushTitlesCard = lazy(() => import('./home/RushTitlesCard').then(
     m => ({ default: m.RushTitlesCard }),
     () => ({ default: () => null }),
@@ -60,9 +65,9 @@ const DailyMapCard = lazy(() => import('./home/DailyMapCard').then(
 const DAILY_MAP_SPACE = {
     signedInUnanswered: capabilities.game
         ? 'min-h-[34.25rem]'
-        : 'min-h-[51.25rem] touch:min-h-[56.75rem] sm:min-h-[45rem] sm:touch:min-h-[49.5rem] xl:min-h-[33.5rem] xl:touch:min-h-[35.25rem]',
-    signedIn: 'min-h-[42rem] touch:min-h-[47.5rem] sm:min-h-[40.25rem] sm:touch:min-h-[44.5rem] xl:min-h-[29.25rem] xl:touch:min-h-[30.25rem]',
-    signedOut: 'min-h-[33.25rem] touch:min-h-[36.5rem] sm:min-h-[33.5rem] sm:touch:min-h-[36.25rem] xl:min-h-[22rem] xl:touch:min-h-[22rem]',
+        : 'min-h-[53.25rem] touch:min-h-[58.5rem] sm:min-h-[45rem] sm:touch:min-h-[50.25rem] xl:min-h-[33.5rem] xl:touch:min-h-[36.25rem]',
+    signedIn: 'min-h-[44rem] touch:min-h-[48.25rem] sm:min-h-[40.25rem] sm:touch:min-h-[44.5rem] xl:min-h-[29.25rem] xl:touch:min-h-[30.25rem]',
+    signedOut: 'min-h-[35rem] touch:min-h-[38.25rem] sm:min-h-[33.5rem] sm:touch:min-h-[37rem] xl:min-h-[22rem] xl:touch:min-h-[23rem]',
 }
 
 const ACCENTS: Record<string, SectionAccent> = {
@@ -146,6 +151,18 @@ function NoDailyMap({ onCacheChange }: { onCacheChange: (cache: null) => void })
     return null
 }
 
+function SignInStrip() {
+    return (
+        <div className="rounded-2xl border border-accent-500/25 bg-gradient-to-br from-accent-500/10 to-card/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <div className="font-semibold text-foreground">Make UTBT yours</div>
+                <p className="mt-1 text-sm text-muted-foreground">Sign in to track medals and achievements, review maps, and sync favorites.</p>
+            </div>
+            <Button onClick={() => requestLogin({ feature: 'personalize UTBT' })}>Continue with Discord</Button>
+        </div>
+    )
+}
+
 export function Home({
     userProfile, installationStatus, newsSeenIso, favoriteMapNames, favoriteServerIds,
     favoriteServersLoadFailed,
@@ -224,6 +241,7 @@ export function Home({
     useEffect(() => {
         if (!userProfile?.accessToken) return
         onEnsureAchievements()
+        importPersonalProgress().catch(() => undefined)
     }, [userProfile?.accessToken, onEnsureAchievements])
 
     useEffect(() => () => { mountedRef.current = false }, [])
@@ -347,10 +365,17 @@ export function Home({
         </Suspense>
     )
 
+    const top = (
+        <>
+            {!userProfile && <SignInStrip />}
+            {dailyMapCard}
+        </>
+    )
+
     if ((loading && !summary) || (firstVisit && caches.dailyMap === undefined)) {
         return (
             <div className="space-y-6 pb-12 pt-2">
-                {dailyMapCard}
+                {top}
                 <div className="h-64 bg-hairline/5 rounded-2xl animate-pulse" />
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                     {Array.from({ length: 5 }).map((_, i) => (
@@ -483,7 +508,7 @@ export function Home({
 
     return (
         <div className="space-y-6 pb-12 pt-2">
-            {dailyMapCard}
+            {top}
             <Suspense fallback={null}>
                 <SeasonalThemeNotice />
             </Suspense>
@@ -508,16 +533,6 @@ export function Home({
                     worldRecords={userSummary?.medals?.world_records ?? null}
                 />
                 )}
-                {!userProfile && (
-                    <div className="lg:col-span-12 rounded-2xl border border-accent-500/25 bg-gradient-to-br from-accent-500/10 to-card/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <div className="font-semibold text-foreground">Make UTBT yours</div>
-                            <p className="mt-1 text-sm text-muted-foreground">Sign in to track medals and achievements, review maps, and sync favorites.</p>
-                        </div>
-                        <Button onClick={() => requestLogin({ feature: 'personalize UTBT' })}>Continue with Discord</Button>
-                    </div>
-                )}
-
                 <CommunityStatsRow
                     className={userProfile ? "lg:col-span-6" : "lg:col-span-12"}
                     accessToken={userProfile?.accessToken}
@@ -551,7 +566,9 @@ export function Home({
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                     <SpotlightSection title="Your Progress" accent={ACCENTS.personal} className="lg:col-span-6">
-                        <PersonalProgressSnapshot summary={userSummary} />
+                        <Suspense fallback={<ProgressPlaceholder />}>
+                            <PersonalProgressSnapshot summary={userSummary} />
+                        </Suspense>
                     </SpotlightSection>
                     <SpotlightSection title="Achievement Progress" accent={ACCENTS.achievements} className="lg:col-span-6">
                         <AchievementProgressPreview

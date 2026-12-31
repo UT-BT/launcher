@@ -14,7 +14,7 @@ export function dailyMapStats({ streak, done_total, wins }: DailyMapUser): Daily
     return [
         { label: 'Current streak', value: counted(streak.current, 'day') },
         { label: 'Longest streak', value: counted(streak.longest, 'day') },
-        { label: 'Maps done', value: done_total.toLocaleString('en-US') },
+        { label: 'Maps capped', value: done_total.toLocaleString('en-US') },
         { label: 'Wins', value: wins.toLocaleString('en-US') },
     ]
 }

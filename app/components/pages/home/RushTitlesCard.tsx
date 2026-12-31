@@ -44,7 +44,7 @@ export function RushTitlesCard({ accent, accessToken = '', viewerId, refreshKey,
     const awardTime = awardTimeLabel(titles?.awardsAt ?? null, timezone)
 
     return (
-        <SpotlightSection title="Rusher of the Month" accent={accent}>
+        <SpotlightSection title="Rush" accent={accent}>
             <ul aria-label="Rush titles" className="flex flex-wrap gap-2">
                 {rows.map(row => (
                     <RushTitleTile key={row.kind} row={row} isViewer={viewerId != null && String(viewerId) === row.player.user_id} />

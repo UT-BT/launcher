@@ -62,7 +62,7 @@ function card(page: Page) {
 function firstSection(page: Page, signedIn = true) {
     return signedIn
         ? main(page).getByRole('heading', { name: 'Your Progress' })
-        : main(page).getByText('Make UTBT yours')
+        : main(page).getByRole('heading', { name: 'Your Favorite Servers' })
 }
 
 async function recordShifts(page: Page) {
@@ -115,7 +115,7 @@ test.describe('Map of the Day card on Home', () => {
         await expect(places.nth(0)).toContainText(/#1.*Alpha.*You.*Unverified.*44\.101/)
         await expect(places.nth(1)).toContainText(/#2.*\[TST\]-Charlie/)
         const own = card(page).getByRole('region', { name: 'Your status' })
-        await expect(own).toContainText(/Done.*Streak\s*12 days.*Freezes\s*1/)
+        await expect(own).toContainText(/Capped.*Streak\s*12 days.*Freezes\s*1/)
         await expect(page.locator('body')).not.toContainText(/motd/i)
     })
 
@@ -195,23 +195,46 @@ test.describe('Map of the Day card on Home', () => {
 
     test('after a cancel it says when the next map comes', async ({ page }) => {
         await openHome(page, dailyMapFixture('todayCancelled'))
-        await expect(card(page).getByRole('status')).toContainText(/was cancelled\. The next map comes in (22h 00m|21h 59m) \d\ds/)
+        await expect(card(page).getByRole('status')).toContainText(/was cancelled\.\s*Times set before that still count\.\s*The next map comes in (22h 00m|21h 59m) \d\ds/)
         await expect(card(page)).not.toContainText(WARNING)
     })
 
-    for (const [name, answer] of [['without a map', dailyMapFixture('todayNone')], ['when the request fails', 'fails']] as const) {
-        test(`${name} there is no card and no gap`, async ({ page }) => {
+    for (const [name, answer, text] of [
+        ['before the first map', dailyMapFixture('todayNone'), /The first Map of the Day is on its way\s*It starts in (22h 00m|21h 59m) \d\ds \(.*Dec 24/],
+        ['on a day without a map', { ...dailyMapFixture('todayNone'), previous: dailyMapFixture('todayLive').previous }, /There is no Map of the Day right now\s*The next one starts in/],
+    ] as const) {
+        test(`${name} it counts down to the next one`, async ({ page }) => {
             await openHome(page, answer)
-            await expect(firstSection(page)).toBeVisible()
-            await expect(card(page)).toHaveCount(0)
-            await expect(main(page).getByText('Map of the Day')).toHaveCount(0)
-            const gap = await main(page).evaluate(shell => {
-                const first = Array.from(shell.querySelectorAll('[class*="grid-cols"]')).find(node => node.getBoundingClientRect().height > 0)!
-                return first.getBoundingClientRect().top - shell.getBoundingClientRect().top - parseFloat(getComputedStyle(shell).paddingTop)
-            })
-            expect(gap).toBeLessThan(60)
+            await expect(card(page)).toContainText(text)
+            await card(page).getByRole('link', { name: 'How It Works' }).click()
+            await expect(main(page).getByRole('heading', { name: 'Map of the Day', level: 1 })).toBeVisible()
         })
     }
+
+    for (const signedIn of [true, false]) {
+        test(`comes ${signedIn ? 'first' : 'right below the sign-in strip'} ${signedIn ? 'signed in' : 'signed out'}`, async ({ page }) => {
+            await openHome(page, dailyMapFixture(signedIn ? 'todayLive' : 'todaySignedOut'), { signedIn })
+            await expect(card(page)).toBeVisible()
+            await expect(firstSection(page, signedIn)).toBeVisible()
+            const strip = main(page).getByText('Make UTBT yours')
+            await expect(strip).toHaveCount(signedIn ? 0 : 1)
+            const top = (await card(page).boundingBox())!.y
+            if (!signedIn) expect((await strip.boundingBox())!.y).toBeLessThan(top)
+            expect(top).toBeLessThan((await firstSection(page, signedIn).boundingBox())!.y)
+        })
+    }
+
+    test('when the request fails there is no card and no gap', async ({ page }) => {
+        await openHome(page, 'fails')
+        await expect(firstSection(page)).toBeVisible()
+        await expect(card(page)).toHaveCount(0)
+        await expect(main(page).getByText('Map of the Day')).toHaveCount(0)
+        const gap = await main(page).evaluate(shell => {
+            const first = Array.from(shell.querySelectorAll('[class*="grid-cols"]')).find(node => node.getBoundingClientRect().height > 0)!
+            return first.getBoundingClientRect().top - shell.getBoundingClientRect().top - parseFloat(getComputedStyle(shell).paddingTop)
+        })
+        expect(gap).toBeLessThan(60)
+    })
 })
 
 test.describe('The warning about the streak', () => {
@@ -244,7 +267,7 @@ test.describe('Loading Home', () => {
             const before = asked()
             release()
             await expect(main(page).getByRole('heading', { name: 'Your Favorite Servers' })).toBeVisible()
-            await expect(card(page)).toHaveCount(name === 'todayNone' || name === 'fails' ? 0 : 1)
+            await expect(card(page)).toHaveCount(name === 'fails' ? 0 : 1)
             await page.waitForTimeout(700)
             expect(await moves()).toEqual([0])
             expect(asked()).toBe(before)
@@ -262,7 +285,7 @@ test.describe('Loading Home', () => {
         let release = () => {}
         let today = dailyMapFixture('todayLiveNotDone')
         const { asked } = await openHome(page, () => today)
-        await expect(card(page)).toContainText('Not done yet')
+        await expect(card(page)).toContainText('Not capped yet')
         await card(page).getByRole('link', { name: 'Full Leaderboard' }).click()
         await expect(main(page).getByRole('heading', { name: 'Map of the Day', level: 1 })).toBeVisible()
         const hold = new Promise<void>(resolve => { release = resolve })
@@ -270,9 +293,9 @@ test.describe('Loading Home', () => {
         const before = asked()
         today = dailyMapFixture('todayLive')
         await page.goBack()
-        await expect(card(page)).toContainText('Not done yet')
+        await expect(card(page)).toContainText('Not capped yet')
         release()
-        await expect(card(page).getByRole('region', { name: 'Your status' })).toContainText(/^Done/)
+        await expect(card(page).getByRole('region', { name: 'Your status' })).toContainText(/^Capped/)
         expect(asked()).toBeGreaterThan(before)
     })
 
@@ -361,7 +384,7 @@ test('the new day replaces the old one without a click', async ({ page }) => {
     await page.clock.runFor(30_500)
     await page.clock.runFor(2_000)
     await expect(card(page).getByRole('heading', { name: 'ExampleNext', exact: true })).toBeVisible()
-    await expect(card(page)).toContainText('Nobody has done it yet. Be the first!')
+    await expect(card(page)).toContainText('Nobody has capped it yet. Be the first!')
     expect(asked()).toBe(before + 1)
 })
 

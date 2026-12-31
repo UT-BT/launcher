@@ -60,8 +60,8 @@ describe('rushTrophies', () => {
 
     it('gives the title, the period and the value of the contract trophies', () => {
         expect(rushTrophies(rushRatingFixture('user').trophies)).toEqual([
-            { kind: 'year', key: 'year-2027', title: 'Rusher of the Year', period: '2027', label: 'Score', value: '21,875' },
-            { kind: 'month', key: 'month-2027-12', title: 'Rusher of the Month', period: 'December 2027', label: 'Score', value: '1,987' },
+            { kind: 'year', key: 'year-2027', title: 'Rusher of the Year', period: '2027', label: 'Rating', value: '21,875' },
+            { kind: 'month', key: 'month-2027-12', title: 'Rusher of the Month', period: 'December 2027', label: 'Rating', value: '1,987' },
             { kind: 'rising', key: 'rising-2027-11', title: 'Rising Rusher of the Month', period: 'November 2027', label: 'Rating gained', value: '+645' },
         ])
     })

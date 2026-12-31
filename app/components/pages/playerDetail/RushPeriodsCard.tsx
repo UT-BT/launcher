@@ -41,7 +41,7 @@ function PeriodSection({ kind, period, gained, bonus }: PeriodSectionProps) {
             {period ? (
                 <dl className="flex flex-wrap gap-x-6 gap-y-2">
                     <Figure label="Rank" className={PLACE_LOOKS[period.rank ?? 0]?.text}>{period.rank === null ? '—' : `#${formatRush(period.rank)}`}</Figure>
-                    <Figure label="Score">{formatRush(period.score)}</Figure>
+                    <Figure label="Rating">{formatRush(period.score)}</Figure>
                     {bonus && <Figure label="Map of the Day">{bonus}</Figure>}
                     <Figure label="Maps">{period.maps_counted}/{RUSH_COUNTED_MAPS[kind]}</Figure>
                     {gained !== undefined && <Figure label="Rating gained" className={gained > 0 ? 'text-emerald-300' : undefined}>{formatRushGain(gained)}</Figure>}

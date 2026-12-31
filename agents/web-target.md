@@ -544,9 +544,11 @@ Phones parse the web entry chunk on first visit, so it stays lean.
   domain only lazy surfaces call gets its own module, which `api.ts` re-exports so importers and
   tests stay unchanged: `app/utils/mapUploadsApi.ts` and `app/utils/rushApi.ts`.
   `app/utils/dailyMapApi.ts` isn't re-exported at all: its callers import it directly.
-- **Home's Map of the Day card and closing-soon strip are lazy.** Home is in the entry, so
-  `DailyMapCard` and `ClosingSoonBanner` load as their own chunks and leave room for the rest. Home
-  reserves the card's height while it loads ([home.md](features/home.md#map-of-the-day-card)).
+- **Home's Map of the Day card, Your Progress and closing-soon strip are lazy.** Home is in the
+  entry, so `DailyMapCard`, `PersonalProgressSnapshot` and `ClosingSoonBanner` load as their own
+  chunks and leave room for the rest. Home reserves the card's height while it loads
+  ([home.md](features/home.md#map-of-the-day-card)), shows `ProgressPlaceholder` for Your Progress,
+  and asks for that chunk as soon as a player is signed in.
 - **A lazy chunk with CSS costs entry bytes too.** The entry's preload map names every
   dynamically imported chunk and its CSS, so a new lazy import (or a lazy file that gains a
   stylesheet) adds a few bytes to the entry, and hashed file names move its gzip size by roughly

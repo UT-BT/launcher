@@ -43,9 +43,9 @@ export function DayCard({ day, onMapSelect, children, aside, below }: DayCardPro
                         <DayMarks day={day} />
                     </div>
                     {(map.author_id || map.author) && (
-                        <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+                        <div className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
                             By <PlayerInfo userId={map.author_id ?? undefined} alias={map.author} title={map.author_title} size="sm" className="touch:min-h-11" />
-                        </p>
+                        </div>
                     )}
                 </div>
                 <div className="col-span-full min-w-0 space-y-4 sm:col-span-1 sm:col-start-2">

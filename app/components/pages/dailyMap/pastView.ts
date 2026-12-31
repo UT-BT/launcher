@@ -12,12 +12,12 @@ export function playersText({ goal }: Pick<DailyMapDay, 'goal'>): string {
     return counted(goal.players, 'player')
 }
 
-export function winnerText({ day, winner }: DailyMapPastDay): string | null {
-    return winner || day.state === 'cancelled' ? null : 'Nobody did this map.'
+export function winnerText({ day, winner }: Pick<DailyMapPastDay, 'day' | 'winner'>): string | null {
+    if (winner || day.state === 'cancelled') return null
+    return day.goal.players > 0 ? 'No verified time yet.' : 'Nobody capped this map.'
 }
 
-export function ownResult(me: DailyMapPastDay['me']): string | null {
-    if (!me) return null
-    if (me.place !== null) return `You: #${me.place.toLocaleString('en-US')}`
-    return me.done ? 'You: done' : 'You: not done'
+export function ownResult({ day, me }: Pick<DailyMapPastDay, 'day' | 'me'>): string | null {
+    if (!me || day.state === 'cancelled') return null
+    return me.place === null ? 'You: not capped' : `You: #${me.place.toLocaleString('en-US')}`
 }

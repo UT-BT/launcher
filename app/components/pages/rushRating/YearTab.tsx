@@ -25,7 +25,7 @@ export function YearTab({ period, ...props }: RushPeriodTabProps) {
                         key={periodKey}
                         kind="year"
                         race="score"
-                        rule={`Best ${COUNTED_MAPS} maps with a time set in the year`}
+                        rule={`Best ${COUNTED_MAPS} maps with a time set in the year.`}
                         periodKey={periodKey}
                         onMissing={onMissing}
                         layout={LAYOUT}

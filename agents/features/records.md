@@ -168,12 +168,12 @@ They read and write the shared `/sync/me` store and show nothing until it has lo
   `fetchRushUser` is asked for the other two. It is hidden while unknown and after a failed read, and a stored `rush` tab falls back to `caps` once
   it is known to be empty.
 - **Rush tab**, top to bottom: the Rush Rating graph (3 months, 1 year, All; days without a rating
-  are gaps); this month's and this year's score, rank and maps counted, the month with the rating
+  are gaps); this month's and this year's rating, rank and maps counted, the month with the rating
   gained and, when there is one, its [Map of the Day bonus](rush-rating.md#map-of-the-day-bonus);
   Trophies, only when there are any; and Maps that count. That table searches, sorts (by
   points at first) and pages (25 rows at first) in the client over one read. Its points read "100, now 25"
   when age has lowered them.
-- **Map of the Day** (sidebar, under the medals): current and longest streak, maps done and wins,
+- **Map of the Day** (sidebar, under the medals): current and longest streak, maps capped and wins,
   from `fetchDailyMapUser`. It renders nothing before the player's first day, while loading and
   after a failed read. Its heading opens the Map of the Day page. The same read gives Maps Authored
   the line "Map of the Day 3 times", when a map of theirs was picked.
