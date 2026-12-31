@@ -2,6 +2,7 @@ import { Activity, Flag, Gauge, type LucideIcon } from 'lucide-react'
 import type { UserSummary } from '@/app/utils/api'
 import { NavLink } from '@/app/components/navigation/NavLink'
 import { useNavigation } from '@/app/components/navigation/NavigationContext'
+import { ProgressPlaceholder } from './ProgressPlaceholder'
 import { progressGroups, type ProgressGroup, type ProgressGroupId, type ProgressStat } from './progressGroups'
 
 const LOOKS: Record<ProgressGroupId, { icon: LucideIcon; badge: string }> = {
@@ -9,17 +10,13 @@ const LOOKS: Record<ProgressGroupId, { icon: LucideIcon; badge: string }> = {
     'cap-it-all': { icon: Flag, badge: 'bg-accent-500/15 text-accent-300' },
     activity: { icon: Activity, badge: 'bg-emerald-500/15 text-emerald-300' },
 }
-const GROUP_COUNT = Object.keys(LOOKS).length
 
 export function PersonalProgressSnapshot({ summary }: { summary: UserSummary | null }) {
+    if (!summary) return <ProgressPlaceholder />
     return (
         <div className="@container flex flex-1 flex-col">
             <div className="grid flex-1 auto-rows-fr gap-2">
-                {summary
-                    ? progressGroups(summary).map(group => <Group key={group.id} group={group} />)
-                    : Array.from({ length: GROUP_COUNT }, (_, index) => (
-                        <div key={index} className="min-h-24 animate-pulse rounded-xl bg-hairline/5 motion-reduce:animate-none @md:min-h-16" />
-                    ))}
+                {progressGroups(summary).map(group => <Group key={group.id} group={group} />)}
             </div>
         </div>
     )
@@ -32,7 +29,7 @@ function Group({ group }: { group: ProgressGroup }) {
     return (
         <section
             aria-label={title}
-            className="grid grid-cols-3 items-center gap-x-2 gap-y-2 rounded-xl border border-hairline/5 bg-card/30 px-3 py-2.5 @md:grid-cols-[8.5rem_repeat(3,minmax(0,1fr))]"
+            className="grid min-h-26 grid-cols-3 items-center gap-x-2 gap-y-2 rounded-xl border border-hairline/5 bg-card/30 px-3 py-2.5 @md:min-h-16 @md:grid-cols-[8.5rem_repeat(3,minmax(0,1fr))]"
         >
             <h3 className="col-span-full flex min-w-0 items-center gap-2.5 text-sm font-semibold text-foreground @md:col-span-1">
                 <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-lg ${badge}`}>

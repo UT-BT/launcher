@@ -764,6 +764,7 @@
     "app/components/pages/home/MapsToReviewCard.tsx",
     "app/components/pages/home/MedalHuntCard.tsx",
     "app/components/pages/home/PersonalProgressSnapshot.tsx",
+    "app/components/pages/home/ProgressPlaceholder.tsx",
     "app/components/pages/home/RecentCapsCard.tsx",
     "app/components/pages/home/SeasonalThemeNotice.tsx",
     "app/components/pages/home/SpotlightSection.tsx",

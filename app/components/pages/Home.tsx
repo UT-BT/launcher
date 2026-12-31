@@ -26,7 +26,7 @@ import { NewestMapsCard } from './home/NewestMapsCard'
 import { RecentCapsCard } from './home/RecentCapsCard'
 import { MapsToReviewCard } from './home/MapsToReviewCard'
 import { NewsCard } from './home/news/NewsCard'
-import { PersonalProgressSnapshot } from './home/PersonalProgressSnapshot'
+import { ProgressPlaceholder } from './home/ProgressPlaceholder'
 import { AchievementProgressPreview } from './home/AchievementProgressPreview'
 import { FavoriteServersCard } from './home/FavoriteServersCard'
 import { MedalHuntCard } from './home/MedalHuntCard'
@@ -47,6 +47,11 @@ const SeasonalThemeNotice = lazy(() => import('./home/SeasonalThemeNotice').then
 const ClosingSoonBanner = lazy(() => import('./home/ClosingSoonBanner').then(
     m => ({ default: m.ClosingSoonBanner }),
     () => ({ default: () => null }),
+))
+const importPersonalProgress = () => import('./home/PersonalProgressSnapshot')
+const PersonalProgressSnapshot = lazy(() => importPersonalProgress().then(
+    m => ({ default: m.PersonalProgressSnapshot }),
+    () => ({ default: () => <></> }),
 ))
 const RushTitlesCard = lazy(() => import('./home/RushTitlesCard').then(
     m => ({ default: m.RushTitlesCard }),
@@ -236,6 +241,7 @@ export function Home({
     useEffect(() => {
         if (!userProfile?.accessToken) return
         onEnsureAchievements()
+        importPersonalProgress().catch(() => undefined)
     }, [userProfile?.accessToken, onEnsureAchievements])
 
     useEffect(() => () => { mountedRef.current = false }, [])
@@ -560,7 +566,9 @@ export function Home({
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                     <SpotlightSection title="Your Progress" accent={ACCENTS.personal} className="lg:col-span-6">
-                        <PersonalProgressSnapshot summary={userSummary} />
+                        <Suspense fallback={<ProgressPlaceholder />}>
+                            <PersonalProgressSnapshot summary={userSummary} />
+                        </Suspense>
                     </SpotlightSection>
                     <SpotlightSection title="Achievement Progress" accent={ACCENTS.achievements} className="lg:col-span-6">
                         <AchievementProgressPreview

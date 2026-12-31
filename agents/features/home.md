@@ -18,7 +18,7 @@ only Home, in [styling.md](../styling.md#seasonal-theme).
 | `app/components/pages/Home.tsx` | the page: `HomePageCaches`, the main parallel load, Refresh, the layout, the modals, Join/Spec through `useServerJoin` |
 | `home/SpotlightSection.tsx` | the section frame: title, tick colour (from `ACCENTS` in `Home.tsx`), optional "See All" `NavLink` |
 | `home/YouDoorway.tsx`, `CommunityStatsRow.tsx` | top row: profile card with Change title; Players and Maps totals with online / new links |
-| `home/PersonalProgressSnapshot.tsx`, `progressGroups.ts`, `capItAllProgress.ts`, `rushProgress.ts` | Your Progress; its groups and their facts (`progressGroups.test.ts`); `capItAllTiles` and `rushTiles`, the Cap It All and Rush values from the user summary |
+| `home/PersonalProgressSnapshot.tsx`, `ProgressPlaceholder.tsx`, `progressGroups.ts`, `capItAllProgress.ts`, `rushProgress.ts` | Your Progress; its groups and their facts (`progressGroups.test.ts`); `capItAllTiles` and `rushTiles`, the Cap It All and Rush values from the user summary |
 | `home/RushTitlesCard.tsx`, `rushTitles.ts` | the [Rush titles card](#rush-titles-card): its reads and row view (`rushTitles.test.ts`) |
 | `home/AchievementProgressPreview.tsx` | the six achievements closest to their next tier |
 | `home/MedalHuntCard.tsx` | Medal Hunt: client-side filters, sort and paging, hidden maps, replay picker |
@@ -143,7 +143,8 @@ click.
 Three groups with three facts each (`progressGroups`), all from `fetchUserSummary`, so they load and
 refresh with the main load: Rush (Rank, Rating, World Records), Cap It All (Rank, Unique Maps,
 Uncapped Maps) and Activity (Certified Caps, Team Maps, Playtime). The first two headings link to
-their pages. Keep three short labels per group, so the rows stay aligned.
+their pages. Keep three short labels per group, so the rows stay aligned. The block is its own lazy
+chunk; `ProgressPlaceholder` has the rows' height, so change both together.
 
 The Rush Rank and Rating read the summary's `rush` through `rushTiles`
 (`rushProgress.ts`): a `rank` of `null` reads "Unranked", a rating of zero reads "—", and a
