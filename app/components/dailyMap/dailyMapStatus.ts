@@ -22,13 +22,13 @@ function missedNote({ state, hard }: Pick<DailyMapDay, 'state' | 'hard'>): strin
 
 export function ownStatus({ done, streak, month }: DailyMapViewer, day: Pick<DailyMapDay, 'state' | 'hard'>): OwnStatus {
     return {
-        label: done ? 'Done' : day.state === 'live' ? 'Not done yet' : 'Not done',
+        label: done ? 'Capped' : day.state === 'live' ? 'Not capped yet' : 'Not capped',
         note: done ? null : missedNote(day),
         facts: [
             { label: 'Streak', value: counted(streak.current, 'day') },
             { label: 'Longest streak', value: counted(streak.longest, 'day') },
             { label: 'Freezes', value: String(streak.freezes) },
-            { label: 'Done this month', value: String(month.done) },
+            { label: 'Capped this month', value: String(month.done) },
             ...(month.bonus === null ? [] : [{ label: 'Rush bonus this month', value: counted(month.bonus, 'point') }]),
         ],
     }

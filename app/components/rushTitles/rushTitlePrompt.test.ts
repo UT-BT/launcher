@@ -97,8 +97,8 @@ describe('awardsToAsk', () => {
 
   it('describes each award with its title, period and result', () => {
     expect(awardsToAsk(winner([JANUARY, RISING, YEAR]), [])).toEqual([
-      { id: 'year:2027', title: YEAR_TITLE, period: '2027', result: 'Score 21,875', passesOn: false },
-      { id: 'month:2027-01', title: MONTH_TITLE, period: 'January 2027', result: 'Score 1,926', passesOn: true },
+      { id: 'year:2027', title: YEAR_TITLE, period: '2027', result: 'Rating 21,875', passesOn: false },
+      { id: 'month:2027-01', title: MONTH_TITLE, period: 'January 2027', result: 'Rating 1,926', passesOn: true },
       {
         id: 'rising:2027-12',
         title: RISING_TITLE,

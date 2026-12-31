@@ -135,7 +135,7 @@ test.describe('Today', () => {
         await expect(page).toHaveTitle('Map of the Day — UTBT.net')
     })
 
-    test('a live day the player has done shows the map, the goal, the own status and the marks', async ({ page }) => {
+    test('a live day the player has capped shows the map, the goal, the own status and the marks', async ({ page }) => {
         await open(page, dailyMapFixture('todayLive'))
         await expect(mapHeading(page, 'Example')).toBeVisible()
         const map = main(page).getByRole('region', { name: 'The map' })
@@ -146,7 +146,7 @@ test.describe('Today', () => {
         await expect(map).toContainText('5 Rush points, 10 with the shared goal')
 
         const own = main(page).getByRole('region', { name: 'Your status' })
-        await expect(own).toContainText(/Done\s*#1.*Unverified/)
+        await expect(own).toContainText(/Capped\s*#1.*Unverified/)
         await expect(own).toContainText(/Streak\s*12 days/)
         await expect(own).toContainText(/Freezes\s*1/)
 
@@ -157,7 +157,7 @@ test.describe('Today', () => {
 
     test('a live day still to do says so', async ({ page }) => {
         await open(page, dailyMapFixture('todayLiveNotDone'))
-        await expect(main(page).getByRole('region', { name: 'Your status' })).toContainText('Not done yet')
+        await expect(main(page).getByRole('region', { name: 'Your status' })).toContainText('Not capped yet')
         await expect(ranking(page, PAGE)).toContainText('Golf')
     })
 
@@ -270,8 +270,8 @@ test.describe('The end of the day', () => {
     test('asks again a few times soon, then only every half minute, while the old day is still served', async ({ page }) => {
         await page.clock.install({ time: end - 1000 })
         const startedAt = end - 1000
-        const { todayRequests } = await open(page, () => lastServed())
         let served = 0
+        const { todayRequests } = await open(page, () => lastServed())
         function lastServed() {
             served += 1
             return { ...live, server_now: new Date(served === 1 ? startedAt : end + 1000).toISOString() }
@@ -313,7 +313,7 @@ test.describe('Leaderboards', () => {
         expect(address(page)).toBe('/map-of-the-day?tab=leaderboards')
 
         await board(page, 'All time').click()
-        await expect(ranking(page, 'Days done, all time')).toContainText(/40 days/)
+        await expect(ranking(page, 'Maps capped, all time')).toContainText(/40 maps/)
         expect(address(page)).toBe('/map-of-the-day?tab=leaderboards&board=total')
 
         await page.goBack()
@@ -328,14 +328,14 @@ test.describe('Leaderboards', () => {
         const months = main(page).getByRole('group', { name: 'Choose a month' })
         await expect(months).toContainText('February 2027')
         await expect(main(page).getByRole('region', { name: /^Your place/ })).toContainText(/#9.*Alpha/)
-        await expect(ranking(page, 'Days done in the month')).toContainText(/30 days/)
+        await expect(ranking(page, 'Maps capped in the month')).toContainText(/30 maps/)
 
         await months.getByRole('link', { name: 'Earlier month' }).click()
         await expect(months).toContainText('January 2027')
         expect(address(page)).toBe('/map-of-the-day?tab=leaderboards&board=month&month=2027-01')
         await page.reload()
         await expect(months).toContainText('January 2027')
-        await expect(ranking(page, 'Days done in the month')).toContainText('Bravo')
+        await expect(ranking(page, 'Maps capped in the month')).toContainText('Bravo')
 
         await months.getByRole('link', { name: 'Later month' }).click()
         await expect(months).toContainText('February 2027')
@@ -349,7 +349,7 @@ test.describe('Leaderboards', () => {
         await expect(main(page).getByRole('alert')).toContainText('There is no leaderboard for this month.')
         expect(asked.filter(path => path.includes('nonsense'))).toEqual([])
         await main(page).getByRole('link', { name: 'Go to this month' }).click()
-        await expect(ranking(page, 'Days done in the month')).toContainText('Bravo')
+        await expect(ranking(page, 'Maps capped in the month')).toContainText('Bravo')
     })
 })
 
@@ -358,11 +358,11 @@ test.describe('Past Maps', () => {
         await open(page, dailyMapFixture('todayLive'), '/map-of-the-day?tab=past')
         const days = main(page).getByRole('list', { name: 'Past maps' }).getByRole('listitem')
         await expect(days).toHaveCount(6)
-        await expect(days.nth(0)).toContainText(/Mon, Feb 1, 2027.*ExampleTwo.*Bravo.*14 players · You: #4/)
+        await expect(days.nth(0)).toContainText(/Mon, Feb 1, 2027.*ExampleTwo.*Bravo.*14 players\s*You: #4/)
         await expect(days.nth(2)).toContainText(/Cancelled.*ExampleBroken/)
-        await expect(days.nth(2)).not.toContainText(/nobody/i)
+        await expect(days.nth(2)).not.toContainText(/nobody|You:/i)
         await expect(days.nth(3)).toContainText('New map')
-        await expect(days.nth(4)).toContainText('Nobody did this map.')
+        await expect(days.nth(4)).toContainText('Nobody capped this map.')
 
         await days.nth(0).getByRole('link', { name: /^Leaderboard of / }).click()
         expect(address(page)).toBe('/map-of-the-day?tab=past&day=2027-02-01')
@@ -378,16 +378,26 @@ test.describe('Past Maps', () => {
         await expect(ranking(page, PAGE)).toContainText('Mike')
     })
 
-    test('marks a winner whose time is not verified yet', async ({ page }) => {
+    test('names no winner while no time is verified', async ({ page }) => {
         await open(page, dailyMapFixture('todayLive'))
         const { total, rows: [newest, ...older] } = dailyMapFixture('days')
-        const unverified = { ...newest, winner: { ...newest.winner!, verified: false } }
+        const unverified = { ...newest, winner: null }
         await page.route(/\/v2\/daily-map\/days\/?\?/, route => route.fulfill({ json: ok({ total, rows: [unverified, ...older] }).json }))
         await tab(page, 'Past Maps').click()
         const days = main(page).getByRole('list', { name: 'Past maps' }).getByRole('listitem')
-        await expect(days.nth(0)).toContainText('Unverified')
-        await expect(days.getByText('Unverified')).toHaveCount(1)
+        await expect(days.nth(0)).toContainText('No verified time yet.')
+        await expect(days.nth(0)).not.toContainText('Bravo')
         await expectCleanText(page)
+    })
+
+    test('a faster time without a check stands behind the winner, with its mark', async ({ page }) => {
+        await open(page, dailyMapFixture('todayLive'))
+        const past = dailyMapFixture('day')
+        const rows = past.rows.map(row => row.place === 2 ? { ...row, verified: false, cap_time_seconds: past.rows[0].cap_time_seconds - 1 } : row)
+        await page.route(/\/v2\/daily-map\/days\/2027-02-01/, route => route.fulfill({ json: ok({ ...past, rows }).json }))
+        await page.goto('/map-of-the-day?tab=past&day=2027-02-01')
+        await expect(ranking(page, PAGE)).toContainText(/#1.*Bravo.*#2.*Charlie[^#]*Unverified/)
+        await expect(ranking(page, PAGE).getByText('Unverified')).toHaveCount(1)
     })
 
     test('a day still to come looks exactly like a day that never was', async ({ page }) => {

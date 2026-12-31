@@ -9,7 +9,7 @@ export function RankChange({ change, className }: { change: number | null; class
     if (change === null) return null
     if (change === 0) {
         return (
-            <span className={cn('inline-flex items-center text-muted-foreground/60', className)}>
+            <span className={cn('inline-flex items-center align-middle text-muted-foreground/60', className)}>
                 <Minus className="size-3.5" aria-hidden />
                 <span className="sr-only">Same place</span>
             </span>
@@ -18,7 +18,7 @@ export function RankChange({ change, className }: { change: number | null; class
     const up = change > 0
     const Arrow = up ? ChevronUp : ChevronDown
     return (
-        <span className={cn('inline-flex items-center gap-0.5 font-mono text-xs font-bold tabular-nums', up ? 'text-emerald-300' : 'text-red-300', className)}>
+        <span className={cn('inline-flex items-center gap-0.5 align-middle font-mono text-xs font-bold tabular-nums', up ? 'text-emerald-300' : 'text-red-300', className)}>
             <Arrow className="size-3.5" strokeWidth={3} aria-hidden />
             <span className="sr-only">{up ? 'Up' : 'Down'} </span>
             {Math.abs(change)}
@@ -51,19 +51,6 @@ export function HeldTitles({ userId, holders }: { userId: string; holders: reado
                     </Tooltip>
                 )
             })}
-        </span>
-    )
-}
-
-export function MapPips({ counted, of, className }: { counted: number; of: number; className?: string }) {
-    return (
-        <span className={cn('inline-flex items-center gap-2', className)}>
-            <span aria-hidden className="flex gap-[3px]">
-                {Array.from({ length: of }, (_, index) => (
-                    <span key={index} className={cn('h-3 w-1 rounded-full', index < counted ? 'bg-accent-400' : 'bg-hairline/10')} />
-                ))}
-            </span>
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">{counted}/{of}</span>
         </span>
     )
 }

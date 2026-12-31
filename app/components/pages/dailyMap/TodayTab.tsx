@@ -1,10 +1,9 @@
 import { useMemo } from 'react'
 import type { UserProfile } from '@/app/utils/api'
 import type { DailyMapDay } from '@/app/utils/dailyMapApi'
-import { formatZoned, useDisplayTimezone } from '@/app/utils/timezone'
-import { DailyMapCountdown } from '@/app/components/dailyMap/DailyMapCountdown'
 import { DailyMapGoalProgress } from '@/app/components/dailyMap/DailyMapGoalProgress'
 import { DailyMapOwnStatus } from '@/app/components/dailyMap/DailyMapOwnStatus'
+import { NextMapCard, NextMapLine } from '@/app/components/dailyMap/NextMap'
 import { PlayButton } from '@/app/components/dailyMap/PlayButton'
 import { RatingPrompt } from '@/app/components/dailyMap/RatingPrompt'
 import type { DailyMapTodayResult } from '@/app/components/dailyMap/useDailyMapToday'
@@ -13,11 +12,13 @@ import { RushTabLoading } from '@/app/components/pages/rushRating/RushTabLoading
 import type { DailyMapTabProps } from './DailyMapPage.types'
 import { DayCard } from './DayCard'
 import { HowItWorks } from './HowItWorks'
-import { DAY_LAYOUT } from './rankingLayouts'
+import { dayLayout } from './rankingLayouts'
 import { RankingPanel } from './RankingPanel'
 import { fetchDayRanking } from './rankings'
 import { todayView } from './todayView'
 import { useDailyMapList } from './useDailyMapList'
+
+const LAYOUT = dayLayout()
 
 interface TodayTabProps extends DailyMapTabProps {
     daily: DailyMapTodayResult
@@ -34,18 +35,13 @@ export function TodayTab({ daily, userProfile, onReviewed, ...props }: TodayTabP
     }
 
     const view = todayView(today)
-    const next = <NextStart startsAt={today.next_starts_at} clockOffsetMs={daily.clockOffsetMs} />
+    const next = { startsAt: today.next_starts_at, clockOffsetMs: daily.clockOffsetMs }
 
     return (
         <>
             {daily.failed && <RushRefreshError>The Map of the Day could not be refreshed.</RushRefreshError>}
             {view.kind === 'first' || view.kind === 'gap' ? (
-                <section aria-label="The next map" className="rounded-2xl border border-hairline/10 bg-card/40 px-4 py-16 text-center space-y-2">
-                    <h2 className="text-lg font-semibold text-foreground">
-                        {view.kind === 'first' ? 'The first Map of the Day is on its way' : 'There is no Map of the Day right now'}
-                    </h2>
-                    <p className="text-muted-foreground">{view.kind === 'first' ? 'It starts in' : 'The next one starts in'} {next}</p>
-                </section>
+                <NextMapCard first={view.kind === 'first'} {...next} />
             ) : (
                 <>
                     <DayCard
@@ -58,13 +54,7 @@ export function TodayTab({ daily, userProfile, onReviewed, ...props }: TodayTabP
                             </>
                         )}
                     >
-                        {view.kind === 'cancelled' ? (
-                            <p role="status" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
-                                This Map of the Day was cancelled. Times set before that still count. The next map comes in {next}
-                            </p>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">Next map in {next}</p>
-                        )}
+                        <NextMapLine live={view.kind === 'live'} {...next} />
                         <div className="space-y-1">
                             <DailyMapGoalProgress goal={view.day.goal} />
                             {view.points && <p className="text-sm text-muted-foreground">{view.points}</p>}
@@ -80,17 +70,6 @@ export function TodayTab({ daily, userProfile, onReviewed, ...props }: TodayTabP
     )
 }
 
-function NextStart({ startsAt, clockOffsetMs }: { startsAt: string; clockOffsetMs: number }) {
-    const timezone = useDisplayTimezone()
-    const moment = formatZoned(Date.parse(startsAt), timezone, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-    return (
-        <>
-            <DailyMapCountdown until={startsAt} clockOffsetMs={clockOffsetMs} className="text-lg font-bold text-foreground" />
-            {' '}<span className="whitespace-nowrap">({moment})</span>
-        </>
-    )
-}
-
 function TodayLeaderboard({ day, ...props }: DailyMapTabProps & { day: DailyMapDay }) {
     const list = useDailyMapList(props, 'day')
     const fetchRanking = useMemo(() => fetchDayRanking(day.day), [day.day])
@@ -99,9 +78,9 @@ function TodayLeaderboard({ day, ...props }: DailyMapTabProps & { day: DailyMapD
             listId={day.day}
             list={list}
             fetchRanking={fetchRanking}
-            layout={DAY_LAYOUT}
+            layout={LAYOUT}
             heading={<h2 className="text-lg font-semibold text-foreground">Leaderboard</h2>}
-            emptyMessage={day.state === 'live' ? 'Nobody has done it yet. Be the first!' : 'Nobody did it before the cancel.'}
+            emptyMessage={day.state === 'live' ? 'Nobody has capped it yet. Be the first!' : 'Nobody capped it before the cancel.'}
         />
     )
 }

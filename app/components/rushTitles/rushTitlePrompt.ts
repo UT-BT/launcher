@@ -22,7 +22,7 @@ function periodLabel(period: string): string {
 
 function resultLabel(trophy: RushTrophy | undefined): string | null {
   if (!trophy) return null
-  return trophy.kind === 'rising' ? `+${formatRush(trophy.value)} Rush Rating` : `Score ${formatRush(trophy.value)}`
+  return trophy.kind === 'rising' ? `+${formatRush(trophy.value)} Rush Rating` : `Rating ${formatRush(trophy.value)}`
 }
 
 export function awardsToAsk(

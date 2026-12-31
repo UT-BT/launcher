@@ -80,7 +80,7 @@ describe('asksForRating', () => {
     const me = dailyMapFixture('todayLive').me!
     const map = dailyMapFixture('todayLive').day!.map.name
 
-    it('asks only a player who is done and has not rated the map', () => {
+    it('asks only a player who has capped the map and has not rated it', () => {
         const rated = createRatedMaps()
         expect(asksForRating(me, map, rated.getSnapshot())).toBe(true)
         expect(asksForRating({ ...me, reviewed: true }, map, rated.getSnapshot())).toBe(false)

@@ -1,4 +1,4 @@
-export const FIRST_MONTH = '2026-12'
+export const FIRST_MONTH = '2027-01'
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 

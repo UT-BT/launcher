@@ -20,22 +20,22 @@ describe('goalView', () => {
 })
 
 describe('ownStatus', () => {
-    it('shows the streak, the freezes and the month of a player who is done', () => {
+    it('shows the streak, the freezes and the month of a player who has capped the map', () => {
         expect(statusOf('todayLive')).toEqual({
-            label: 'Done',
+            label: 'Capped',
             note: null,
             facts: [
                 { label: 'Streak', value: '12 days' },
                 { label: 'Longest streak', value: '20 days' },
                 { label: 'Freezes', value: '1' },
-                { label: 'Done this month', value: '2' },
+                { label: 'Capped this month', value: '2' },
                 { label: 'Rush bonus this month', value: '15 points' },
             ],
         })
     })
 
-    it('says so while the player is not done', () => {
-        expect(statusOf('todayLiveNotDone')).toMatchObject({ label: 'Not done yet', note: null })
+    it('says so while the player has not capped it', () => {
+        expect(statusOf('todayLiveNotDone')).toMatchObject({ label: 'Not capped yet', note: null })
     })
 
     it('says nothing about points on a day without a bonus', () => {
@@ -44,8 +44,8 @@ describe('ownStatus', () => {
 
     it('calms a player who missed a hard or a cancelled day', () => {
         const me = { ...dailyMapFixture('todayLive').me!, done: false, row: null }
-        expect(ownStatus(me, dailyMapFixture('todayGoalReached').day!)).toMatchObject({ label: 'Not done yet', note: 'Missing a hard day never breaks a streak.' })
-        expect(ownStatus(me, dailyMapFixture('todayCancelled').day!)).toMatchObject({ label: 'Not done', note: 'A cancelled day never breaks a streak.' })
+        expect(ownStatus(me, dailyMapFixture('todayGoalReached').day!)).toMatchObject({ label: 'Not capped yet', note: 'Missing a hard day never breaks a streak.' })
+        expect(ownStatus(me, dailyMapFixture('todayCancelled').day!)).toMatchObject({ label: 'Not capped', note: 'A cancelled day never breaks a streak.' })
     })
 
     it('speaks of one day and one point in the singular', () => {

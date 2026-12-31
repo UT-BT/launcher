@@ -5,11 +5,11 @@ import { authoredDaysText, dailyMapStats } from './dailyMapStats'
 const user = dailyMapFixture('user')
 
 describe('dailyMapStats', () => {
-    it('gives the streaks, the maps done and the wins', () => {
+    it('gives the streaks, the maps capped and the wins', () => {
         expect(dailyMapStats(user)).toEqual([
             { label: 'Current streak', value: '12 days' },
             { label: 'Longest streak', value: '20 days' },
-            { label: 'Maps done', value: '34' },
+            { label: 'Maps capped', value: '34' },
             { label: 'Wins', value: '3' },
         ])
     })

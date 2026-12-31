@@ -7,7 +7,7 @@ import { DayCard } from './DayCard'
 import { MissingPlace } from './MissingPlace'
 import { isDay } from './pastView'
 import { PlaceLink } from './PlaceLink'
-import { DAY_LAYOUT } from './rankingLayouts'
+import { dayLayout } from './rankingLayouts'
 import { RankingPanel } from './RankingPanel'
 import { fetchDayRanking } from './rankings'
 import { tabParams } from './tabs'
@@ -25,6 +25,9 @@ function OpenedDay({ day: key, ...props }: PastDayViewProps) {
     const fetchDay = useMemo(() => fetchDayRanking(key), [key])
     const { missing, fetchRanking } = useMissingPlace(fetchDay, key, props.refreshCount)
     const day = list.cache.listId === key ? list.cache.about : null
+
+    const winner = list.cache.listId === key ? list.cache.rows.find(row => row.place === 1 && row.verified) : undefined
+    const layout = useMemo(() => dayLayout(winner?.cap_time_seconds), [winner?.cap_time_seconds])
 
     if (missing) return <MissingDay />
 
@@ -49,9 +52,9 @@ function OpenedDay({ day: key, ...props }: PastDayViewProps) {
                 listId={key}
                 list={list}
                 fetchRanking={fetchRanking}
-                layout={DAY_LAYOUT}
+                layout={layout}
                 heading={<h2 className="text-lg font-semibold text-foreground">Leaderboard</h2>}
-                emptyMessage="Nobody did this map."
+                emptyMessage="Nobody capped this map."
             />
         </>
     )

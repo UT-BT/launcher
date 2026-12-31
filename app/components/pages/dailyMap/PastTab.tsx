@@ -2,7 +2,6 @@ import { cn } from '@/lib/utils'
 import { dailyMapDayLabel } from '@/app/utils/dailyMap'
 import type { DailyMapPastDay } from '@/app/utils/dailyMapApi'
 import { displayMapName } from '@/app/utils/format'
-import { UnverifiedMark } from '@/app/components/dailyMap/UnverifiedMark'
 import { CapTimeLink } from '@/app/components/shared/CapTimeLink'
 import { MapNavLink } from '@/app/components/shared/MapNavLink'
 import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
@@ -51,9 +50,9 @@ interface PastDayProps {
 }
 
 function PastDay({ past, viewerId, onMapSelect }: PastDayProps) {
-    const { day, winner, me } = past
+    const { day, winner } = past
     const label = dailyMapDayLabel(day.day)
-    const own = ownResult(me)
+    const own = ownResult(past)
     const noWinner = winnerText(past)
     return (
         <li className="flex min-w-0 flex-col gap-3 rounded-2xl border border-hairline/10 bg-card/40 p-4">
@@ -85,26 +84,24 @@ function PastDay({ past, viewerId, onMapSelect }: PastDayProps) {
                         showYouBadge={winner.user_id === viewerId}
                         className="touch:min-h-11"
                     />
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                        <CapTimeLink
-                            capId={winner.cap_id}
-                            seconds={winner.cap_time_seconds}
-                            className="inline-flex items-center touch:min-h-11 font-mono tabular-nums font-bold text-foreground"
-                        />
-                        <UnverifiedMark row={winner} />
-                    </div>
+                    <CapTimeLink
+                        capId={winner.cap_id}
+                        seconds={winner.cap_time_seconds}
+                        className="inline-flex shrink-0 items-center touch:min-h-11 font-mono tabular-nums font-bold text-foreground"
+                    />
                 </div>
             ) : noWinner && (
                 <p className="text-sm text-muted-foreground">{noWinner}</p>
             )}
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
-                <span className="tabular-nums text-muted-foreground">
-                    {playersText(day)}{own && ` · ${own}`}
-                </span>
+            <div className="mt-auto flex items-center justify-between gap-4 text-sm">
+                <div className="min-w-0 tabular-nums text-muted-foreground">
+                    <p>{playersText(day)}</p>
+                    {own && <p>{own}</p>}
+                </div>
                 <PlaceLink
                     params={pastDayParams(day.day)}
                     ariaLabel={`Leaderboard of ${label}`}
-                    className="inline-flex h-9 touch:h-11 items-center rounded-md border border-hairline/10 bg-card/50 px-4 font-medium text-foreground transition-colors hover:border-hairline/20 cursor-pointer"
+                    className="inline-flex h-9 shrink-0 touch:h-11 items-center rounded-md border border-hairline/10 bg-card/50 px-4 font-medium text-foreground transition-colors hover:border-hairline/20 cursor-pointer"
                 >
                     Leaderboard
                 </PlaceLink>

@@ -1,34 +1,26 @@
-import type { ReactNode } from 'react'
 import type { RushRisingRow, RushScoreRow } from '@/app/utils/api'
 import { formatRush } from '@/app/utils/rush'
 import { formatRushBonus, formatRushGain } from '@/app/components/pages/playerDetail/rushResults'
-import { MapPips } from './RushMarks'
 import type { PodiumFace } from './RushPodium'
 import type { RushRankingLayout } from './RushRankingTable'
 
-const VALUE = 'font-mono tabular-nums font-bold text-foreground'
+const VALUE = 'font-mono tabular-nums text-foreground'
 const DETAIL = 'font-mono tabular-nums text-muted-foreground'
 const VALUE_WIDTH = '6rem'
-const DETAIL_WIDTH = '11rem'
-const MOST_PIPS = 20
+const DETAIL_WIDTH = '10rem'
 
-function MapsCounted({ counted, of }: { counted: number; of: number }) {
-    return of <= MOST_PIPS
-        ? <MapPips counted={counted} of={of} />
-        : <span className={DETAIL}>{counted}/{of}</span>
+function PodiumDetail({ children }: { children: string }) {
+    return <span className="whitespace-nowrap tabular-nums">{children}</span>
 }
 
-function BonusNote({ bonus }: { bonus: string }) {
-    return (
-        <span className="whitespace-nowrap text-[11px] text-muted-foreground">
-            <span className={VALUE}>{bonus}</span> Map of the Day
-        </span>
-    )
-}
-
-function bonusNote({ bonus }: RushScoreRow): ReactNode {
+function bonusNote({ bonus }: RushScoreRow): string | null {
     const shown = formatRushBonus(bonus)
-    return shown && <BonusNote bonus={shown} />
+    return shown && `${shown} bonus`
+}
+
+function mapsAndBonus(row: RushScoreRow, countedMaps: number): string {
+    const bonus = bonusNote(row)
+    return bonus ? `${row.maps_counted}/${countedMaps} · ${bonus}` : `${row.maps_counted}/${countedMaps} maps`
 }
 
 export function hasBonus(rows: readonly (RushScoreRow | null)[]): boolean {
@@ -40,35 +32,37 @@ export function scoreLayout(label: string, countedMaps: number): RushRankingLayo
         label,
         columns: [
             {
-                id: 'score', label: 'Score', tier: 'essential', width: VALUE_WIDTH, required: true,
+                id: 'score', label: 'Rating', tier: 'essential', width: VALUE_WIDTH, required: true,
                 cell: row => <span className={VALUE}>{formatRush(row.score)}</span>,
             },
             {
                 id: 'maps', label: 'Maps', tier: 'essential', width: DETAIL_WIDTH, required: true,
                 cell: row => {
-                    const maps = <MapsCounted counted={row.maps_counted} of={countedMaps} />
                     const bonus = bonusNote(row)
-                    return bonus ? <span className="inline-flex flex-col items-end gap-1">{maps}{bonus}</span> : maps
+                    return (
+                        <span className={`${DETAIL} inline-flex flex-col items-center`}>
+                            {row.maps_counted}/{countedMaps}
+                            {bonus && <span className="text-[11px] leading-4">{bonus}</span>}
+                        </span>
+                    )
                 },
             },
         ],
         cardValue: row => formatRush(row.score),
-        cardNote: row => `${row.maps_counted}/${countedMaps} maps`,
-        cardExtra: bonusNote,
+        cardNote: row => mapsAndBonus(row, countedMaps),
     }
 }
 
 export function scorePodium(countedMaps: number): (row: RushScoreRow) => PodiumFace {
     return row => ({
         value: formatRush(row.score),
-        unit: 'Score',
-        detail: <MapsCounted counted={row.maps_counted} of={countedMaps} />,
-        extra: bonusNote(row),
+        unit: 'Rating',
+        detail: <PodiumDetail>{mapsAndBonus(row, countedMaps)}</PodiumDetail>,
     })
 }
 
 export function risingPodium(row: RushRisingRow): PodiumFace {
-    return { value: formatRushGain(row.gained), unit: 'Rating gained', detail: <span className={DETAIL}>{ratingChange(row)}</span> }
+    return { value: formatRushGain(row.gained), unit: 'Rating gained', detail: <PodiumDetail>{ratingChange(row)}</PodiumDetail> }
 }
 
 function ratingChange({ rating_start, rating_end }: RushRisingRow): string {

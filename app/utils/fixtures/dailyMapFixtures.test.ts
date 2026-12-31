@@ -106,7 +106,7 @@ const FIXTURE_DIR = resolve(__dirname, 'dailyMap')
 const PINNED_SHA256: Record<string, string> = {
     'admin.json': '64b60f70960b7cc09074f7a42304b4ae0096108ca89e8e1e39f43e602ddd6edc',
     'admin_empty.json': 'd8841b987846a642340839c339c65f6d623bdcd3194c268db2983d5c5927733b',
-    'admin_errors.json': 'f96c4e7fabc1e830ed20a22109baccceada10318b3a74c85911feb747267f697',
+    'admin_errors.json': 'a93be84bac2de491c2d3442c196203fe4018b6a87d334437074076f8b6cfb54f',
     'day.json': '21b2fbfcb4d1dec09257fccdd543c9d2f0e5c6a7175efbdf7532838e14bac481',
     'day_errors.json': 'f15471ebd7d7ba218565b535f65527e9ac7ea2d1ac7484ed263172680684b9a3',
     'days.json': '8b9cec2023c97f965e2cb88f9fb245c9e1e6c183720f471caab8761650a2f135',
@@ -114,7 +114,7 @@ const PINNED_SHA256: Record<string, string> = {
     'leaderboard_month.json': '57541c0c839b1125e40dbd5f34228ba14149215dab4ce287758df4b59270360a',
     'leaderboard_streak.json': '879c396d4f20bd91849e3b51e594ab886a1ed72242bebf127bdb4deee2ec7147',
     'leaderboard_total.json': '1387fa3abd9c7f4ff5370ce841a67b1e9b0b5dd22bcb41c2f7a1ffaa5a0526aa',
-    'map_days.json': '751f5463a57a083fbc28d1c795582e8f4abe0f0f099dcad7fdbce70549feef41',
+    'map_days.json': 'f335f2e35b0e38f21dab3af5477db904a06f6083b8a06a622a61a0633ec2bf20',
     'map_days_empty.json': 'b4654b0cab7a209a66d5238fa8ebb7fee4e8c69b2941a1d538c0a47a03d185af',
     'rush_period_bonus.json': 'bcab685ef57d7ccf40d3e817dcc7b61b696dcead03058dc2738ba83dd9d8f4a4',
     'rush_user_bonus.json': 'c7c80179534d443b596388043d1c6a2777441695eec8e6a08287b84545f0d8a4',

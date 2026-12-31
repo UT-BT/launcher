@@ -3,19 +3,17 @@ import type { RankedPeriod } from './periodView'
 import type { TitleRace } from './titleRaces'
 import { EMPTY_RANKING_CACHE, type RankingCache } from './rankingView'
 
-export interface RushListPlace {
+interface SharedListState {
     search: string
+    pageSizePreference: number | 'auto'
+}
+
+export interface RushListState extends SharedListState {
     currentPage: number
 }
 
-export interface RushListState extends RushListPlace {
-    pageSizePreference: number | 'auto'
-}
-
-export interface RushRatingPageState {
-    pageSizePreference: number | 'auto'
-    main: RushListPlace
-    rising: RushListPlace
+export interface RushRatingPageState extends SharedListState {
+    pages: { main: number; rising: number }
 }
 
 export interface RushListCaches {
@@ -33,12 +31,10 @@ export interface RushRatingPageCaches extends RushListCaches {
     bonusPeriod?: string
 }
 
-const LIST_START: RushListPlace = { search: '', currentPage: 1 }
-
 export const DEFAULT_RUSH_RATING_STATE: RushRatingPageState = {
     pageSizePreference: 'auto',
-    main: LIST_START,
-    rising: LIST_START,
+    search: '',
+    pages: { main: 1, rising: 1 },
 }
 
 export const DEFAULT_RUSH_RATING_CACHES: RushRatingPageCaches = {

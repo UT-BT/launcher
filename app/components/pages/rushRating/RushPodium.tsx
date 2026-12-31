@@ -12,7 +12,6 @@ export interface PodiumFace {
     value: string
     unit: string
     detail: ReactNode
-    extra?: ReactNode
 }
 
 interface RushPodiumProps<Row> {
@@ -30,15 +29,20 @@ const STEP: Record<number, string> = {
     3: '@xl:order-3',
 }
 
+const COMPACT_STEP: typeof STEP = {
+    1: 'col-span-2 @md:col-span-1 @md:order-2',
+    2: '@md:order-1',
+    3: '@md:order-3',
+}
+
 export function RushPodium<Row extends RushRankedRow>({ label, rows, face, viewerId, holders = [], compact = false }: RushPodiumProps<Row>) {
-    const steps = rows.map(row => ({ row, face: face(row) }))
-    const reserveExtra = steps.some(step => step.face.extra)
+    const reservesTitles = holders.some(holder => rows.some(row => row.user_id === holder.user_id))
     return (
         <div className="@container shrink-0">
-            <ol aria-label={label} className="grid grid-cols-2 items-end gap-3 @xl:grid-cols-3">
-                {steps.map(({ row, face }) => (
-                    <li key={row.user_id} className={cn('min-w-0', STEP[row.rank])}>
-                        <PodiumStep row={row} face={face} reserveExtra={reserveExtra} own={row.user_id === viewerId} holders={holders} compact={compact} />
+            <ol aria-label={label} className={cn('grid grid-cols-2 items-end gap-3', compact ? '@md:grid-cols-3' : '@xl:grid-cols-3')}>
+                {rows.map(row => (
+                    <li key={row.user_id} className={cn('min-w-0', (compact ? COMPACT_STEP : STEP)[row.rank])}>
+                        <PodiumStep row={row} face={face(row)} reservesTitles={reservesTitles} own={row.user_id === viewerId} holders={holders} compact={compact} />
                     </li>
                 ))}
             </ol>
@@ -49,16 +53,16 @@ export function RushPodium<Row extends RushRankedRow>({ label, rows, face, viewe
 interface PodiumStepProps {
     row: RushRankedRow
     face: PodiumFace
-    reserveExtra: boolean
+    reservesTitles: boolean
     own: boolean
     holders: readonly RushHolder[]
     compact: boolean
 }
 
-function PodiumStep({ row, face, reserveExtra, own, holders, compact }: PodiumStepProps) {
+function PodiumStep({ row, face, reservesTitles, own, holders, compact }: PodiumStepProps) {
     const look = PLACE_LOOKS[row.rank]
     const first = row.rank === 1
-    const avatarPx = compact ? (first ? 80 : 56) : first ? 96 : 72
+    const avatarPx = compact ? (first ? 72 : 56) : first ? 96 : 72
     return (
         <article className={cn(
             'relative isolate flex flex-col items-center overflow-hidden rounded-2xl border bg-card/40 rush-wash-down px-3 text-center',
@@ -79,12 +83,12 @@ function PodiumStep({ row, face, reserveExtra, own, holders, compact }: PodiumSt
                 <PlayerInfo userId={row.user_id} alias={row.alias} size="xl" presentation="avatar" avatarPx={avatarPx} className="rounded-full bg-background" />
             </span>
 
-            <div className="mt-3 flex min-h-11 max-w-full flex-col items-center gap-1.5">
+            <div className={cn('mt-3 flex max-w-full flex-col items-center gap-1.5', reservesTitles ? 'min-h-18' : 'min-h-11')}>
                 <PlayerInfo
                     userId={row.user_id}
                     alias={row.alias}
                     title={row.active_title}
-                    size={first && !compact ? 'xl' : 'lg'}
+                    size={first ? 'lg' : 'md'}
                     layout="vertical"
                     presentation="name"
                     highlight={own}
@@ -99,7 +103,6 @@ function PodiumStep({ row, face, reserveExtra, own, holders, compact }: PodiumSt
             </div>
             <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{face.unit}</div>
             <div className="mt-3 flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">{face.detail}</div>
-            {reserveExtra && <div className="mt-2 min-h-5 leading-5">{face.extra}</div>}
         </article>
     )
 }
@@ -107,9 +110,9 @@ function PodiumStep({ row, face, reserveExtra, own, holders, compact }: PodiumSt
 export function PodiumSkeleton({ compact = false }: { compact?: boolean }) {
     return (
         <div aria-hidden className="@container shrink-0">
-            <div className="grid grid-cols-2 items-end gap-3 @xl:grid-cols-3">
+            <div className={cn('grid grid-cols-2 items-end gap-3', compact ? '@md:grid-cols-3' : '@xl:grid-cols-3')}>
                 {[1, 2, 3].map(place => (
-                    <div key={place} className={cn('animate-pulse rounded-2xl bg-hairline/5', STEP[place], compact ? (place === 1 ? 'rush-skeleton-compact-first' : 'rush-skeleton-compact') : place === 1 ? 'rush-skeleton-first' : 'rush-skeleton')} />
+                    <div key={place} className={cn('animate-pulse rounded-2xl bg-hairline/5', (compact ? COMPACT_STEP : STEP)[place], compact ? (place === 1 ? 'rush-skeleton-compact-first' : 'rush-skeleton-compact') : place === 1 ? 'rush-skeleton-first' : 'rush-skeleton')} />
                 ))}
             </div>
         </div>

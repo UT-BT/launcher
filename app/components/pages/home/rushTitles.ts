@@ -46,7 +46,7 @@ export function rushTitleRows({ holders, provisional }: Pick<RushWinners, 'holde
             period: periodLabel(winner.period),
             player: winner,
             value: kind === 'rising' ? gainLabel(winner.value) : formatRush(winner.value),
-            unit: kind === 'rising' ? 'Rating gained' : 'Score',
+            unit: kind === 'rising' ? 'Rating gained' : 'Rating',
             provisional: next !== undefined,
         }]
     })

@@ -15,9 +15,11 @@ states to players, so change the text when the server's rules change.
 - Each certified time earns points for its place on the map, and maps with more players pay more.
 - Points halve every year. A faster time restarts the clock.
 - Rush Rating counts a player's best 250 maps.
-- Rusher of the Month: the highest score from the best 15 maps with a time set in the month.
+- Rusher of the Month: the highest rating from the best 15 maps with a time set in the month.
 - Rising Rusher of the Month: the most rating gained in the month; the Rusher of the Month sits out.
-- Rusher of the Year: the highest score from the best 250 maps with a time set in the year.
+- Rusher of the Year: the highest rating from the best 250 maps with a time set in the year.
+
+Players read "Rating" everywhere. The API's field for a month or a year is `score`; no text shows that word.
 
 Periods are UTC months and years. The first are January 2027 and 2027, and nothing is shown for an
 earlier one.
@@ -26,7 +28,7 @@ earlier one.
 
 | Path | Holds |
 |---|---|
-| `app/components/pages/rushRating/` | the lazy page: `RushRatingPage.tsx` and `tabs.ts`, one file per tab, `RushRankingPanel` + `RushRankingTable`, `PeriodFrame` + `PeriodRace`; `useRushList`, `useRushRanking`, `useRushRefresh`; `rankingView.ts`, `periodView.ts`, `periodRanking.ts`, `listState.ts`, `provisionalResult.ts` are pure (each with a `.test.ts`) |
+| `app/components/pages/rushRating/` | the lazy page: `RushRatingPage.tsx` and `tabs.ts`, one file per tab, `RushRankingPanel` + `RushRankingTable`, `PeriodFrame` + `PeriodRace`, `raceSlots.ts` (the rows both races of a month share); `useRushList`, `useRushRanking`, `useRushRefresh`; `rankingView.ts`, `periodView.ts`, `periodRanking.ts`, `listState.ts`, `provisionalResult.ts` are pure (each with a `.test.ts`) |
 | `app/utils/rushApi.ts`, `app/utils/rush.ts` | the fetchers, which load lazily and are re-exported by `api.ts`; `formatRush` (whole numbers, "—" for none) and the title names |
 | `app/components/celebration/` | the [year celebration](#rusher-of-the-year): `rushYear.ts`, `RushYearCelebration.tsx`, `CelebrationHost.tsx` |
 | `app/components/rushTitles/` | the [wear-your-title prompt](#wearing-a-title) and `dialogTurn.ts`, which keeps the popups apart |
@@ -67,8 +69,8 @@ A player can earn up to 100 points a month from the
 on a player's month says how many they are. The client shows them as a number of their own
 (`formatRushBonus`) and never adds them up itself.
 
-- This Month shows "+100 Map of the Day" under the maps counted: on the podium, in the table and on
-  the phone card. The rule line adds "Map of the Day adds up to 100 points."
+- This Month shows "+100 bonus" next to the maps counted: on the podium, in the table and on the
+  phone card. The rule line then reads "Best 15 maps, plus up to 100 Map of the Day points."
 - A bonus of 0, or an answer without `bonus`, shows nothing at all.
 - The rule line stays once a bonus was seen for a period (`caches.bonusPeriod`), so a search for a
   player without one doesn't hide it.
@@ -83,8 +85,17 @@ Winners, as `?tab=month|year|winners`. On the month and year tabs `?period=2027-
 `?period=2027` picks an earlier one; the running period has no parameter, and arrows step between
 them. A period before the first one is refused without a request.
 
-- Page state is `utbt:rushRatingState:v1`: search and page per list (the month tab has two, its
-  Rusher and Rising lists), and one rows-per-page preference, the only part that persists.
+- Page state is `utbt:rushRatingState:v1`: one search, one page per list (the month tab has two, its
+  Rusher and Rising lists), and one rows-per-page preference, the only part that persists. A new
+  search or number of rows starts both lists at page 1 (`listState.ts`).
+- **The two races of a month line up.** From `xl` each race is a subgrid (`RACE_COLUMN_BESIDE`), so
+  heading, winner, podium, own row, table and paging share their rows, and a part that only one race
+  has can't push the other one down. Whatever you add to a race needs a slot in `RACE_SLOTS`, and
+  one line of text more on one side needs its counterpart on the other. When the viewer's row is
+  shown for one race, the other shows it too, or says that there is none. Search and "Updated" stand
+  once above both.
+- Tables follow the Players page: `PlayerInfo size="md"`, 64 px rows, plain text-sm numbers, centred
+  columns; a phone card uses `size="sm"`. The Map of the Day lists use the same table.
 - The first three stand on a podium (`RushPodium`) on page 1 without a search; the table starts at
   rank 4 there. A search or a later page lists everyone in the table.
 - Overall also shows the leader of every running title race (`TitleRacesRow`, kept in

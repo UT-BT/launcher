@@ -151,7 +151,7 @@ test('a winner is asked once, and not again after a reload', async ({ page }) =>
   await expect(dialog).toBeVisible(OPENS)
   await expect(dialog.getByText(MONTHLY_NAME)).toHaveCSS('color', 'rgb(250, 204, 21)')
   await expect(dialog).toContainText('December 2027')
-  await expect(dialog).toContainText('Score 1,987')
+  await expect(dialog).toContainText('Rating 1,987')
   await expect(dialog).toContainText('Do you want to wear it')
   await expect(dialog).toContainText('Change Title')
   await expect(dialog).toContainText('passes on')

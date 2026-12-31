@@ -753,6 +753,7 @@
     "app/utils/dailyMapPlay.ts"
   ],
   "agents/features/home.md": [
+    "app/components/pages/home/progressGroups.ts",
     "app/components/main/Main.tsx",
     "app/components/pages/Home.tsx",
     "app/components/pages/home/AchievementProgressPreview.tsx",
@@ -1043,6 +1044,7 @@
     "e2e/daily-map-places.spec.ts"
   ],
   "agents/features/rush-rating.md": [
+    "app/components/pages/rushRating/raceSlots.ts",
     "app/components/pages/rushRating/MonthTab.tsx",
     "app/components/pages/rushRating/OverallTab.tsx",
     "app/components/pages/rushRating/PeriodFrame.tsx",
@@ -1086,6 +1088,7 @@
     "e2e/daily-map-places.spec.ts"
   ],
   "agents/features/map-of-the-day.md": [
+    "app/components/dailyMap/NextMap.tsx",
     "app/components/dailyMap/DailyMapCountdown.tsx",
     "app/components/dailyMap/DailyMapGoalProgress.tsx",
     "app/components/dailyMap/DailyMapOwnStatus.tsx",

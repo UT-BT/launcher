@@ -147,18 +147,18 @@ test.describe('Rush tab', () => {
 
         const month = region(page, 'This month')
         await expect(month).toContainText('January 2028')
-        await expect(stat(month, 'Score')).toHaveText('1,441')
+        await expect(stat(month, 'Rating')).toHaveText('1,441')
         await expect(stat(month, 'Rank')).toHaveText('#1')
         await expect(stat(month, 'Maps')).toHaveText('15/15')
         await expect(stat(month, 'Rating gained')).toHaveText('+403')
         const year = region(page, 'This year')
-        await expect(stat(year, 'Score')).toHaveText('2,816')
+        await expect(stat(year, 'Rating')).toHaveText('2,816')
         await expect(stat(year, 'Maps')).toHaveText('34/250')
         await expect(stat(year, 'Rating gained')).toHaveCount(0)
 
         await expect(region(page, 'Trophies').getByRole('listitem')).toHaveText([
-            /Rusher of the Year2027.*21,875Score/,
-            /Rusher of the MonthDecember 2027.*1,987Score/,
+            /Rusher of the Year2027.*21,875Rating/,
+            /Rusher of the MonthDecember 2027.*1,987Rating/,
             /Rising Rusher of the MonthNovember 2027.*\+645Rating gained/,
         ])
     })
@@ -186,7 +186,7 @@ test.describe('Rush tab', () => {
     test('has no trophy card for a player who won nothing', async ({ page }) => {
         await serveProfile(page, { rush: RATED, results: { ...rushRatingFixture('user'), trophies: [] } })
         await openRushTab(page)
-        await expect(stat(region(page, 'This month'), 'Score')).toHaveText('1,441')
+        await expect(stat(region(page, 'This month'), 'Rating')).toHaveText('1,441')
         await expect(region(page, 'Trophies')).toHaveCount(0)
     })
 

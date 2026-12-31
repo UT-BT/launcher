@@ -404,8 +404,8 @@ test.describe('This Month and This Year', () => {
         const rising = race(page, 'Rising Rusher of the Month')
         await expect(shownPeriod(page)).toHaveText('March 2027')
         await expect(score).toContainText('Best 15 maps with a time set in the month')
-        await expect(podium(score)).toContainText(/Place 1.*Alpha\s*1,660\s*Score\s*15\/15/)
-        await expect(rising).toContainText('Most rating gained in the month. The Rusher of the Month sits out.')
+        await expect(podium(score)).toContainText(/Place 1.*Alpha\s*1,660\s*Rating\s*15\/15/)
+        await expect(rising).toContainText('Most rating gained. The Rusher of the Month sits out.')
         await expect(podium(rising)).toContainText(/Place 1.*Bravo\s*\+513\s*Rating gained\s*18,077 → 18,590/)
         await expect(main(page)).toContainText(/16 days left\s*Ends Mar 31, 2027, 8:00\sPM EDT/)
         for (const section of [score, rising]) await expect(section).not.toContainText(/winner|Provisional/i)
@@ -415,7 +415,7 @@ test.describe('This Month and This Year', () => {
         await openPeriods(page, '/rush-rating?tab=year')
         const year = race(page, 'Rusher of the Year')
         await expect(shownPeriod(page)).toHaveText('2027')
-        await expect(year).toContainText(/Place 1.*Alpha\s*3,366\s*Score\s*63\/250/)
+        await expect(year).toContainText(/Place 1.*Alpha\s*3,366\s*Rating\s*63\/250/)
         await expect(main(page)).toContainText(/291 days left\s*Ends Dec 31, 2027, 7:00\sPM EST/)
         await expect(main(page)).not.toContainText('Rising')
     })
@@ -430,13 +430,13 @@ test.describe('This Month and This Year', () => {
     test('a final month names the winners, on every page and during a search', async ({ page }) => {
         await openPeriods(page, '/rush-rating?tab=month&period=2027-02')
         const score = race(page, 'Rusher of the Month')
-        const winner = /Winner\s*Alpha\s*1,926\s*Score/
+        const winner = /Winner\s*Alpha\s*1,926\s*Rating/
         await expect(score).toContainText(winner)
         await expect(score).not.toContainText('Provisional')
         await score.getByRole('button', { name: 'Next ›' }).filter({ visible: true }).click()
         await expect(score.getByText('#11', { exact: true })).toBeVisible()
         await expect(score).toContainText(winner)
-        await score.getByRole('textbox', { name: 'Search for a rusher' }).fill('bravo')
+        await search(page).fill('bravo')
         await expect(score.getByText('#2', { exact: true })).toBeVisible()
         await expect(score).toContainText(winner)
     })
@@ -449,7 +449,7 @@ test.describe('This Month and This Year', () => {
         const score = race(page, 'Rusher of the Month')
         await expect(score.getByText('Place 2', { exact: true })).toBeAttached()
         await expect(score.getByText('Place 1', { exact: true })).toHaveCount(0)
-        await expect(score).toContainText(/Winner\s*Alpha\s*1,926\s*Score/)
+        await expect(score).toContainText(/Winner\s*Alpha\s*1,926\s*Rating/)
     })
 
     test('a provisional month without scores promises no award', async ({ page }) => {
@@ -465,11 +465,11 @@ test.describe('This Month and This Year', () => {
             const state = request.key === 'current-month' ? 'open' : 'final'
             return ok({ ...periodBody({ ...request, key: resolved(request.key) }, state), total: 0, rows: [] })
         }, rushRatingFixture('winnersEmpty'))
-        await expect(race(page, 'Rusher of the Month')).toContainText('Nobody has a score yet.')
+        await expect(race(page, 'Rusher of the Month')).toContainText('Nobody has a rating yet.')
         await expect(race(page, 'Rising Rusher of the Month')).toContainText('Nobody has gained rating yet.')
         await step(page, 'Earlier month').click()
         await expect(race(page, 'Rusher of the Month')).toContainText('Nobody won this title.')
-        await expect(race(page, 'Rusher of the Month')).toContainText('Nobody had a score in this period.')
+        await expect(race(page, 'Rusher of the Month')).toContainText('Nobody had a rating in this period.')
         await expect(race(page, 'Rising Rusher of the Month')).toContainText('Nobody gained rating in this period.')
     })
 })
@@ -563,8 +563,8 @@ test.describe('The provisional result on the 1st', () => {
             await expect(line(page)).toHaveCount(0)
             await expect(main(page).getByRole('alert')).toHaveCount(0)
             const steps = (await main(page).getByRole('group', { name: 'Choose a month' }).locator('xpath=..').boundingBox())!
-            const score = (await race(page, 'Rusher of the Month').boundingBox())!
-            expect(score.y - steps.y - steps.height).toBeLessThanOrEqual(17)
+            const toolbar = (await search(page).boundingBox())!
+            expect(toolbar.y - steps.y - steps.height).toBeLessThanOrEqual(17)
         })
     }
 })
@@ -626,7 +626,7 @@ test.describe('Stepping between periods', () => {
 })
 
 test.describe('Two races on one tab', () => {
-    test('each searches, pages and fails on its own', async ({ page }) => {
+    test('share one search, and page and fail on their own', async ({ page }) => {
         let failing = false
         await openPeriods(page, '/rush-rating?tab=month', request => request.rising && failing ? DOWN : inMarch(request))
         const score = race(page, 'Rusher of the Month')
@@ -637,20 +637,22 @@ test.describe('Two races on one tab', () => {
         await expect(score.getByText('#11', { exact: true })).toBeVisible()
         await expect(podium(rising)).toBeVisible()
 
-        await rising.getByRole('textbox', { name: 'Search for a rusher' }).fill('oscar')
+        await expect(search(page)).toHaveCount(1)
+        await search(page).fill('oscar')
         await expect(rising.getByText('#1', { exact: true })).toHaveCount(0)
         await expect(rising.getByText('#2', { exact: true })).toBeVisible()
         await expect(podium(rising)).toHaveCount(0)
-        await expect(score.getByText('#11', { exact: true })).toBeVisible()
+        await expect(score.getByText('#11', { exact: true })).toHaveCount(0)
+        await expect(podium(score)).toHaveCount(0)
 
         failing = true
-        await rising.getByRole('button', { name: 'Clear search' }).click()
+        await main(page).getByRole('button', { name: 'Clear search' }).click()
         await expect(rising.getByRole('alert')).toContainText('The ranking could not be loaded.')
+        await expect(podium(score)).toBeVisible()
         await expect(score.getByRole('alert')).toHaveCount(0)
         failing = false
         await rising.getByRole('button', { name: 'Try again' }).click()
         await expect(podium(rising)).toBeVisible()
-        await expect(score.getByText('#11', { exact: true })).toBeVisible()
     })
 
     test('a page refresh reloads both', async ({ page, isMobile }) => {
@@ -685,6 +687,37 @@ test.describe('Two races on one tab', () => {
     })
 })
 
+for (const width of [1288, 1440, 1920]) {
+    test(`both races line up row by row at ${width} px`, async ({ page, isMobile }) => {
+        test.skip(isMobile, 'one race below the other')
+        await page.setViewportSize({ width, height: 900 })
+        await page.clock.setFixedTime(MARCH_2027)
+        await openSignedIn(page, signedInReply, '/rush-rating?tab=winners')
+        await answerPeriods(page, request => {
+            const body = periodBody({ ...request, key: '2027-03' }, 'open', !request.rising)
+            return ok(request.rising ? body : { ...body, rows: body.rows.map((row, index) => ({ ...row, bonus: index === 0 ? 100 : 0 })) })
+        })
+        await tab(page, 'This Month').click()
+
+        const races = (['Rusher of the Month', 'Rising Rusher of the Month'] as const).map(name => race(page, name))
+        const rows = (section: Locator) => [
+            section.getByRole('heading'),
+            podium(section).getByRole('listitem').nth(0),
+            podium(section).getByRole('listitem').nth(1),
+            podium(section).getByRole('listitem').nth(2),
+            section.getByRole('region', { name: 'Your place' }),
+            section.getByText('#4', { exact: true }).filter({ visible: true }),
+        ]
+        const [left, right] = races.map(rows)
+        await expect(right[4]).toContainText('You gained no rating in this month.')
+        for (const [index, element] of left.entries()) {
+            const [a, b] = [(await element.boundingBox())!, (await right[index].boundingBox())!]
+            expect(Math.abs(a.y - b.y), `row ${index}`).toBeLessThan(1)
+            expect(Math.abs(a.height - b.height), `row ${index}`).toBeLessThan(1)
+        }
+    })
+}
+
 async function pullDown(page: Page) {
     const cdp = await page.context().newCDPSession(page)
     const x = 200
@@ -712,14 +745,14 @@ test.describe('Past Winners', () => {
         await openWinners(page, () => ok(rushRatingFixture('winners')))
         const holders = main(page).getByRole('region', { name: 'Current holders' }).getByRole('listitem')
         await expect(holders).toHaveCount(3)
-        await expect(holders.nth(0)).toContainText(/Rusher of the Month\s*December 2027.*Alpha.*1,987\s*Score/)
+        await expect(holders.nth(0)).toContainText(/Rusher of the Month\s*December 2027.*Alpha.*1,987\s*Rating/)
         await expect(holders.nth(1)).toContainText(/Rising Rusher of the Month\s*December 2027.*Bravo.*\+932\s*Rating gained/)
 
         const periods = main(page).getByRole('region', { name: 'Winners by period' }).getByRole('listitem')
         await expect(periods.getByRole('heading')).toHaveText(['2027', 'December 2027', 'November 2027'])
-        await expect(periods.nth(0)).toContainText(/Rusher of the Year.*Alpha.*21,875\s*Score/)
+        await expect(periods.nth(0)).toContainText(/Rusher of the Year.*Alpha.*21,875\s*Rating/)
         await expect(periods.nth(0)).not.toContainText('Month')
-        await expect(periods.nth(1)).toContainText(/Alpha.*1,987\s*Score\s*Rising Rusher of the Month.*Bravo.*\+932/)
+        await expect(periods.nth(1)).toContainText(/Alpha.*1,987\s*Rating\s*Rising Rusher of the Month.*Bravo.*\+932/)
         await expect(main(page)).not.toContainText('2026')
     })
 
@@ -760,7 +793,7 @@ test('both races are readable at 360 px, and stand side by side on a wide screen
     await openPeriods(page, '/rush-rating?tab=month&period=2027-02', request => ok(periodBody(request, 'provisional')), WAITING)
     const score = race(page, 'Rusher of the Month')
     const rising = race(page, 'Rising Rusher of the Month')
-    await expect(score.getByRole('listitem').first()).toContainText(/Alpha\s*1,926\s*Score\s*15\/15/)
+    await expect(score.getByRole('listitem').first()).toContainText(/Alpha\s*1,926\s*Rating\s*15\/15/)
     await expect(rising.getByRole('listitem').first()).toContainText(/Bravo\s*\+513\s*Rating gained\s*18,077 → 18,590/)
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1)
 

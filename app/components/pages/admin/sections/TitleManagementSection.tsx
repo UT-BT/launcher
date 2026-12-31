@@ -381,6 +381,7 @@ export function TitleManagementSection({ userProfile }: AdminSectionProps) {
   const [managing, setManaging] = useState<AdminTitleSummary | null>(null)
   const [deleting, setDeleting] = useState<AdminTitleSummary | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [query, setQuery] = useNavState('admin.titles.query', '')
   const [rarity, setRarity] = useNavState('admin.titles.rarity', 'all')
   const [sortKey, setSortKey] = useNavState<SortKey>('admin.titles.sortKey', 'rarity')
@@ -444,13 +445,13 @@ export function TitleManagementSection({ userProfile }: AdminSectionProps) {
 
   const confirmDelete = async () => {
     if (!token || !deleting) return
-    setDeleteBusy(true)
+    setDeleteBusy(true); setDeleteError(null)
     try {
       await deleteTitle(token, deleting.id)
       setDeleting(null)
       load()
     } catch (e) {
-      setError(errMessage(e))
+      setDeleteError(errMessage(e))
     } finally {
       setDeleteBusy(false)
     }
@@ -622,7 +623,8 @@ export function TitleManagementSection({ userProfile }: AdminSectionProps) {
         confirmLabel="Delete"
         busy={deleteBusy}
         onConfirm={confirmDelete}
-        onCancel={() => setDeleting(null)}
+        error={deleteError}
+        onCancel={() => { setDeleting(null); setDeleteError(null) }}
         message={
           <>
             Delete <span className="font-semibold text-foreground">{deleting?.name}</span> and remove it from{' '}

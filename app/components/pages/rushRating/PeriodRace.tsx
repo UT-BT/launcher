@@ -8,7 +8,8 @@ import { KIND_LOOKS } from './kindLook'
 import { fetchPeriodRanking, isMissingPeriod, type RaceRow } from './periodRanking'
 import { emptyPeriodMessage, periodStanding, raceResult, type RankedPeriod } from './periodView'
 import { cacheOfList } from './rankingView'
-import { RushRankingPanel } from './RushRankingPanel'
+import { RACE_COLUMN, RACE_COLUMN_BESIDE, RACE_SLOTS } from './raceSlots'
+import { RushRankingPanel, type BesideOptions } from './RushRankingPanel'
 import type { PodiumFace } from './RushPodium'
 import type { RushRankingLayout } from './RushRankingTable'
 import type { RushList } from './useRushList'
@@ -18,16 +19,15 @@ interface PeriodRaceProps<Race extends RushRace> {
     kind: RushKind
     race: Race
     rule: string
-    bonusRule?: string
     periodKey: string
     onMissing: () => void
     layout: RushRankingLayout<RaceRow<Race>>
     podium: (row: RaceRow<Race>) => PodiumFace
-    compact?: boolean
+    beside?: BesideOptions
     list: RushList<RaceRow<Race>, RankedPeriod>
 }
 
-export function PeriodRace<Race extends RushRace>({ kind, race, rule, bonusRule, periodKey, onMissing, layout, podium, compact, list }: PeriodRaceProps<Race>) {
+export function PeriodRace<Race extends RushRace>({ kind, race, rule, periodKey, onMissing, layout, podium, beside, list }: PeriodRaceProps<Race>) {
     const period = cacheOfList(list.cache, periodKey).about
     const look = KIND_LOOKS[kind]
     const Icon = look.icon
@@ -41,15 +41,14 @@ export function PeriodRace<Race extends RushRace>({ kind, race, rule, bonusRule,
     )
 
     return (
-        <section aria-label={RUSH_KIND_LABELS[kind]} className="flex min-w-0 flex-col gap-4">
-            <div className="flex items-center gap-3">
+        <section aria-label={RUSH_KIND_LABELS[kind]} className={cn(RACE_COLUMN, beside && RACE_COLUMN_BESIDE)}>
+            <div className={cn(RACE_SLOTS.header, 'flex items-center gap-3')}>
                 <span aria-hidden className={cn('grid size-11 shrink-0 place-items-center rounded-xl', look.badge)}>
                     <Icon className="size-5" />
                 </span>
                 <div className="min-w-0">
                     <h3 className={cn('text-lg font-bold leading-tight', look.text)}>{RUSH_KIND_LABELS[kind]}</h3>
                     <p className="text-sm text-muted-foreground">{rule}</p>
-                    {bonusRule && <p className="text-sm text-muted-foreground">{bonusRule}</p>}
                 </div>
             </div>
             {period && <PeriodStandingLine kind={kind} period={period} viewerId={list.viewerId} />}
@@ -57,7 +56,7 @@ export function PeriodRace<Race extends RushRace>({ kind, race, rule, bonusRule,
                 listId={periodKey}
                 layout={layout}
                 podium={podium}
-                compact={compact}
+                beside={beside}
                 list={list}
                 fetchRanking={fetchRanking}
                 emptyMessage={period ? emptyPeriodMessage(race, period.state) : undefined}
@@ -81,7 +80,7 @@ function PeriodStandingLine({ kind, period, viewerId }: PeriodStandingLineProps)
     const { winner } = standing
     const provisional = standing.state === 'provisional'
     return (
-        <div className={cn('rounded-xl border bg-card/30 px-4 py-3', provisional ? 'border-dashed border-amber-500/30' : 'border-hairline/10')}>
+        <div className={cn(RACE_SLOTS.standing, 'rounded-xl border bg-card/30 px-4 py-3', provisional ? 'border-dashed border-amber-500/30' : 'border-hairline/10')}>
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
                 {provisional ? (
                     <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-bold text-amber-300">Provisional</span>

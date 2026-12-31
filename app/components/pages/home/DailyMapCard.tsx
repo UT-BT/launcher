@@ -3,9 +3,9 @@ import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { UserProfile } from '@/app/utils/api'
 import type { DailyMapRow } from '@/app/utils/dailyMapApi'
-import { DailyMapCountdown } from '@/app/components/dailyMap/DailyMapCountdown'
 import { DailyMapGoalProgress } from '@/app/components/dailyMap/DailyMapGoalProgress'
 import { DailyMapOwnStatus } from '@/app/components/dailyMap/DailyMapOwnStatus'
+import { NextMapCard, NextMapLine } from '@/app/components/dailyMap/NextMap'
 import { PlayButton } from '@/app/components/dailyMap/PlayButton'
 import { RatingPrompt } from '@/app/components/dailyMap/RatingPrompt'
 import { UnverifiedMark } from '@/app/components/dailyMap/UnverifiedMark'
@@ -18,6 +18,8 @@ import { CapTimeLink } from '@/app/components/shared/CapTimeLink'
 import { PlayerInfo } from '@/app/components/shared/PlayerInfo'
 import { dailyMapCard, markReviewed } from './dailyMapCardView'
 import { SpotlightSection, type SectionAccent } from './SpotlightSection'
+
+const LINK = 'inline-flex h-8 touch:h-11 items-center gap-2 rounded-md border border-hairline/5 bg-hairline/5 px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground cursor-pointer'
 
 interface DailyMapCardProps {
     accent: SectionAccent
@@ -44,11 +46,22 @@ export function DailyMapCard({ accent, userProfile, cache, onCacheChange, refres
 
     if (!today) return cache === null ? null : placeholder
 
+    const next = { startsAt: today.next_starts_at, clockOffsetMs }
     const card = dailyMapCard(today, dayOver)
-    if (!card) return null
+    if (!card) {
+        if (today.state !== 'none') return null
+        return (
+            <SpotlightSection title="Map of the Day" accent={accent}>
+                <NextMapCard first={!today.previous} {...next}>
+                    <PlaceLink params={tabParams('today')} className={cn(LINK, 'mt-2')}>
+                        How It Works <ChevronRight className="size-3" />
+                    </PlaceLink>
+                </NextMapCard>
+            </SpotlightSection>
+        )
+    }
 
     const { day, live, me, top, warning } = card
-    const countdown = <DailyMapCountdown until={today.next_starts_at} clockOffsetMs={clockOffsetMs} className="font-bold text-foreground" />
 
     const handleReviewed = () => {
         if (cache) onCacheChange(markReviewed(cache))
@@ -63,10 +76,7 @@ export function DailyMapCard({ accent, userProfile, cache, onCacheChange, refres
                 aside={
                     <>
                         <TopThree rows={top} live={live} viewerId={viewerId} />
-                        <PlaceLink
-                            params={tabParams('today')}
-                            className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-md border border-hairline/5 bg-hairline/5 px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
-                        >
+                        <PlaceLink params={tabParams('today')} className={LINK}>
                             Full Leaderboard <ChevronRight className="size-3" />
                         </PlaceLink>
                     </>
@@ -81,13 +91,7 @@ export function DailyMapCard({ accent, userProfile, cache, onCacheChange, refres
                     </>
                 )}
             >
-                {live ? (
-                    <p className="text-sm text-muted-foreground">Next map in {countdown}</p>
-                ) : (
-                    <p role="status" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
-                        This Map of the Day was cancelled. The next map comes in {countdown}
-                    </p>
-                )}
+                <NextMapLine live={live} {...next} />
                 <DailyMapGoalProgress goal={day.goal} />
                 {live && <PlayButton day={day} userProfile={userProfile} />}
             </DayCard>
@@ -97,7 +101,7 @@ export function DailyMapCard({ accent, userProfile, cache, onCacheChange, refres
 
 function TopThree({ rows, live, viewerId }: { rows: DailyMapRow[]; live: boolean; viewerId: string | null }) {
     if (rows.length === 0) {
-        return <p className="text-sm text-muted-foreground">{live ? 'Nobody has done it yet. Be the first!' : 'Nobody did it before the cancel.'}</p>
+        return <p className="text-sm text-muted-foreground">{live ? 'Nobody has capped it yet. Be the first!' : 'Nobody capped it before the cancel.'}</p>
     }
     return (
         <ol aria-label="Top 3" className="divide-y divide-hairline/5 rounded-xl border border-hairline/5 bg-card/30 px-3">

@@ -549,7 +549,7 @@ function SettingsForm({
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        A new goal applies from the next day on. {bonusText(draft.bonus_from || null, now)}
+        A new goal applies from the next day on. {bonusText(draft.bonus_from || null, stored.bonus_from, now)}
       </p>
       {error && <Feedback message={error} tone="red" />}
       <ActionButton

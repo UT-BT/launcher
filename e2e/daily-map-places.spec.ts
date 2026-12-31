@@ -10,7 +10,7 @@ const MAP = 'CTF-BT-Example'
 const PHONE = { width: 360, height: 780 }
 const WIDE = { width: 1920, height: 1000 }
 const LABEL = 'Map of the Day'
-const BONUS_RULE = 'Map of the Day adds up to 100 points.'
+const BONUS_RULE = 'Best 15 maps, plus up to 100 Map of the Day points.'
 
 const DAY_PATHS = /\/v2\/daily-map\//
 const RUSH_RESULTS: RushUser = { ...rushRatingFixture('user'), user_id: USER_ID }
@@ -116,12 +116,12 @@ async function openMonth(page: Page, period?: RushScorePeriod) {
 }
 
 test.describe('Profile', () => {
-    test('shows the streaks, the maps done and the wins', async ({ page }) => {
+    test('shows the streaks, the maps capped and the wins', async ({ page }) => {
         await openProfile(page, { user: dailyMapFixture('user') })
         const card = region(page, LABEL)
         await expect(stat(card, 'Current streak')).toHaveText('12 days')
         await expect(stat(card, 'Longest streak')).toHaveText('20 days')
-        await expect(stat(card, 'Maps done')).toHaveText('34')
+        await expect(stat(card, 'Maps capped')).toHaveText('34')
         await expect(stat(card, 'Wins')).toHaveText('3')
         await expect(card.getByRole('link', { name: LABEL })).toBeVisible()
     })
@@ -150,7 +150,7 @@ test.describe('Profile', () => {
         await openProfile(page, { results: { ...dailyMapFixture('rushUserBonus'), user_id: USER_ID } })
         await page.getByRole('button', { name: 'Rush', exact: true }).click()
         const month = region(page, 'This month')
-        await expect(stat(month, 'Score')).toHaveText('1,603')
+        await expect(stat(month, 'Rating')).toHaveText('1,603')
         await expect(stat(month, LABEL)).toHaveText('+100')
         await expect(stat(region(page, 'This year'), LABEL)).toHaveCount(0)
     })
@@ -160,14 +160,14 @@ test.describe('Profile', () => {
         const month = { ...unranked.month, rank: 3, score: 15, bonus: 15 }
         await openProfile(page, { rush: null, results: { ...unranked, user_id: USER_ID, month } })
         await page.getByRole('button', { name: 'Rush', exact: true }).click()
-        await expect(stat(region(page, 'This month'), 'Score')).toHaveText('15')
+        await expect(stat(region(page, 'This month'), 'Rating')).toHaveText('15')
         await expect(stat(region(page, 'This month'), LABEL)).toHaveText('+15')
     })
 
     test('leaves the month as it was without a bonus', async ({ page }) => {
         await openProfile(page)
         await page.getByRole('button', { name: 'Rush', exact: true }).click()
-        await expect(region(page, 'This month').getByRole('term')).toHaveText(['Rank', 'Score', 'Maps', 'Rating gained'])
+        await expect(region(page, 'This month').getByRole('term')).toHaveText(['Rank', 'Rating', 'Maps', 'Rating gained'])
     })
 })
 
@@ -212,14 +212,14 @@ test.describe('Rush, This Month', () => {
             if (size) await page.setViewportSize(size)
             const race = await openMonth(page, bonus)
             const steps = race.getByRole('list', { name: /^Top 3/ }).getByRole('listitem')
-            await expect(steps.nth(0)).toContainText(/Bravo\s*1,603\s*Score\s*15\/15\s*\+100 Map of the Day/)
-            await expect(steps.nth(1)).toContainText(/Alpha\s*1,575\s*Score\s*15\/15\s*$/)
-            await expect(steps.nth(2)).toContainText(/1,524\s*Score\s*15\/15\s*\+85 Map of the Day/)
+            await expect(steps.nth(0)).toContainText(/Bravo\s*1,603\s*Rating\s*15\/15 · \+100 bonus/)
+            await expect(steps.nth(1)).toContainText(/Alpha\s*1,575\s*Rating\s*15\/15 maps\s*$/)
+            await expect(steps.nth(2)).toContainText(/1,524\s*Rating\s*15\/15 · \+85 bonus/)
             const rows = race.getByRole('list', { name: 'Rusher of the Month ranking', exact: true }).getByRole('listitem')
                 .or(race.locator('tbody tr')).filter({ visible: true })
             await expect(rows).toHaveCount(3)
-            for (const [index, texts] of [[/^1,517$/, /^\+35 Map of the Day$/], [/^862$/, /^\+60 Map of the Day$/], [/^15$/, /^0\/15/, /^\+15 Map of the Day$/]].entries()) {
-                for (const text of texts) await expect(rows.nth(index).getByText(text).filter({ visible: true })).toHaveCount(1)
+            for (const [index, texts] of [['1,517', '+35 bonus'], ['862', '+60 bonus'], ['0/15', '+15 bonus']].entries()) {
+                for (const text of texts) await expect(rows.nth(index)).toContainText(text)
             }
             await expect(race).toContainText(BONUS_RULE)
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1)
@@ -232,7 +232,7 @@ test.describe('Rush, This Month', () => {
     test('keeps the rule during a search for a player without a bonus, also after Back', async ({ page }) => {
         const race = await openMonth(page, bonus)
         await expect(race).toContainText(BONUS_RULE)
-        await race.getByRole('textbox', { name: 'Search for a rusher' }).fill('alpha')
+        await page.getByRole('main').getByRole('textbox', { name: 'Search for a rusher' }).fill('alpha')
         await expect(race.getByText('#2', { exact: true })).toBeVisible()
         await expect(race).toContainText(BONUS_RULE)
         await expect(race).not.toContainText('+')

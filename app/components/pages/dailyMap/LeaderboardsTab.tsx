@@ -5,7 +5,7 @@ import type { DailyMapBoard } from '@/app/utils/dailyMapApi'
 import { formatRushPeriod } from '@/app/components/pages/playerDetail/rushResults'
 import type { DailyMapTabProps } from './DailyMapPage.types'
 import { MissingPlace } from './MissingPlace'
-import { isMonth, monthSteps, type MonthStep } from './monthView'
+import { FIRST_MONTH, isMonth, monthSteps, type MonthStep } from './monthView'
 import { PlaceLink } from './PlaceLink'
 import { boardLayout } from './rankingLayouts'
 import { RankingPanel } from './RankingPanel'
@@ -16,8 +16,8 @@ import { useMissingPlace } from './useMissingPlace'
 
 const EMPTY: Record<DailyMapBoard, string> = {
     streak: 'Nobody has a streak right now.',
-    month: 'Nobody has done a map in this month.',
-    total: 'Nobody has done a Map of the Day yet.',
+    month: 'Nobody has capped a map in this month.',
+    total: 'Nobody has capped a Map of the Day yet.',
 }
 
 interface LeaderboardsTabProps extends DailyMapTabProps {
@@ -66,7 +66,7 @@ function Board({ board, month, runningMonth, ...props }: LeaderboardsTabProps) {
 
     return (
         <>
-            {board === 'month' && shownMonth && <MonthStepper month={shownMonth} running={runningMonth} />}
+            {board === 'month' && shownMonth && <MonthStepper month={shownMonth < FIRST_MONTH ? FIRST_MONTH : shownMonth} running={runningMonth} />}
             <RankingPanel listId={listId} list={list} fetchRanking={fetchRanking} layout={layout} emptyMessage={EMPTY[board]} />
         </>
     )

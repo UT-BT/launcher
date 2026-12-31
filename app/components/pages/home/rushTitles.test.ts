@@ -20,15 +20,15 @@ afterEach(() => {
 describe('rushTitleRows', () => {
     it('lists both monthly holders and the newest Rusher of the Year', () => {
         expect(summary(rushTitleRows(rushRatingFixture('winners')))).toEqual([
-            ['Rusher of the Month', 'December 2027', 'Alpha', '1,987', 'Score', false],
+            ['Rusher of the Month', 'December 2027', 'Alpha', '1,987', 'Rating', false],
             ['Rising Rusher of the Month', 'December 2027', 'Bravo', '+932', 'Rating gained', false],
-            ['Rusher of the Year', '2027', 'Alpha', '21,875', 'Score', false],
+            ['Rusher of the Year', '2027', 'Alpha', '21,875', 'Rating', false],
         ])
     })
 
     it('lists the provisional winners before anyone holds a title', () => {
         expect(summary(rushTitleRows(rushRatingFixture('winnersProvisional')))).toEqual([
-            ['Rusher of the Month', 'January 2027', 'Alpha', '1,926', 'Score', true],
+            ['Rusher of the Month', 'January 2027', 'Alpha', '1,926', 'Rating', true],
             ['Rising Rusher of the Month', 'January 2027', 'Bravo', '+812', 'Rating gained', true],
         ])
     })
@@ -39,9 +39,9 @@ describe('rushTitleRows', () => {
         const next = provisional.map(winner => ({ ...winner, period: '2028-01' }))
 
         expect(summary(rushTitleRows({ holders, provisional: next }))).toEqual([
-            ['Rusher of the Month', 'January 2028', 'Alpha', '1,926', 'Score', true],
+            ['Rusher of the Month', 'January 2028', 'Alpha', '1,926', 'Rating', true],
             ['Rising Rusher of the Month', 'January 2028', 'Bravo', '+812', 'Rating gained', true],
-            ['Rusher of the Year', '2027', 'Alpha', '21,875', 'Score', false],
+            ['Rusher of the Year', '2027', 'Alpha', '21,875', 'Rating', false],
         ])
     })
 

@@ -269,7 +269,11 @@ Content, after Featured Tags; Moderators and Admins only. The feature itself:
   nobody acts on an old day. Any other refusal keeps the dialog and the typed reason.
 - Both map searches offer active solo maps. An excluded map can still be forced, and the dialog says
   that it is on the list.
-- A bonus month can be chosen only while it hasn't started, and can't be changed after that.
+- No bonus month is set at first, and then days give no points. The running month or a later one can
+  be chosen. Every day of that month counts, also the ones that are over. A stored month that has
+  started can't be changed (`bonusText` says all of this).
+- `ConfirmDialog` takes an `error`, which it shows inside the dialog: a message on the page behind an
+  open dialog can't be seen.
 - `ConfirmDialog` takes a `cancelLabel`: "Cancel" next to "Cancel this day" would be unclear, so it
   reads "Keep it running".
 - Days are named by their Berlin date; start times show in the viewer's own time zone.
